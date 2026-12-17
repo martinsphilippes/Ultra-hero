@@ -97,8 +97,8 @@
       "submitEdit": "Salvar",
       "tiers": {
         "title": "Cotas de patrocínio",
-        "hintAdmin": "De 1 a 3 cotas (ex.: Master, Apoio). O valor pedido é o que o Hero precisa; sem valor, a marca vê “Valor a combinar”.",
-        "hintManager": "De 1 a 3 cotas (ex.: Master, Apoio). O valor pedido fica com o Adm da indústria.",
+        "hintAdmin": "De 1 a 3 cotas (ex.: Master, Apoio). Em cada cota, a forma de pagamento: valor, permuta e/ou performance. O valor pedido é o que o Hero precisa; sem valor, a marca vê “Valor a combinar”.",
+        "hintManager": "De 1 a 3 cotas (ex.: Master, Apoio). O valor pedido e a forma de pagamento (permuta, performance) ficam com o Adm da indústria.",
         "name": "Nome da cota",
         "namePlaceholder": "Ex.: Master",
         "price": "Valor pedido",
@@ -116,7 +116,8 @@
           "nameRepeated": "Cota {n}: já existe outra com esse nome.",
           "price": "Cota {n}: valor inválido.",
           "perks": "Cota {n}: cada contrapartida com 3 a 120 letras, sem repetir, até {max}.",
-          "slots": "Cota {n}: de 1 a {max} marcas."
+          "slots": "Cota {n}: de 1 a {max} marcas.",
+          "compensation": "Cota {n}: {reason}"
         }
       },
       "publicTitle": "Público do evento",
@@ -323,7 +324,8 @@
       "propose": "Proposta",
       "counter": "Contraproposta",
       "accept": "Aceitou",
-      "decline": "Recusou"
+      "decline": "Recusou",
+      "accept_as_is": "Aceitou a cota como está"
     },
     "roundState": {
       "pending_owner": "Esperando o dono",
@@ -347,7 +349,8 @@
       "audienceToggle": "Indicar o público que me interessa",
       "amountInvalid": "Digite um valor maior que zero.",
       "perksInvalid": "Deixe pelo menos uma contrapartida (3 a 120 letras, sem repetir, até {max}).",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "compHint": "Como a marca paga esta cota. Ex.: valor + permuta, ou só permuta."
     },
     "tierLabel": "Cota {name}",
     "askedWas": "Pedido da indústria: {amount}",
@@ -383,7 +386,7 @@
     "sendCounter": "Enviar contraproposta",
     "sendToOwner": "Enviar ao dono para aprovar",
     "tiersTitle": "Cotas",
-    "tiersHint": "O valor é o que a indústria pede. Aceite ou faça a sua proposta.",
+    "tiersHint": "O que a indústria pede em cada cota: valor, permuta e/ou performance. Aceite ou faça a sua proposta.",
     "tierFull": "Esgotada",
     "tierSlots": "{count} marcas",
     "priceToCombine": "Valor a combinar",
@@ -406,7 +409,9 @@
         "title": "Aceitar a contraproposta?",
         "body": "Fecha por {amount} com as contrapartidas da indústria.",
         "bodyStaff": "{amount}. Vai para o dono da marca aprovar.",
-        "cta": "Aceitar"
+        "cta": "Aceitar",
+        "bodyNoCash": "Fecha sem dinheiro, com a forma de pagamento abaixo e as contrapartidas da indústria.",
+        "bodyNoCashStaff": "Sem dinheiro, com a forma de pagamento abaixo. Vai para o dono da marca aprovar."
       },
       "decline": {
         "title": "Recusar a negociação?",
@@ -421,12 +426,19 @@
       "agency_accept": {
         "title": "Aceitar a proposta?",
         "body": "{brand} patrocina por {amount}. Valor e contrapartidas ficam congelados.",
-        "cta": "Aceitar"
+        "cta": "Aceitar",
+        "bodyNoCash": "{brand} patrocina sem dinheiro, com a forma de pagamento abaixo. Forma de pagamento e contrapartidas ficam congeladas."
       },
       "agency_decline": {
         "title": "Recusar a proposta?",
         "body": "A marca é avisada com a sua nota.",
         "cta": "Recusar"
+      },
+      "acceptAsIs": {
+        "title": "Aceitar a cota como está?",
+        "body": "Cota {tier}, com a forma de pagamento abaixo. O patrocínio fica acordado na hora e a campanha nasce pronta.",
+        "bodyStaff": "Cota {tier}, com a forma de pagamento abaixo. Vai para o dono da marca aprovar.",
+        "cta": "Aceitar"
       }
     },
     "back": "Voltar",
@@ -446,7 +458,10 @@
       "toOwner": "Enviado ao dono da marca para aprovar.",
       "declined": "Recusa registrada.",
       "returned": "Devolvido à equipe."
-    }
+    },
+    "agreedHintNoCash": "Forma de pagamento e contrapartidas ficaram congeladas. A campanha já está pronta com elas: confira e envie.",
+    "acceptAsIs": "Aceitar como está",
+    "agencyAgreedHintNoCash": "A campanha da marca nasceu com a forma de pagamento e as contrapartidas do acordo."
   },
   "hero": {
     "consent": {
@@ -484,6 +499,8 @@
     "tierTotal": "total da cota {value}",
     "brandFixo": "Valor total do evento: {value}, dividido entre até {n} marcas",
     "brandPorMarca": "Valor por marca: {value} (até {n} marcas)",
-    "brandShare": "sua parte a partir de {value}"
+    "brandShare": "sua parte a partir de {value}",
+    "compHint": "Como cada marca paga esta cota. Ex.: valor, ou 50 caixas de bebida em permuta.",
+    "slotsHintNoCash": "Quantas marcas podem levar a cota (cada uma com a sua permuta ou performance)."
   }
 }

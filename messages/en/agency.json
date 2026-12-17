@@ -431,7 +431,9 @@
     "meeting_incomplete": "To finish, the minutes need a representative, an executive summary, a follow-up date and at least one next step with an owner and a due date.",
     "meeting_final": "These minutes are already finished.",
     "creator_app_only": "Creator access is exclusive to the Ultra Hero app. Open the app to continue.",
-    "approval_pending": "Someone else has already asked for approval of this send. Wait for the Presidency's decision."
+    "approval_pending": "Someone else has already asked for approval of this send. Wait for the Presidency's decision.",
+    "invalid_compensation": "Check the payment type: pick cash, barter or performance and fill in what each one asks.",
+    "compensation_unavailable": "Barter and performance payment types become available as soon as the database is updated. For now, use cash only."
   },
   "casting": {
     "title": "Roster",

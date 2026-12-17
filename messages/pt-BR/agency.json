@@ -431,7 +431,9 @@
     "meeting_incomplete": "Para concluir, a ata precisa de representante, resumo executivo, data de follow-up e ao menos um encaminhamento com responsável e prazo.",
     "meeting_final": "Esta ata já foi concluída.",
     "creator_app_only": "O acesso de Creators é exclusivo pelo aplicativo Ultra Hero. Abra o app para continuar.",
-    "approval_pending": "Outra pessoa já pediu a aprovação deste envio. Aguarde a decisão da Presidência."
+    "approval_pending": "Outra pessoa já pediu a aprovação deste envio. Aguarde a decisão da Presidência.",
+    "invalid_compensation": "Confira a forma de pagamento: marque valor, permuta ou performance e preencha o que cada uma pede.",
+    "compensation_unavailable": "A forma de pagamento com permuta ou performance fica disponível assim que o banco for atualizado. Por enquanto, use só valor."
   },
   "casting": {
     "title": "Casting",

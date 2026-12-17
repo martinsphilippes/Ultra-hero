@@ -97,8 +97,8 @@
       "submitEdit": "Save",
       "tiers": {
         "title": "Sponsorship tiers",
-        "hintAdmin": "1 to 3 tiers (e.g. Main, Support). The asking price is what the hero needs; without it, brands see “Price to be agreed”.",
-        "hintManager": "1 to 3 tiers (e.g. Main, Support). The asking price is set by the industry Admin.",
+        "hintAdmin": "1 to 3 tiers (e.g. Main, Support). For each tier, the payment type: cash, barter and/or performance. The asking price is what the hero needs; without it, brands see “Price to be agreed”.",
+        "hintManager": "1 to 3 tiers (e.g. Main, Support). The asking price and the payment type (barter, performance) are set by the industry Admin.",
         "name": "Tier name",
         "namePlaceholder": "E.g. Main",
         "price": "Asking price",
@@ -116,7 +116,8 @@
           "nameRepeated": "Tier {n}: another tier has this name.",
           "price": "Tier {n}: invalid price.",
           "perks": "Tier {n}: each item 3 to 120 characters, no repeats, up to {max}.",
-          "slots": "Tier {n}: 1 to {max} brands."
+          "slots": "Tier {n}: 1 to {max} brands.",
+          "compensation": "Tier {n}: {reason}"
         }
       },
       "publicTitle": "Event audience",
@@ -323,7 +324,8 @@
       "propose": "Proposal",
       "counter": "Counteroffer",
       "accept": "Accepted",
-      "decline": "Declined"
+      "decline": "Declined",
+      "accept_as_is": "Accepted the tier as it is"
     },
     "roundState": {
       "pending_owner": "Waiting for the owner",
@@ -347,7 +349,8 @@
       "audienceToggle": "Tell the audience I'm interested in",
       "amountInvalid": "Enter an amount above zero.",
       "perksInvalid": "Keep at least one item (3 to 120 characters, no repeats, up to {max}).",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "compHint": "How the brand pays for this tier. E.g. cash + barter, or barter only."
     },
     "tierLabel": "{name} tier",
     "askedWas": "Industry asked: {amount}",
@@ -383,7 +386,7 @@
     "sendCounter": "Send counteroffer",
     "sendToOwner": "Send to owner for approval",
     "tiersTitle": "Tiers",
-    "tiersHint": "The price is what the industry asks. Accept it or make your own offer.",
+    "tiersHint": "What the industry asks for each tier: cash, barter and/or performance. Accept it or make your own offer.",
     "tierFull": "Taken",
     "tierSlots": "{count} brands",
     "priceToCombine": "Price to be agreed",
@@ -406,7 +409,9 @@
         "title": "Accept the counteroffer?",
         "body": "Closes at {amount} with the industry's deliverables.",
         "bodyStaff": "{amount}. It goes to the brand owner for approval.",
-        "cta": "Accept"
+        "cta": "Accept",
+        "bodyNoCash": "Closes with no cash, with the payment type below and the industry's deliverables.",
+        "bodyNoCashStaff": "No cash, with the payment type below. It goes to the brand owner for approval."
       },
       "decline": {
         "title": "Decline the negotiation?",
@@ -421,12 +426,19 @@
       "agency_accept": {
         "title": "Accept the offer?",
         "body": "{brand} sponsors for {amount}. Amount and deliverables are frozen.",
-        "cta": "Accept"
+        "cta": "Accept",
+        "bodyNoCash": "{brand} sponsors with no cash, with the payment type below. Payment type and deliverables are frozen."
       },
       "agency_decline": {
         "title": "Decline the offer?",
         "body": "The brand is notified with your note.",
         "cta": "Decline"
+      },
+      "acceptAsIs": {
+        "title": "Accept the tier as it is?",
+        "body": "{tier} tier, with the payment type below. The sponsorship is agreed right away and the campaign is created.",
+        "bodyStaff": "{tier} tier, with the payment type below. It goes to the brand owner for approval.",
+        "cta": "Accept"
       }
     },
     "back": "Back",
@@ -446,7 +458,10 @@
       "toOwner": "Sent to the brand owner for approval.",
       "declined": "Decline recorded.",
       "returned": "Returned to the team."
-    }
+    },
+    "agreedHintNoCash": "Payment type and deliverables are frozen. The campaign is ready with them: review and send.",
+    "acceptAsIs": "Accept as it is",
+    "agencyAgreedHintNoCash": "The brand's campaign was created with the agreed payment type and deliverables."
   },
   "hero": {
     "consent": {
@@ -484,6 +499,8 @@
     "tierTotal": "tier total {value}",
     "brandFixo": "Total event amount: {value}, split among up to {n} brands",
     "brandPorMarca": "Amount per brand: {value} (up to {n} brands)",
-    "brandShare": "your share from {value}"
+    "brandShare": "your share from {value}",
+    "compHint": "How each brand pays for this tier. E.g. cash, or 50 cases of drinks in barter.",
+    "slotsHintNoCash": "How many brands can take this tier (each with its own barter or performance)."
   }
 }

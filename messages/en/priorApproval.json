@@ -108,7 +108,8 @@
     "empty": "No details.",
     "basis": "Based on",
     "networks": "Networks",
-    "termsSummary": "Terms summary"
+    "termsSummary": "Terms summary",
+    "compensation": "Payment type"
   },
   "history": {
     "title": "History",

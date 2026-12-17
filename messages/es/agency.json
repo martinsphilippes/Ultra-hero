@@ -431,7 +431,9 @@
     "meeting_incomplete": "Para concluir, el acta necesita representante, resumen ejecutivo, fecha de seguimiento y al menos un próximo paso con responsable y plazo.",
     "meeting_final": "Esta acta ya fue concluida.",
     "creator_app_only": "El acceso de Creators es exclusivo por la aplicación Ultra Hero. Abre la app para continuar.",
-    "approval_pending": "Otra persona ya pidió la aprobación de este envío. Espera la decisión de la Presidencia."
+    "approval_pending": "Otra persona ya pidió la aprobación de este envío. Espera la decisión de la Presidencia.",
+    "invalid_compensation": "Revisa la forma de pago: marca valor, canje o performance y completa lo que cada una pide.",
+    "compensation_unavailable": "La forma de pago con canje o performance estará disponible en cuanto se actualice la base de datos. Por ahora, usa solo valor."
   },
   "casting": {
     "title": "Casting",
