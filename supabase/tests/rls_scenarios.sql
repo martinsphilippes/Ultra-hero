@@ -21070,8 +21070,16 @@ select tests.ok('S148 a Presidência vê o pedido na fila, com valores, e pode d
   and public.prior_approvals_queue('pending') ->> 'role' = 'presidency'
   and public.prior_approval_rules('c1480000-0000-4000-8000-0000000000a1') @> '{"applies_to_me": false, "can_edit": true}');
 select tests.ok('S148 cartão do painel: a Presidência conta os envios que esperam', public.prior_approvals_pending_count() = 1);
+select tests.ok('S148 regra sem Indústria: é a da Groscove, e a Presidência pode mudar (tela da fila vazia)',
+  public.prior_approval_rules() @> '{"agency_id": "c1480000-0000-4000-8000-0000000000a1", "enabled": true, "can_edit": true}');
 select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
 select tests.ok('S148 cartão do painel: quem não decide recebe nulo', public.prior_approvals_pending_count() is null);
+select tests.ok('S148 regra sem Indústria para a equipe da Groscove: vale para ela, sem poder mudar',
+  public.prior_approval_rules() @> '{"agency_id": "c1480000-0000-4000-8000-0000000000a1", "applies_to_me": true, "can_edit": false}');
+select tests.login('c1480000-0000-4000-8000-000000000011', 'otto@s148.test');
+select tests.ok('S148 regra sem Indústria para quem não é da Groscove: nada (nem o id da Indústria)',
+  public.prior_approval_rules() @> '{"enabled": false, "applies_to_me": false, "can_edit": false}' and public.prior_approval_rules() ->> 'agency_id' is null);
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
 select tests.login('c1480000-0000-4000-8000-000000000005', 'xavier@s148.test');
 select tests.ok('S148 cartão do painel: o ADM só conta o que passou do prazo', public.prior_approvals_pending_count() = 0);
 select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');

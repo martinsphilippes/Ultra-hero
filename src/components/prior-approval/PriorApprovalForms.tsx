@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Checkbox, Input, Textarea, useToast } from "@/components/ui";
 import {
@@ -15,29 +15,30 @@ import { COMMENT_MAX, COMMENT_MIN, failureKey, type PriorApprovalRules } from "@
 const DECIDE_IDLE: DecideApprovalState = { status: "idle" };
 const SIMPLE_IDLE: SimpleApprovalState = { status: "idle" };
 
-/** Mostra o aviso (toast) uma vez por resultado: a lista se redesenha e o cartão pode sair da tela. */
-function useResultToast<S extends { status: string }>(state: S, show: (state: S) => void) {
-  const shown = useRef<S | null>(null);
-  useEffect(() => {
-    if (state.status !== "done" || shown.current === state) return;
-    shown.current = state;
-    show(state);
-  }, [state, show]);
-}
+// O aviso (toast) sai quando a ação responde, antes de a tela se redesenhar: decidido, o cartão sai da fila no mesmo
+// passo e um efeito do formulário nem chegaria a rodar.
 
 // Decidir: aprovar (envia na hora), pedir ajuste ou recusar — os três pedem comentário (o banco confere de novo).
 export function PriorApprovalDecisionForm({ id }: { id: string }) {
   const t = useTranslations("priorApproval");
   const { toast } = useToast();
-  const [state, action, pending] = useActionState(decidePriorApprovalAction, DECIDE_IDLE);
-  useResultToast(state, (s) => {
-    if (s.status !== "done") return;
-    toast({
-      title: t(`decide.done.${s.result}`),
-      description: s.result === "failed" ? t(`failure.${failureKey(s.failureCode)}`, { code: s.failureCode ?? "" }) : undefined,
-      variant: s.result === "approved" ? "success" : s.result === "failed" ? "error" : "info",
-    });
-  });
+  const [state, action, pending] = useActionState(async (prev: DecideApprovalState, formData: FormData) => {
+    const s = await decidePriorApprovalAction(prev, formData);
+    if (s.status === "done") {
+      toast({
+        title: t(`decide.done.${s.result}`),
+        description: s.result === "failed" ? t(`failure.${failureKey(s.failureCode)}`, { code: s.failureCode ?? "" }) : undefined,
+        variant: s.result === "approved" ? "success" : s.result === "failed" ? "error" : "info",
+      });
+    }
+    return s;
+  }, DECIDE_IDLE);
+  // a decisão vai num campo oculto preenchido no clique: o FormData da ação do React nem sempre traz o botão que
+  // enviou (visto no E2E: chegavam só id e comentário)
+  const decisionRef = useRef<HTMLInputElement>(null);
+  const choose = (decision: "approve" | "changes" | "reject") => () => {
+    if (decisionRef.current) decisionRef.current.value = decision;
+  };
 
   if (state.status === "done") {
     return (
@@ -50,19 +51,20 @@ export function PriorApprovalDecisionForm({ id }: { id: string }) {
   return (
     <form action={action} className="flex flex-col gap-2" data-testid="prior-approval-decide">
       <input type="hidden" name="id" value={id} />
+      <input ref={decisionRef} type="hidden" name="decision" defaultValue="" />
       <label className="flex flex-col gap-1 type-body-sm font-medium text-fg">
         {t("decide.comment")}
         <Textarea name="comment" required minLength={COMMENT_MIN} maxLength={COMMENT_MAX} rows={2} data-testid="prior-approval-comment" />
       </label>
       <p className="type-caption text-fg-muted">{t("decide.commentHint")}</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="decision" value="approve" size="sm" loading={pending} data-testid="prior-approval-approve">
+        <Button type="submit" onClick={choose("approve")} size="sm" loading={pending} data-testid="prior-approval-approve">
           {t("decide.approve")}
         </Button>
-        <Button type="submit" name="decision" value="changes" variant="secondary" size="sm" disabled={pending} data-testid="prior-approval-changes">
+        <Button type="submit" onClick={choose("changes")} variant="secondary" size="sm" disabled={pending} data-testid="prior-approval-changes">
           {t("decide.changes")}
         </Button>
-        <Button type="submit" name="decision" value="reject" variant="danger" size="sm" disabled={pending} data-testid="prior-approval-reject">
+        <Button type="submit" onClick={choose("reject")} variant="danger" size="sm" disabled={pending} data-testid="prior-approval-reject">
           {t("decide.reject")}
         </Button>
       </div>
@@ -79,9 +81,12 @@ export function PriorApprovalDecisionForm({ id }: { id: string }) {
 export function PriorApprovalWithdrawForm({ id }: { id: string }) {
   const t = useTranslations("priorApproval");
   const { toast } = useToast();
-  const [state, action, pending] = useActionState(withdrawPriorApprovalAction, SIMPLE_IDLE);
+  const [state, action, pending] = useActionState(async (prev: SimpleApprovalState, formData: FormData) => {
+    const s = await withdrawPriorApprovalAction(prev, formData);
+    if (s.status === "done") toast({ title: t("withdraw.done"), variant: "info" });
+    return s;
+  }, SIMPLE_IDLE);
   const [confirming, setConfirming] = useState(false);
-  useResultToast(state, () => toast({ title: t("withdraw.done"), variant: "info" }));
 
   if (state.status === "done") {
     return (
@@ -127,8 +132,11 @@ export function PriorApprovalWithdrawForm({ id }: { id: string }) {
 export function PriorApprovalRulesForm({ agencyId, rules }: { agencyId: string; rules: PriorApprovalRules }) {
   const t = useTranslations("priorApproval");
   const { toast } = useToast();
-  const [state, action, pending] = useActionState(savePriorApprovalRulesAction, SIMPLE_IDLE);
-  useResultToast(state, () => toast({ title: t("rules.saved"), variant: "success" }));
+  const [state, action, pending] = useActionState(async (prev: SimpleApprovalState, formData: FormData) => {
+    const s = await savePriorApprovalRulesAction(prev, formData);
+    if (s.status === "done") toast({ title: t("rules.saved"), variant: "success" });
+    return s;
+  }, SIMPLE_IDLE);
 
   return (
     <form action={action} className="flex flex-col gap-3" data-testid="prior-approval-rules">
