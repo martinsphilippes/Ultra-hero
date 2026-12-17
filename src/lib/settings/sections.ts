@@ -25,7 +25,10 @@ export type SettingsLinkKey =
 
 /** Portais (textos em me.profile.portals). "creator" é o Portal do Hero (0097: o antigo escritório do casting e a área
  *  do Hero viraram um só; web e app): para quem tem papel de Hero ou está num casting. */
-export type SettingsPortalRole = "creator" | "seller" | "professional" | "agency" | "brand" | "admin";
+export type SettingsPortalRole = "creator" | "seller" | "professional" | "agency" | "brand" | "admin" | "partner";
+
+/** Plano de projetos da organização parceira da Groscove (0147, ex.: Belgos): portal de projetos, sem papel na plataforma. */
+export const PARTNER_PLAN_PATH = "/projetos/plano";
 
 export type SettingsSectionKey = "routine" | "collections" | "purchases" | "account" | "portals";
 
@@ -91,6 +94,8 @@ export type PortalOptions = {
   /** Admin geral com conta real (is_platform_admin): supervisiona agência e marca. A conta pública de
    *  demonstração com papel admin não ganha esses atalhos (os portais dizem "indisponível" para ela). */
   platformAdmin?: boolean;
+  /** Pessoa de uma organização parceira do plano de projetos da Groscove (0147): abre o Plano de projetos. */
+  planPartner?: boolean;
 };
 
 /** Atalhos dos portais (topo do Perfil e seção Portais das Configurações): os do papel e um só "Portal do Hero" para
@@ -101,6 +106,7 @@ export function buildPortalItems(roles: readonly string[], sellerPortalEnabled?:
   const shown = portalRolesShown(withManagement, sellerPortalEnabled);
   const portals: SettingsItem[] = PORTALS.filter((p) => shown.includes(p.role)).map((p) => ({ kind: "portal", key: p.role, href: p.href, nativeHidden: nativeHidden(p.href) }));
   if (opts.hasTalent || roles.includes("creator")) portals.unshift({ kind: "portal", key: "creator", href: HERO_PORTAL_PATH, nativeHidden: nativeHidden(HERO_PORTAL_PATH) });
+  if (opts.planPartner) portals.push({ kind: "portal", key: "partner", href: PARTNER_PLAN_PATH, nativeHidden: nativeHidden(PARTNER_PLAN_PATH) });
   return portals;
 }
 

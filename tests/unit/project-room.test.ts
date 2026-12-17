@@ -93,7 +93,8 @@ describe("sala do projeto (0110): vocabulário", () => {
 
   it("portal do staff externo em /projetos", () => {
     expect(PORTAL_ROOT.project).toBe("/projetos");
-    expect(PORTAL_LINKS.project.map((l) => l.href)).toEqual(["/projetos", "/projetos/avisos"]);
+    // 0147: o Plano de projetos da organização parceira vem primeiro (o layout só o mostra para quem é de uma parceira)
+    expect(PORTAL_LINKS.project.map((l) => l.href)).toEqual(["/projetos/plano", "/projetos", "/projetos/avisos"]);
   });
 });
 

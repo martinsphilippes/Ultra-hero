@@ -12,6 +12,7 @@ import {
   CircleHelp,
   Heart,
   Languages,
+  ListChecks,
   LogOut,
   Package,
   Shield,
@@ -60,6 +61,8 @@ const ICONS: Record<SettingsItem["key"], LucideIcon> = {
   creator: Sparkles,
   brand: BadgeCheck,
   admin: ShieldCheck,
+  // organização parceira do plano de projetos da Groscove (0147)
+  partner: ListChecks,
 };
 
 const rowClass =

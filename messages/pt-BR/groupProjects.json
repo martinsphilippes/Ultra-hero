@@ -3,7 +3,7 @@
     "title": "Plano de projetos"
   },
   "title": "Plano de projetos",
-  "description": "Os projetos da Groscove na ordem oficial, com prioridade, ficha 5W2H e as 30 microetapas de cada um.",
+  "description": "Os projetos da Groscove na ordem oficial, com prioridade, ficha 5W2H, as 30 microetapas de cada um, prazos e responsáveis.",
   "summary": "{count} projetos · {percent}% das microetapas concluídas",
   "priorities": {
     "urgent": {
@@ -25,7 +25,14 @@
   },
   "filters": {
     "label": "Filtrar por prioridade",
-    "all": "Todos ({count})"
+    "all": "Todos ({count})",
+    "deadlines": "Filtrar por prazo",
+    "views": {
+      "late": "Com atraso",
+      "soon": "Vencem em até 3 dias",
+      "mine_groscove": "Comigo",
+      "mine_partner": "Da minha organização"
+    }
   },
   "score": "Nota {score}",
   "progress": "{done} de {total} · {percent}%",
@@ -54,7 +61,10 @@
     "due": "Prazo final",
     "noDue": "Prazo a definir",
     "edit": "Editar ficha",
-    "updated": "Atualizado em {date}"
+    "updated": "Atualizado em {date}",
+    "ownerGroscove": "Responsável Groscove",
+    "ownerPartner": "Responsável {partner}",
+    "partnerOrgOnly": "A organização toda (responsável a definir)"
   },
   "plan": {
     "what": "O quê?",
@@ -79,7 +89,21 @@
     "toggle": "Mudar a situação de: {title}",
     "note": "Anotar",
     "saveNote": "Salvar anotação",
-    "hint": "Toque no círculo para avançar: a fazer → em andamento → concluída."
+    "hint": "Toque no círculo para avançar: a fazer → em andamento → concluída.",
+    "due": {
+      "overdue": "Atrasada · venceu em {date}",
+      "soon": "Vence em {date}",
+      "later": "Prazo {date}",
+      "done": "Prazo {date}",
+      "none": "Sem prazo"
+    },
+    "dueShort": {
+      "overdue": "atrasado",
+      "soon": "vence em breve"
+    },
+    "groscoveOwner": "Groscove: {name}",
+    "details": "Conversa e arquivos",
+    "extras": "({count})"
   },
   "editor": {
     "title": "Editar ficha",
@@ -96,6 +120,127 @@
     "goals": "Metas das etapas",
     "notes": "Anotações",
     "save": "Salvar ficha",
-    "saved": "Ficha salva"
+    "saved": "Ficha salva",
+    "value": "Valor do projeto",
+    "partnerTitle": "Organização parceira",
+    "partnerHint": "Com uma organização no projeto, as pessoas dela veem esta ficha e marcam todas as microetapas.",
+    "partner": "Organização",
+    "noPartner": "Nenhuma"
+  },
+  "legend": "Cores das prioridades",
+  "deadlines": {
+    "title": "Prazos",
+    "late": "{count, plural, one {# microetapa atrasada} other {# microetapas atrasadas}}",
+    "soon": "{count, plural, one {# vence} other {# vencem}} nos próximos 3 dias",
+    "mine": {
+      "groscove": "{count, plural, one {# microetapa aberta com você} other {# microetapas abertas com você}}",
+      "partner": "{count, plural, one {# microetapa aberta da sua organização} other {# microetapas abertas da sua organização}}"
+    }
+  },
+  "emptyView": "Nenhum projeto neste filtro.",
+  "ownerGroscove": "Groscove: {name}",
+  "partnerLine": "{partner}: {name}",
+  "partnerLineOrg": "{partner}: responsável a definir",
+  "partnerSteps": "Com {partners} nas microetapas",
+  "rowLate": "{count, plural, one {# atrasada} other {# atrasadas}}",
+  "rowSoon": "{count, plural, one {# vence em breve} other {# vencem em breve}}",
+  "nextDue": "Próximo prazo: {date}",
+  "value": "Valor: {value}",
+  "attention": {
+    "title": "Prazos que pedem atenção"
+  },
+  "stepEditor": {
+    "open": "Editar microetapa",
+    "title": "Editar microetapa",
+    "name": "Nome da microetapa",
+    "owner": "Responsável Groscove",
+    "ownerHint": "Recebe o aviso e pode marcar esta microetapa.",
+    "none": "A definir",
+    "partner": "Organização parceira",
+    "partnerHint": "A organização vê o projeto e marca esta microetapa. Nada além dela.",
+    "noPartners": "Nenhuma organização parceira cadastrada. O Adm cadastra em Organizações parceiras.",
+    "partnerOwner": "Responsável {partner}",
+    "noMembers": "Esta organização ainda não tem pessoas. O Adm adiciona em Organizações parceiras.",
+    "orgOnly": "A organização toda",
+    "due": "Prazo",
+    "value": "Valor",
+    "save": "Salvar microetapa"
+  },
+  "partnerView": {
+    "description": "Os projetos da Groscove em que a {partner} participa. Atualize o que é de vocês: situação, anotação, comentários e anexos.",
+    "hint": "Você atualiza as microetapas da {partner}: situação, anotação e anexos. Comentários aparecem para a Groscove e para a sua organização.",
+    "empty": "A Groscove ainda não colocou a {partner} em nenhum projeto.",
+    "emptyHint": "Quando isso acontecer, você recebe um aviso e o projeto aparece aqui."
+  },
+  "thread": {
+    "title": "Conversa e arquivos do projeto",
+    "hint": "Comentários e anexos do projeto inteiro. Os de cada microetapa ficam dentro dela.",
+    "groscove": "Groscove",
+    "partner": "Organização parceira",
+    "required": "Escreva o comentário.",
+    "sent": "Comentário enviado.",
+    "fileRequired": "Escolha um arquivo.",
+    "badType": "Tipo de arquivo não aceito. Envie PDF, Word, imagem ou planilha.",
+    "tooLarge": "O arquivo passa de 20 MB.",
+    "uploadFailed": "O arquivo não foi enviado. Tente de novo.",
+    "uploaded": "Arquivo anexado.",
+    "openFailed": "Não foi possível abrir o arquivo.",
+    "removeConfirm": "Remover \"{name}\"? Ele sai da lista; o registro fica no histórico.",
+    "removed": "Arquivo removido.",
+    "files": "Arquivos ({count})",
+    "noFiles": "Nenhum arquivo.",
+    "kinds": {
+      "document": "Documento",
+      "contract": "Contrato",
+      "image": "Imagem",
+      "spreadsheet": "Planilha"
+    },
+    "internalBadge": "Só equipe Groscove",
+    "remove": "Remover {name}",
+    "fileHint": "PDF, Word, imagem (JPG, PNG, WebP) ou planilha (XLSX, CSV), até 20 MB.",
+    "contract": "É um contrato",
+    "internal": "Só a equipe Groscove vê",
+    "attach": "Anexar",
+    "comments": "Comentários ({count})",
+    "noComments": "Nenhum comentário.",
+    "commentLabel": "Comentário",
+    "commentPlaceholder": "Escreva uma atualização ou dúvida",
+    "send": "Comentar"
+  },
+  "partners": {
+    "link": "Organizações parceiras",
+    "title": "Organizações parceiras",
+    "description": "Organizações que trabalham com a Groscove nos projetos, como a Belgos. Cada pessoa vê só os projetos em que a organização tem responsável.",
+    "back": "Plano de projetos",
+    "unavailable": "Disponível depois da atualização do banco.",
+    "newName": "Nova organização",
+    "create": "Cadastrar",
+    "readOnly": "Só o Adm cadastra organizações e pessoas.",
+    "failed": "Não deu certo. Tente de novo.",
+    "created": "Organização cadastrada.",
+    "empty": "Nenhuma organização cadastrada.",
+    "status": {
+      "active": "Ativa",
+      "archived": "Arquivada"
+    },
+    "projects": "{count, plural, =0 {Em nenhum projeto} one {Em # projeto} other {Em # projetos}}",
+    "members": "Pessoas ({count})",
+    "noMembers": "Nenhuma pessoa ainda.",
+    "remove": "Tirar",
+    "removeConfirm": "Tirar {name} da {partner}? O acesso acaba na hora; o que a pessoa fez fica no histórico.",
+    "removed": "Pessoa retirada.",
+    "email": "E-mail da conta",
+    "emailHint": "A pessoa precisa ter conta no Groscove Ultra com este e-mail.",
+    "personName": "Nome que aparece no plano (opcional)",
+    "add": "Adicionar pessoa",
+    "added": "Pessoa adicionada. Ela recebe um aviso.",
+    "rename": "Nome da organização",
+    "saveName": "Salvar nome",
+    "saved": "Nome salvo.",
+    "archive": "Arquivar",
+    "reactivate": "Reativar",
+    "archiveConfirm": "Arquivar a {partner}? As pessoas dela perdem o acesso ao plano até a organização ser reativada.",
+    "archived": "Organização arquivada.",
+    "reactivated": "Organização reativada."
   }
 }

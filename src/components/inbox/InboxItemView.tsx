@@ -1,9 +1,10 @@
 "use client";
 
-import { Bell, Briefcase, CalendarDays, FileCheck2, Handshake, Megaphone, MessageSquare, UserPlus, Wallet, Waves, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, CalendarDays, FileCheck2, Handshake, ListChecks, Megaphone, MessageSquare, UserPlus, Wallet, Waves, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
 import { markReadAction } from "@/lib/inbox/actions";
+import { inboxValues } from "@/lib/inbox/kinds";
 import type { Locale } from "@/i18n/config";
 import { formatRelativeTime } from "@/i18n/format";
 import type { InboxItem } from "@/lib/inbox/queries";
@@ -62,14 +63,11 @@ const ICON: Partial<Record<string, LucideIcon>> = {
   onda_digital_news: Waves,
   onda_request_received: Waves,
   onda_request_updated: Waves,
+  // Plano de projetos (0137/0147)
+  group_project_assigned: ListChecks,
+  group_project_partner_added: ListChecks,
 };
 
-// Tokens que os textos dos avisos podem usar: sempre presentes (vazio quando o aviso não traz).
-const TOKENS = ["name", "brand", "deal", "talent", "step", "date", "status", "title", "job", "agency", "approved"] as const;
-
-export function inboxValues(params: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(TOKENS.map((k) => [k, params[k] ?? ""]));
-}
 
 type Props = { item: InboxItem; now?: Date };
 

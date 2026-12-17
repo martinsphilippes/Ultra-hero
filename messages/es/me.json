@@ -111,11 +111,13 @@
         "admin": "Usuarios, contenidos, pedidos y configuración",
         "professional": "Pedidos, servicios y perfil público",
         "agency": "Casting, equipo, marcas atendidas y avisos",
-        "brand": "Equipo de la marca y avisos de la industria"
+        "brand": "Equipo de la marca y avisos de la industria",
+        "partner": "Los proyectos de Groscove en los que participa tu organización"
       },
       "professional": "Portal del profesional",
       "agency": "Portal de la industria",
-      "brand": "Portal de la marca"
+      "brand": "Portal de la marca",
+      "partner": "Plan de proyectos"
     },
     "data": {
       "displayName": "Nombre visible",

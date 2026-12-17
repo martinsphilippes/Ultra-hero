@@ -133,8 +133,9 @@ const ICONS: Record<string, LucideIcon> = {
   // Como trabalhamos e Universos (0136)
   howWeWork: Compass,
   universes: Orbit,
-  // Plano de projetos (0137)
+  // Plano de projetos (0137); no portal de projetos, o da organização parceira (0147)
   groupProjects: ListChecks,
+  plan: ListChecks,
   // Aprovação de cadastros pela Presidência e pelos ADMs (0141/0146)
   approvals: UserCheck,
 };

@@ -90,8 +90,11 @@ export const INBOX_KINDS = [
   "creator_idea_received",
   "creator_idea_updated",
   "creator_action_answered",
-  // Plano de projetos (0137): responsável ou apoio de um projeto
+  // Plano de projetos (0137): responsável ou apoio de um projeto (0147: também responsável da organização parceira e da
+  // microetapa)
   "group_project_assigned",
+  // Plano de projetos (0147): a pessoa entrou numa organização parceira (ex.: Belgos) e passa a ver o plano
+  "group_project_partner_added",
   // Ata de reunião (0138): encaminhamento da reunião com o Hero
   "creator_meeting_action",
   // Aprovação de cadastros (0141/0146): cadastro novo na fila (Presidência e ADMs) e decisão (a própria pessoa)
@@ -190,4 +193,18 @@ export function safeInboxLink(link: unknown): string {
   const path = cut === -1 ? link : link.slice(0, cut);
   const target = legacyHeroPortalTarget(path);
   return target ? `${target}${cut === -1 ? "" : link.slice(cut)}` : link;
+}
+
+// Tokens que os textos dos avisos podem usar: sempre presentes (vazio quando o aviso não traz), para nenhum texto cair na
+// chave (o ICU recusa argumento faltando e o next-intl mostra "inbox.kinds.<tipo>.title"). Os demais parâmetros do aviso
+// também seguem: já chegam curtos e só de texto (inboxParams). O teste "todo token dos textos está na lista" guarda esta
+// lista (0147: antes, só os 11 primeiros iam, e os avisos do plano de projetos, da ata e das aprovações caíam na chave).
+export const INBOX_TOKENS = [
+  "name", "brand", "deal", "talent", "step", "date", "status", "title", "job", "agency", "approved",
+  "campaign", "list", "tier", "action", "interest", "role", "project", "count", "profile", "decision", "partner",
+] as const;
+
+/** Valores para o texto do aviso: todos os tokens conhecidos (vazios por padrão) + os parâmetros que o aviso traz. */
+export function inboxValues(params: Record<string, string>): Record<string, string> {
+  return { ...Object.fromEntries(INBOX_TOKENS.map((k) => [k, ""])), ...params };
 }

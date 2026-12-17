@@ -161,8 +161,10 @@ export const PORTAL_LINKS: Record<Portal, readonly PortalLink[]> = {
     { key: "team", href: "/marca/equipe" },
     { key: "notifications", href: "/marca/notificacoes" },
   ],
-  // Staff externo (0110): as salas dos projetos em que foi chamado e os avisos
+  // Staff externo (0110): as salas dos projetos em que foi chamado e os avisos. 0147: a pessoa de uma organização
+  // parceira da Groscove (ex.: Belgos) também vê o Plano de projetos (o layout só mostra esse item para ela).
   project: [
+    { key: "plan", href: "/projetos/plano" },
     { key: "projects", href: "/projetos" },
     { key: "notifications", href: "/projetos/avisos" },
   ],

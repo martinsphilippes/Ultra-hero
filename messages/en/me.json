@@ -111,11 +111,13 @@
         "admin": "Users, content, orders and settings",
         "professional": "Orders, services and public profile",
         "agency": "Roster, team, brands and notices",
-        "brand": "Brand team and industry notices"
+        "brand": "Brand team and industry notices",
+        "partner": "The Groscove projects your organization takes part in"
       },
       "professional": "Professional portal",
       "agency": "Industry portal",
-      "brand": "Brand portal"
+      "brand": "Brand portal",
+      "partner": "Projects plan"
     },
     "data": {
       "displayName": "Display name",

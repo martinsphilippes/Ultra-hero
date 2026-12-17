@@ -1,4 +1,4 @@
-import { BadgeCheck, Building2, ChevronRight, ShieldCheck, Sparkles, Stethoscope, Store, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Building2, ChevronRight, ListChecks, ShieldCheck, Sparkles, Stethoscope, Store, type LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { SettingsItem, SettingsPortalRole } from "@/lib/settings/sections";
@@ -10,6 +10,8 @@ const ICONS: Record<SettingsPortalRole, LucideIcon> = {
   agency: Building2,
   brand: BadgeCheck,
   admin: ShieldCheck,
+  // organização parceira do plano de projetos da Groscove (0147)
+  partner: ListChecks,
 };
 
 // Escolha de portal (/portais), para quem tem mais de um; no app das lojas, os portais só da web já chegam filtrados do
