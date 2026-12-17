@@ -19,6 +19,7 @@ describe("notificationPreferencesSchema", () => {
       achievements: false,
       auction_outbid: false,
       office_updates: false,
+      work_updates: true,
       editorial_digest: false,
       streak_reminders: false,
       commerce_updates: false,
@@ -28,7 +29,7 @@ describe("notificationPreferencesSchema", () => {
   });
 
   it("mantém a lista de chaves alinhada com tipos + canais", () => {
-    expect(NOTIFICATION_TYPES).toEqual(["hero_posts", "achievements", "auction_outbid", "office_updates", "streak_reminders", "editorial_digest", "commerce_updates"]);
+    expect(NOTIFICATION_TYPES).toEqual(["hero_posts", "achievements", "auction_outbid", "office_updates", "work_updates", "streak_reminders", "editorial_digest", "commerce_updates"]);
     expect(NOTIFICATION_CHANNELS).toEqual(["channel_email", "channel_push"]);
     expect([...NOTIFICATION_PREFERENCE_KEYS].sort()).toEqual(Object.keys(DEFAULT_NOTIFICATION_PREFERENCES).sort());
   });

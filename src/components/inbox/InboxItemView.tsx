@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Briefcase, CalendarDays, FileCheck2, Handshake, ListChecks, Megaphone, MessageSquare, UserPlus, Wallet, Waves, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, CalendarDays, FileCheck2, Handshake, ListChecks, Megaphone, MessageSquare, ShieldCheck, UserPlus, Wallet, Waves, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
 import { markReadAction } from "@/lib/inbox/actions";
@@ -66,6 +66,13 @@ const ICON: Partial<Record<string, LucideIcon>> = {
   // Plano de projetos (0137/0147)
   group_project_assigned: ListChecks,
   group_project_partner_added: ListChecks,
+  // 0148: aprovação prévia dos envios e avisos do plano de projetos
+  group_project_updated: ListChecks,
+  group_project_activity: MessageSquare,
+  group_project_due: CalendarDays,
+  prior_approval_requested: ShieldCheck,
+  prior_approval_escalated: ShieldCheck,
+  prior_approval_decided: ShieldCheck,
 };
 
 

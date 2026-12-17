@@ -1,0 +1,182 @@
+{
+  "sent": {
+    "pending": "Foi para a aprovação da Presidência. A marca só recebe depois da decisão; você será avisado.",
+    "escalated": "Foi para a aprovação (Presidência e ADMs). A marca só recebe depois da decisão; você será avisado."
+  },
+  "tabs": {
+    "sectionsLabel": "O que aprovar",
+    "viewsLabel": "Situação",
+    "accounts": "Cadastros",
+    "sends": "Envios para marcas",
+    "pending": "Aguardando",
+    "decided": "Decididos"
+  },
+  "queue": {
+    "title": "Aprovação de envios para marcas",
+    "description": "Propostas, contrapropostas, entregas e termos que a Indústria quer mandar para a marca. Aprovar envia na hora, em nome de quem pediu; recusar e pedir ajuste não enviam. Toda decisão leva um comentário e fica no histórico.",
+    "rolePresidency": "Você decide como Presidência. Sem decisão em {hours} h, o pedido vai também aos ADMs e você é avisado.",
+    "roleAdmin": "Você decide como ADM: aparecem aqui os envios que passaram do prazo da Presidência.",
+    "emptyPending": "Nenhum envio esperando decisão.",
+    "emptyDecided": "Nenhum envio decidido ainda.",
+    "unavailable": "A aprovação de envios ainda não está disponível."
+  },
+  "actions": {
+    "deal_offer_counter": "Contraproposta do negócio",
+    "brand_call_counter": "Contraproposta do pedido da marca",
+    "sponsorship_counter": "Contraproposta das cotas",
+    "brand_call_proposal_send": "Proposta para o pedido da marca",
+    "sponsorship_publish": "Oferta de cotas de patrocínio",
+    "deliverable_submit": "Entrega para a marca",
+    "terms_send": "Termos para assinar"
+  },
+  "status": {
+    "pending": "Aguardando decisão",
+    "approved": "Aprovado e enviado",
+    "rejected": "Recusado",
+    "changes_requested": "Ajuste pedido",
+    "withdrawn": "Retirado",
+    "superseded": "Substituído por um pedido novo",
+    "failed": "Aprovado, mas não enviado"
+  },
+  "item": {
+    "requestedBy": "Pedido por {name} · {date}",
+    "requestedByHero": "Pedido pelo Hero {name} · {date}",
+    "deadline": "Prazo da Presidência: {date}",
+    "overdue": "Passou do prazo da Presidência",
+    "escalated": "Foi também aos ADMs",
+    "requestNote": "Nota de quem pediu",
+    "decided": "{role, select, presidency {Presidência} other {ADM}}: {name} · {date}",
+    "comment": "Comentário da decisão",
+    "open": "Abrir o item",
+    "details": "O que vai para a marca",
+    "valuesHidden": "Os valores aparecem só para quem decide e para o Adm da Indústria.",
+    "mine": "Seu pedido"
+  },
+  "failure": {
+    "changed_after_request": "O item mudou depois do pedido, então nada foi enviado. Confira e peça de novo.",
+    "requester_inactive": "Quem pediu não tem mais acesso, então nada foi enviado. Outra pessoa precisa pedir de novo.",
+    "other": "A plataforma não conseguiu enviar ({code}). Confira o item e peça de novo."
+  },
+  "summary": {
+    "brand": "Marca",
+    "deal": "Negócio",
+    "call": "Pedido da marca",
+    "opportunity": "Oportunidade",
+    "deliverable": "Entrega",
+    "hero": "Hero",
+    "heroes": "Heros",
+    "tier": "Cota",
+    "proposal": "Vai para a marca",
+    "current": "Como está hoje",
+    "amount": "Valor",
+    "valueModel": "Modelo do valor",
+    "valueModels": {
+      "fixo": "Valor fixo",
+      "por_heroi": "Valor por Hero",
+      "other": "—"
+    },
+    "maxHeroes": "Máximo de Heros",
+    "period": "Período",
+    "periodRange": "{start} a {end}",
+    "deliverBy": "Entregar até",
+    "note": "Nota",
+    "perks": "Contrapartidas",
+    "deliverables": "Entregas",
+    "deliverablesCount": "{count, plural, one {# entrega} other {# entregas}}",
+    "revision": "Versão",
+    "url": "Link",
+    "document": "Arquivo",
+    "network": "Rede",
+    "description": "Descrição",
+    "location": "Local",
+    "when": "Quando",
+    "respondBy": "Responder até",
+    "tiers": "Cotas",
+    "tierLine": "{name} · {slots, plural, one {# vaga} other {# vagas}}",
+    "targets": "Marcas convidadas",
+    "terms": "Termos",
+    "termsVersion": "Versão {version}",
+    "usageRights": "Direito de uso",
+    "exclusivity": "Exclusividade",
+    "validUntil": "Válido até",
+    "paymentTotal": "Total",
+    "source": {
+      "counter": "última contraproposta da marca",
+      "request": "pedido da marca",
+      "other": "—"
+    },
+    "empty": "Sem detalhes.",
+    "basis": "Base",
+    "networks": "Redes",
+    "termsSummary": "Resumo dos termos"
+  },
+  "history": {
+    "title": "Histórico",
+    "system": "Plataforma",
+    "events": {
+      "requested": "Pediu a aprovação",
+      "escalated": "Foi também aos ADMs",
+      "approved": "Aprovou",
+      "rejected": "Recusou",
+      "changes_requested": "Pediu ajuste",
+      "withdrawn": "Retirou o pedido",
+      "superseded": "Trocou por um pedido novo",
+      "sent": "Enviado à marca",
+      "send_failed": "Não enviado"
+    }
+  },
+  "decide": {
+    "comment": "Comentário (obrigatório)",
+    "commentHint": "Explique a decisão: quem pediu e o histórico mostram este texto.",
+    "approve": "Aprovar e enviar",
+    "changes": "Pedir ajuste",
+    "reject": "Recusar",
+    "done": {
+      "approved": "Aprovado: o envio já foi para a marca.",
+      "failed": "Aprovado, mas nada foi enviado.",
+      "rejected": "Recusado. Quem pediu foi avisado.",
+      "changes_requested": "Ajuste pedido. Quem pediu foi avisado."
+    }
+  },
+  "withdraw": {
+    "button": "Retirar pedido",
+    "confirm": "Retirar este pedido? Ele fica no histórico como retirado e nada vai para a marca.",
+    "done": "Pedido retirado.",
+    "cancel": "Cancelar"
+  },
+  "panel": {
+    "title": "Aprovação da Presidência",
+    "hint": "Nesta Indústria, o que vai para a marca passa antes pela Presidência. Sem decisão em {hours} h, vai também aos ADMs.",
+    "openQueue": "Abrir a fila de aprovação"
+  },
+  "rules": {
+    "title": "Regra da aprovação prévia",
+    "description": "Vale para a Indústria Groscove. Só a Presidência muda esta regra; cada mudança fica na auditoria.",
+    "enabled": "Aprovação prévia ligada",
+    "offers": "Propostas e contrapropostas para marcas",
+    "materials": "Materiais e entregas enviados às marcas",
+    "contracts": "Contratos e termos",
+    "hours": "Horas até ir também aos ADMs",
+    "save": "Salvar regra",
+    "saved": "Regra salva.",
+    "groups": "O que passa pela aprovação"
+  },
+  "card": {
+    "title": "Envios para marcas esperando aprovação",
+    "count": "{count, plural, one {# envio aguarda} other {# envios aguardam}} a sua decisão",
+    "open": "Abrir"
+  },
+  "errors": {
+    "comment_required": "Escreva um comentário para decidir.",
+    "already_decided": "Este pedido já foi decidido ou retirado. Atualize a página.",
+    "not_yet": "Ainda está no prazo da Presidência. Os ADMs decidem depois do prazo.",
+    "approval_pending": "Outra pessoa já pediu a aprovação deste envio. Aguarde a decisão.",
+    "not_supported": "A regra só existe para a Indústria Groscove.",
+    "forbidden": "Você não pode fazer isso.",
+    "not_found": "Pedido não encontrado.",
+    "invalid_input": "Confira os campos.",
+    "unauthenticated": "Entre de novo para continuar.",
+    "generic": "Não deu certo. Tente de novo.",
+    "unavailable": "A aprovação de envios ainda não está disponível."
+  }
+}

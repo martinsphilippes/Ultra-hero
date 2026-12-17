@@ -1,0 +1,182 @@
+{
+  "sent": {
+    "pending": "Sent to the Presidency for approval. The brand only receives it after the decision; you will be notified.",
+    "escalated": "Sent for approval (Presidency and ADMs). The brand only receives it after the decision; you will be notified."
+  },
+  "tabs": {
+    "sectionsLabel": "What to approve",
+    "viewsLabel": "Status",
+    "accounts": "Sign-ups",
+    "sends": "Sends to brands",
+    "pending": "Waiting",
+    "decided": "Decided"
+  },
+  "queue": {
+    "title": "Approval of sends to brands",
+    "description": "Proposals, counteroffers, deliverables and terms the Industry wants to send to the brand. Approving sends it right away, on behalf of the requester; rejecting and asking for changes send nothing. Every decision takes a comment and stays in the history.",
+    "rolePresidency": "You decide as the Presidency. With no decision in {hours} h, the request also goes to the ADMs and you are notified.",
+    "roleAdmin": "You decide as an ADM: sends past the Presidency's deadline show up here.",
+    "emptyPending": "No sends waiting for a decision.",
+    "emptyDecided": "No decided sends yet.",
+    "unavailable": "Send approval is not available yet."
+  },
+  "actions": {
+    "deal_offer_counter": "Deal counteroffer",
+    "brand_call_counter": "Brand request counteroffer",
+    "sponsorship_counter": "Package counteroffer",
+    "brand_call_proposal_send": "Proposal for the brand request",
+    "sponsorship_publish": "Sponsorship package offer",
+    "deliverable_submit": "Deliverable for the brand",
+    "terms_send": "Terms to sign"
+  },
+  "status": {
+    "pending": "Waiting for a decision",
+    "approved": "Approved and sent",
+    "rejected": "Rejected",
+    "changes_requested": "Changes requested",
+    "withdrawn": "Withdrawn",
+    "superseded": "Replaced by a new request",
+    "failed": "Approved, but not sent"
+  },
+  "item": {
+    "requestedBy": "Requested by {name} · {date}",
+    "requestedByHero": "Requested by Hero {name} · {date}",
+    "deadline": "Presidency deadline: {date}",
+    "overdue": "Past the Presidency deadline",
+    "escalated": "Also went to the ADMs",
+    "requestNote": "Requester's note",
+    "decided": "{role, select, presidency {Presidency} other {ADM}}: {name} · {date}",
+    "comment": "Decision comment",
+    "open": "Open the item",
+    "details": "What goes to the brand",
+    "valuesHidden": "Amounts are shown only to the deciders and to the Industry Adm.",
+    "mine": "Your request"
+  },
+  "failure": {
+    "changed_after_request": "The item changed after the request, so nothing was sent. Check it and request again.",
+    "requester_inactive": "The requester no longer has access, so nothing was sent. Someone else needs to request again.",
+    "other": "The platform could not send it ({code}). Check the item and request again."
+  },
+  "summary": {
+    "brand": "Brand",
+    "deal": "Deal",
+    "call": "Brand request",
+    "opportunity": "Opportunity",
+    "deliverable": "Deliverable",
+    "hero": "Hero",
+    "heroes": "Heroes",
+    "tier": "Package",
+    "proposal": "Goes to the brand",
+    "current": "As it is today",
+    "amount": "Amount",
+    "valueModel": "Value model",
+    "valueModels": {
+      "fixo": "Fixed amount",
+      "por_heroi": "Amount per Hero",
+      "other": "—"
+    },
+    "maxHeroes": "Maximum Heroes",
+    "period": "Period",
+    "periodRange": "{start} to {end}",
+    "deliverBy": "Deliver by",
+    "note": "Note",
+    "perks": "Benefits",
+    "deliverables": "Deliverables",
+    "deliverablesCount": "{count, plural, one {# deliverable} other {# deliverables}}",
+    "revision": "Version",
+    "url": "Link",
+    "document": "File",
+    "network": "Network",
+    "description": "Description",
+    "location": "Location",
+    "when": "When",
+    "respondBy": "Reply by",
+    "tiers": "Packages",
+    "tierLine": "{name} · {slots, plural, one {# slot} other {# slots}}",
+    "targets": "Invited brands",
+    "terms": "Terms",
+    "termsVersion": "Version {version}",
+    "usageRights": "Usage rights",
+    "exclusivity": "Exclusivity",
+    "validUntil": "Valid until",
+    "paymentTotal": "Total",
+    "source": {
+      "counter": "brand's latest counteroffer",
+      "request": "brand request",
+      "other": "—"
+    },
+    "empty": "No details.",
+    "basis": "Based on",
+    "networks": "Networks",
+    "termsSummary": "Terms summary"
+  },
+  "history": {
+    "title": "History",
+    "system": "Platform",
+    "events": {
+      "requested": "Asked for approval",
+      "escalated": "Also went to the ADMs",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "changes_requested": "Asked for changes",
+      "withdrawn": "Withdrew the request",
+      "superseded": "Replaced with a new request",
+      "sent": "Sent to the brand",
+      "send_failed": "Not sent"
+    }
+  },
+  "decide": {
+    "comment": "Comment (required)",
+    "commentHint": "Explain the decision: the requester and the history show this text.",
+    "approve": "Approve and send",
+    "changes": "Ask for changes",
+    "reject": "Reject",
+    "done": {
+      "approved": "Approved: it has gone to the brand.",
+      "failed": "Approved, but nothing was sent.",
+      "rejected": "Rejected. The requester was notified.",
+      "changes_requested": "Changes requested. The requester was notified."
+    }
+  },
+  "withdraw": {
+    "button": "Withdraw request",
+    "confirm": "Withdraw this request? It stays in the history as withdrawn and nothing goes to the brand.",
+    "done": "Request withdrawn.",
+    "cancel": "Cancel"
+  },
+  "panel": {
+    "title": "Presidency approval",
+    "hint": "In this Industry, what goes to the brand first goes through the Presidency. With no decision in {hours} h, it also goes to the ADMs.",
+    "openQueue": "Open the approval queue"
+  },
+  "rules": {
+    "title": "Prior approval rule",
+    "description": "Applies to the Groscove Industry. Only the Presidency changes this rule; every change goes to the audit log.",
+    "enabled": "Prior approval on",
+    "offers": "Proposals and counteroffers to brands",
+    "materials": "Materials and deliverables sent to brands",
+    "contracts": "Contracts and terms",
+    "hours": "Hours before it also goes to the ADMs",
+    "save": "Save rule",
+    "saved": "Rule saved.",
+    "groups": "What goes through approval"
+  },
+  "card": {
+    "title": "Sends to brands waiting for approval",
+    "count": "{count, plural, one {# send is waiting} other {# sends are waiting}} for your decision",
+    "open": "Open"
+  },
+  "errors": {
+    "comment_required": "Write a comment to decide.",
+    "already_decided": "This request was already decided or withdrawn. Refresh the page.",
+    "not_yet": "It is still within the Presidency's deadline. ADMs decide after the deadline.",
+    "approval_pending": "Someone else has already asked for approval of this send. Wait for the decision.",
+    "not_supported": "The rule only exists for the Groscove Industry.",
+    "forbidden": "You can't do that.",
+    "not_found": "Request not found.",
+    "invalid_input": "Check the fields.",
+    "unauthenticated": "Sign in again to continue.",
+    "generic": "That didn't work. Try again.",
+    "unavailable": "Send approval is not available yet."
+  }
+}

@@ -7,7 +7,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import { collectiblePhase } from "@/lib/collectibles/rules";
 import { isHeroPortalLink } from "@/lib/hero-portal/routes";
-import { safeInboxLink } from "@/lib/inbox/kinds";
+import { inboxKindWorkPushes, safeInboxLink } from "@/lib/inbox/kinds";
 import { pushAllowedFor } from "./consent";
 import { buildPushMessage, chunk, ticketOutcomes, type ExpoTicket, type PushEvent } from "./message";
 
@@ -33,10 +33,12 @@ const STREAK_TTL_MS = 12 * 60 * 60 * 1000;
 export type DispatchResult = { claimed: number; sent: number; skipped: number; failed: number; removed_tokens: number };
 
 const messagesCache = new Map<Locale, Promise<AbstractIntlMessages>>();
+// push.json na raiz e, sob "inbox", os textos do sino (o push de trabalho usa o mesmo texto do aviso, 0148)
 function pushMessages(locale: Locale): Promise<AbstractIntlMessages> {
   let pending = messagesCache.get(locale);
   if (!pending) {
-    pending = fs.readFile(path.join(process.cwd(), "messages", locale, "push.json"), "utf8").then((raw) => JSON.parse(raw) as AbstractIntlMessages);
+    const read = (file: string) => fs.readFile(path.join(process.cwd(), "messages", locale, file), "utf8").then((raw) => JSON.parse(raw) as AbstractIntlMessages);
+    pending = Promise.all([read("push.json"), read("inbox.json")]).then(([push, inbox]) => ({ ...push, inbox }));
     messagesCache.set(locale, pending);
   }
   return pending;
@@ -51,7 +53,7 @@ async function resolveEvents(admin: Admin, rows: OutboxRow[], locales: Map<strin
   const programIds = rows.filter((r) => r.kind === "program_completed").map((r) => str(payloadOf(r).program_id)).filter((id): id is string => Boolean(id));
   const codes = rows.filter((r) => r.kind === "achievement").map((r) => str(payloadOf(r).code)).filter((c): c is string => Boolean(c));
   const collectibleIds = rows.filter((r) => r.kind === "auction_outbid").map((r) => str(payloadOf(r).collectible_id)).filter((id): id is string => Boolean(id));
-  const noticeIds = rows.filter((r) => r.kind === "office").map((r) => str(payloadOf(r).notification_id)).filter((id): id is string => Boolean(id));
+  const noticeIds = rows.filter((r) => r.kind === "office" || r.kind === "work").map((r) => str(payloadOf(r).notification_id)).filter((id): id is string => Boolean(id));
 
   const [contents, programs, achievements, collectibles] = await Promise.all([
     contentIds.length
@@ -68,7 +70,7 @@ async function resolveEvents(admin: Admin, rows: OutboxRow[], locales: Map<strin
   if (achievements.error) throw new Error(`push: achievements ${achievements.error.message}`);
   if (collectibles.error) throw new Error(`push: collectibles ${collectibles.error.message}`);
 
-  // avisos do escritório (0064): o próprio aviso do sino; lido antes do envio = não empurra
+  // avisos do escritório (0064) e de trabalho (0148): o próprio aviso do sino; lido antes do envio = não empurra
   const notices = noticeIds.length
     ? await admin.from("inbox_notifications").select("id, user_id, kind, params, link, read_at").in("id", noticeIds)
     : { data: [], error: null };
@@ -119,16 +121,17 @@ async function resolveEvents(admin: Admin, rows: OutboxRow[], locales: Map<strin
       const live = item && collectiblePhase(item.status, item.starts_at, item.ends_at, Date.now()) === "live";
       const leadingAgain = item?.leading_bid_id ? leaderByBid.get(item.leading_bid_id) === row.user_id : false;
       out.set(row.id, item && live && !leadingAgain ? { kind: "auction_outbid", item: item.title, amountCents: item.current_cents, collectibleId: item.id } : null);
-    } else if (row.kind === "office") {
+    } else if (row.kind === "office" || row.kind === "work") {
       const notice = noticeById.get(str(p.notification_id) ?? "");
       const params = notice?.params && typeof notice.params === "object" && !Array.isArray(notice.params) ? (notice.params as Record<string, unknown>) : {};
       const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => [k, String(v).slice(0, 120)]));
-      out.set(
-        row.id,
-        notice && !notice.read_at && notice.user_id === row.user_id && isHeroPortalLink(notice.link)
-          ? { kind: "office", inboxKind: notice.kind, params: clean, link: safeInboxLink(notice.link) }
-          : null,
-      );
+      const fresh = notice && !notice.read_at && notice.user_id === row.user_id;
+      if (row.kind === "office") {
+        out.set(row.id, fresh && isHeroPortalLink(notice.link) ? { kind: "office", inboxKind: notice.kind, params: clean, link: safeInboxLink(notice.link) } : null);
+      } else {
+        // trabalho (0148): só os tipos da lista do banco; o texto é o do sino
+        out.set(row.id, fresh && inboxKindWorkPushes(notice.kind) ? { kind: "work", inboxKind: notice.kind, params: clean, link: safeInboxLink(notice.link) } : null);
+      }
     } else out.set(row.id, null);
   }
   return out;

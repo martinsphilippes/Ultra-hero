@@ -318,6 +318,30 @@
     "account_access_decided": {
       "title": "{decision, select, approved {Sign-up approved} other {Sign-up not approved}}",
       "body": "{decision, select, approved {Your sign-up was approved.} other {Your sign-up was not approved.}}"
+    },
+    "prior_approval_requested": {
+      "title": "{status, select, escalated {Send waiting past the decision deadline} other {Send to the brand awaiting approval}}",
+      "body": "{status, select, escalated {The Presidency did not decide in time. {name} wants to send {action, select, deal_offer_counter {the counteroffer} brand_call_counter {the counteroffer} sponsorship_counter {the package counteroffer} brand_call_proposal_send {the proposal} sponsorship_publish {the package offer} deliverable_submit {the deliverable} terms_send {the terms} other {the item}} for “{title}”. You can decide.} other {{name} wants to send {action, select, deal_offer_counter {the counteroffer} brand_call_counter {the counteroffer} sponsorship_counter {the package counteroffer} brand_call_proposal_send {the proposal} sponsorship_publish {the package offer} deliverable_submit {the deliverable} terms_send {the terms} other {the item}} for “{title}” to the brand. Approve, reject or ask for changes.}}"
+    },
+    "prior_approval_escalated": {
+      "title": "Send past the decision deadline",
+      "body": "The request from {name} ({action, select, deal_offer_counter {counteroffer} brand_call_counter {counteroffer} sponsorship_counter {package counteroffer} brand_call_proposal_send {proposal} sponsorship_publish {package offer} deliverable_submit {deliverable} terms_send {terms} other {item}}) for “{title}” also went to the ADMs. You can still decide."
+    },
+    "prior_approval_decided": {
+      "title": "{status, select, by_admin {An ADM decided a send} other {{decision, select, approved {Approved and sent to the brand} rejected {Send rejected} changes {Changes requested before sending} failed {Approved, but not sent} other {Send decided}}}}",
+      "body": "{status, select, by_admin {“{title}” ({action, select, deal_offer_counter {counteroffer} brand_call_counter {counteroffer} sponsorship_counter {package counteroffer} brand_call_proposal_send {proposal} sponsorship_publish {package offer} deliverable_submit {deliverable} terms_send {terms} other {item}}): {name} {decision, select, approved {approved it and it was sent} rejected {rejected it} changes {asked for changes} failed {approved it, but it was not sent} other {decided}}.} other {{decision, select, approved {“{title}”: {name} approved and it has gone to the brand.} rejected {“{title}”: {name} rejected the send. See the comment.} changes {“{title}”: {name} asked for changes. See the comment, adjust and request again.} failed {“{title}”: {name} approved, but the item changed after the request or could not be sent. Check it and request again.} other {“{title}”: {name} decided.}}}}"
+    },
+    "group_project_updated": {
+      "title": "{count, plural, one {{change, select, unassigned {{scope, select, step {You left a micro-step} other {You left a project}}} status {{scope, select, step {Micro-step status changed} other {Project status changed}}} due {{scope, select, step {New deadline on a micro-step} other {New project deadline}}} owner {{scope, select, step {Owners changed on a micro-step} other {Project owners changed}}} other {{scope, select, step {Micro-step updated} other {Project updated}}}}} other {# updates on {project}}}",
+      "body": "{scope, select, step {{project} · {step}} other {{project}}}: {change, select, unassigned {no longer yours.} status {now {scope, select, step {{status, select, todo {to do} doing {in progress} done {done} other {{status}}}} other {{status, select, active {in progress} paused {paused} done {done} cancelled {cancelled} other {{status}}}}}.} due {{date, select, none {no deadline now.} other {deadline {date}.}}} owner {owners changed.} other {see what changed in the Projects plan.}}"
+    },
+    "group_project_activity": {
+      "title": "{count, plural, one {{what, select, file {New file} other {New comment}} {scope, select, step {on a micro-step} other {on the project}}} other {# new items on {project}}}",
+      "body": "{name} {what, select, file {published “{title}”} other {commented}} on {scope, select, step {{project} · {step}} other {{project}}}."
+    },
+    "group_project_due": {
+      "title": "{status, select, late {{scope, select, step {Micro-step overdue} other {Project overdue}}} other {{scope, select, step {Micro-step due soon} other {Project due soon}}}}",
+      "body": "{scope, select, step {{project} · {step}} other {{project}}}: {status, select, late {was due {date}.} other {due {date}.}}"
     }
   }
 }

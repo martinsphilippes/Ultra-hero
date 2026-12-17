@@ -7,6 +7,7 @@ import { agencyFail } from "@/lib/agency/errors";
 import { requireAgency } from "@/lib/agency/server";
 import { requireBrand } from "@/lib/brand-portal/server";
 import { dispatchWorkEmails } from "@/lib/email/outbox";
+import { pendingApprovalMessage, withPriorApproval } from "@/lib/prior-approval/server";
 import { createClient } from "@/lib/supabase/server";
 import { linkToEvent } from "@/lib/culture/link";
 import { PICKER_PAGE_SIZE, heroChoiceToDb, parseOpportunityHeroes, type OpportunityHeroPage } from "./hero-pick";
@@ -17,6 +18,8 @@ import { SPONSORSHIP_DECISIONS, SPONSORSHIP_RESPONSES, sponsorshipInstants, spon
 // As RPCs conferem tudo de novo e geram os avisos (sino e fila de e-mail, que sai depois da resposta).
 // 0095: o Hero (página pública do creator) é o primeiro campo; a oportunidade nasce rascunho ou publicada, e só publicar
 // exige o consentimento do Hero.
+// 0148: na Indústria com aprovação prévia, publicar às marcas e contrapropor esperam a Presidência (o pedido guarda os
+// mesmos dados; aprovado, o banco envia em nome de quem pediu).
 
 export type SponsorshipResult = { ok: true; message: string; id?: string; requestId?: string | null; status?: "draft" | "open" } | { ok: false; error: string };
 
@@ -104,10 +107,14 @@ export async function publishSponsorshipAction(input: z.input<typeof publishSche
   if (!parsed.success) return agencyFail("invalid_input");
   try {
     const supabase = await createClient();
-    const { error } = await supabase.rpc("agency_sponsorship_publish", { p_id: parsed.data.id });
+    const { error, pendingApproval } = await withPriorApproval(supabase, "sponsorship_publish", { opportunity: parsed.data.id }, () =>
+      supabase.rpc("agency_sponsorship_publish", { p_id: parsed.data.id }),
+    );
     if (error) return publishFail(error);
     revalidatePath("/agencia/oportunidades", "layout");
     revalidatePath("/agencia/agenda");
+    // esperando a Presidência: continua rascunho até a decisão
+    if (pendingApproval) return { ok: true, message: await pendingApprovalMessage(pendingApproval.escalated), id: parsed.data.id, status: "draft" };
     await dispatchWorkEmails();
     const t = await getTranslations("sponsorship.agency");
     return { ok: true, message: t("published"), id: parsed.data.id, status: "open" };
@@ -315,15 +322,21 @@ export async function agencyReplySponsorshipAction(input: z.input<typeof replySc
   if (d.action === "decline" && d.note.length < 3) return agencyFail("note_required");
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("agency_sponsorship_reply", {
-      p_proposal: d.proposalId,
-      p_action: d.action,
-      p_amount_cents: d.action === "counter" ? d.amountCents : null,
-      p_perks: d.action === "counter" ? d.perks : null,
-      p_note: d.note,
-    });
+    const send = () =>
+      supabase.rpc("agency_sponsorship_reply", {
+        p_proposal: d.proposalId,
+        p_action: d.action,
+        p_amount_cents: d.action === "counter" ? d.amountCents : null,
+        p_perks: d.action === "counter" ? d.perks : null,
+        p_note: d.note,
+      });
+    const { data, error, pendingApproval } =
+      d.action === "counter"
+        ? await withPriorApproval(supabase, "sponsorship_counter", { proposal: d.proposalId, amount_cents: d.amountCents, perks: d.perks, note: d.note }, send)
+        : { ...(await send()), pendingApproval: undefined };
     if (error) return agencyFail(error);
     revalidatePath("/agencia/oportunidades", "layout");
+    if (pendingApproval) return { ok: true, message: await pendingApprovalMessage(pendingApproval.escalated) };
     await dispatchWorkEmails();
     const t = await getTranslations("sponsorship.negotiation.done");
     return { ok: true, message: t(data === "agreed" ? "agreed" : data === "declined" ? "declined" : "sent") };

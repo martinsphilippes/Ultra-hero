@@ -4,6 +4,7 @@ import { DeliverablesEditor } from "@/components/deals/DeliverablesEditor";
 import { DeliverablesBoard } from "@/components/execution/DeliverablesBoard";
 import { MusicPanel } from "@/components/media/MusicPanel";
 import { PreviewPanel } from "@/components/project-room/PreviewPanel";
+import { PriorApprovalPanel } from "@/components/prior-approval/PriorApprovalPanel";
 import { TrackingPanel } from "@/components/media/TrackingPanel";
 import { getOrigin } from "@/lib/auth/origin";
 import { listDealTalents, listDeliverables } from "@/lib/deals/queries";
@@ -63,6 +64,8 @@ export default async function DealDeliverablesPage({ params }: Props) {
   const active = talents.filter((x) => !["declined", "removed"].includes(x.status));
   return (
     <div className="flex flex-col gap-5">
+      {/* 0148: entregas que esperam (ou passaram pela) aprovação da Presidência antes de ir para a marca */}
+      <PriorApprovalPanel scope="deal" id={deal.id} agencyId={ctx.agency.id} actions={["deliverable_submit"]} />
       {inExecution && exec.available ? (
         <section className="flex flex-col gap-3" data-testid="deal-execution">
           <h2 className="text-base font-semibold text-fg">{te("title")}</h2>

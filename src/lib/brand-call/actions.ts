@@ -8,6 +8,7 @@ import { requireAgency } from "@/lib/agency/server";
 import { requireBrand } from "@/lib/brand-portal/server";
 import { requestDeliverablesSchema } from "@/lib/deals/schemas";
 import { dispatchWorkEmails } from "@/lib/email/outbox";
+import { pendingApprovalMessage, withPriorApproval } from "@/lib/prior-approval/server";
 import { createClient } from "@/lib/supabase/server";
 import { linkToEvent } from "@/lib/culture/link";
 import { VALUE_MODELS } from "@/lib/value-model/model";
@@ -17,6 +18,8 @@ import { CALL_DECISIONS, MAX_PROPOSAL_TALENTS, callFormSchema, callToDb, mediaKi
 // Chamada da marca (0089). Marca: a equipe monta e pede ao dono; o dono publica, decide e aprova rodadas. Agência:
 // gestor+ monta a proposta, só o Adm grava valor, envia e responde. Creator: "Tenho interesse". As RPCs conferem
 // tudo de novo e geram os avisos (sino e fila de e-mail, que sai depois da resposta).
+// 0148: na Indústria com aprovação prévia, enviar a proposta e contrapropor esperam a Presidência (a proposta fica
+// salva como rascunho; aprovado, o banco envia em nome de quem pediu).
 
 export type BrandCallResult = { ok: true; message: string; id?: string; status?: string } | { ok: false; error: string };
 
@@ -244,10 +247,16 @@ export async function saveCallProposalAction(input: z.input<typeof proposalSchem
     if (error) return agencyFail(error);
     const t = await getTranslations("brandCall.agency.proposal");
     if (d.send) {
-      const sent = await supabase.rpc("agency_brand_call_proposal_send", { p_proposal: data });
+      const sent = await withPriorApproval(supabase, "brand_call_proposal_send", { proposal: data }, () =>
+        supabase.rpc("agency_brand_call_proposal_send", { p_proposal: data }),
+      );
       if (sent.error) {
         refresh();
         return agencyFail(sent.error);
+      }
+      if (sent.pendingApproval) {
+        refresh();
+        return { ok: true, id: data ?? undefined, message: await pendingApprovalMessage(sent.pendingApproval.escalated) };
       }
     }
     refresh();
@@ -285,18 +294,37 @@ export async function agencyCallReplyAction(input: z.input<typeof termsSchema>):
   if (d.action === "decline" && d.note.length < 3) return agencyFail("note_required");
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("agency_brand_call_reply", {
+    const args = {
       p_proposal: d.proposalId,
       p_action: d.action,
       p_amount_cents: d.action === "counter" ? d.amountCents : null,
-      p_deliverables: d.action === "counter" ? (d.deliverables as never) : null,
+      p_deliverables: d.action === "counter" ? (d.deliverables ?? null) : null,
       p_deliver_by: d.action === "counter" && d.deliverBy ? d.deliverBy : null,
       p_note: d.note,
       p_value_model: d.action === "counter" ? (d.valueModel ?? null) : null,
       p_max_heroes: d.action === "counter" && d.valueModel === "por_heroi" ? (d.maxHeroes ?? null) : null,
-    } as never);
+    };
+    const send = () => supabase.rpc("agency_brand_call_reply", args as never);
+    const { data, error, pendingApproval } =
+      d.action === "counter"
+        ? await withPriorApproval(
+            supabase,
+            "brand_call_counter",
+            {
+              proposal: args.p_proposal,
+              amount_cents: args.p_amount_cents,
+              deliverables: args.p_deliverables,
+              deliver_by: args.p_deliver_by,
+              note: args.p_note,
+              value_model: args.p_value_model,
+              max_heroes: args.p_max_heroes,
+            },
+            send,
+          )
+        : { ...(await send()), pendingApproval: undefined };
     if (error) return agencyFail(error);
     refresh();
+    if (pendingApproval) return { ok: true, message: await pendingApprovalMessage(pendingApproval.escalated) };
     await dispatchWorkEmails();
     const t = await getTranslations("brandCall.negotiation.done");
     return { ok: true, message: t(data === "agreed" ? "agreed" : data === "declined" ? "declined" : "sent") };

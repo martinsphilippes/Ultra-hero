@@ -12,6 +12,7 @@ import { RequestSummary } from "@/components/deals/RequestSummary";
 import { AgencyBudgetChange } from "@/components/finance/AgencyBudgetChange";
 import { DealFinanceCard } from "@/components/finance/DealFinanceCard";
 import { DealPaymentPlanCard } from "@/components/finance/PaymentPlan";
+import { PriorApprovalPanel } from "@/components/prior-approval/PriorApprovalPanel";
 import type { Locale } from "@/i18n/config";
 import { formatDateTime } from "@/i18n/format";
 import { listTeam } from "@/lib/agency/queries";
@@ -106,6 +107,10 @@ export default async function DealOverviewPage({ params }: Props) {
           <DealOffer portal="agency" dealId={deal.id} requestId={deal.requestId} view={offer} />
         </div>
       ) : null}
+      {/* 0148: contraproposta, entregas e termos que esperam (ou passaram pela) aprovação da Presidência */}
+      <div className="empty:hidden lg:col-span-2">
+        <PriorApprovalPanel scope="deal" id={deal.id} agencyId={ctx.agency.id} showOpen />
+      </div>
       <div className="flex flex-col gap-5">
         {request && request.origin === "brand" ? (
           <section className={card} aria-labelledby="deal-request">

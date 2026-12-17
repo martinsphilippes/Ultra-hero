@@ -5,10 +5,13 @@
 
 // auction_outbid: lance superado nos Colecionáveis (0061); office_updates: avisos do escritório do creator
 // (0064: oportunidades, tarefas, entregas), mostrado só para quem tem papel de creator
-export const NOTIFICATION_TYPES = ["hero_posts", "achievements", "auction_outbid", "office_updates", "streak_reminders", "editorial_digest", "commerce_updates"] as const;
+// work_updates (0148): avisos de trabalho que também viram push (aprovação prévia, plano de projetos, tarefas, rodadas de
+// negociação); aparece para quem trabalha numa Indústria, é Hero dela, é parceiro do plano ou aprova (papel "work",
+// calculado pela tela)
+export const NOTIFICATION_TYPES = ["hero_posts", "achievements", "auction_outbid", "office_updates", "work_updates", "streak_reminders", "editorial_digest", "commerce_updates"] as const;
 
-/** Tipos que só aparecem para quem tem o papel correspondente. */
-export const ROLE_ONLY_TYPES: Partial<Record<(typeof NOTIFICATION_TYPES)[number], string>> = { office_updates: "creator" };
+/** Tipos que só aparecem para quem tem o papel correspondente ("work": contexto de trabalho, calculado pela tela). */
+export const ROLE_ONLY_TYPES: Partial<Record<(typeof NOTIFICATION_TYPES)[number], string>> = { office_updates: "creator", work_updates: "work" };
 export const NOTIFICATION_CHANNELS = ["channel_email", "channel_push"] as const;
 export const NOTIFICATION_PREFERENCE_KEYS = [...NOTIFICATION_TYPES, ...NOTIFICATION_CHANNELS] as const;
 
@@ -23,6 +26,8 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   achievements: false,
   auction_outbid: false,
   office_updates: false,
+  // 0148: ligado por padrão (o push ainda depende do canal Push, desligado por padrão)
+  work_updates: true,
   editorial_digest: false,
   streak_reminders: false,
   commerce_updates: false,

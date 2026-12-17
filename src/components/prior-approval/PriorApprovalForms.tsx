@@ -1,0 +1,164 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Button, Checkbox, Input, Textarea, useToast } from "@/components/ui";
+import {
+  decidePriorApprovalAction,
+  savePriorApprovalRulesAction,
+  withdrawPriorApprovalAction,
+  type DecideApprovalState,
+  type SimpleApprovalState,
+} from "@/lib/prior-approval/actions";
+import { COMMENT_MAX, COMMENT_MIN, failureKey, type PriorApprovalRules } from "@/lib/prior-approval/vocab";
+
+const DECIDE_IDLE: DecideApprovalState = { status: "idle" };
+const SIMPLE_IDLE: SimpleApprovalState = { status: "idle" };
+
+/** Mostra o aviso (toast) uma vez por resultado: a lista se redesenha e o cartão pode sair da tela. */
+function useResultToast<S extends { status: string }>(state: S, show: (state: S) => void) {
+  const shown = useRef<S | null>(null);
+  useEffect(() => {
+    if (state.status !== "done" || shown.current === state) return;
+    shown.current = state;
+    show(state);
+  }, [state, show]);
+}
+
+// Decidir: aprovar (envia na hora), pedir ajuste ou recusar — os três pedem comentário (o banco confere de novo).
+export function PriorApprovalDecisionForm({ id }: { id: string }) {
+  const t = useTranslations("priorApproval");
+  const { toast } = useToast();
+  const [state, action, pending] = useActionState(decidePriorApprovalAction, DECIDE_IDLE);
+  useResultToast(state, (s) => {
+    if (s.status !== "done") return;
+    toast({
+      title: t(`decide.done.${s.result}`),
+      description: s.result === "failed" ? t(`failure.${failureKey(s.failureCode)}`, { code: s.failureCode ?? "" }) : undefined,
+      variant: s.result === "approved" ? "success" : s.result === "failed" ? "error" : "info",
+    });
+  });
+
+  if (state.status === "done") {
+    return (
+      <p role="status" className="type-body-sm font-medium text-fg" data-testid="prior-approval-done" data-result={state.result}>
+        {t(`decide.done.${state.result}`)}
+      </p>
+    );
+  }
+
+  return (
+    <form action={action} className="flex flex-col gap-2" data-testid="prior-approval-decide">
+      <input type="hidden" name="id" value={id} />
+      <label className="flex flex-col gap-1 type-body-sm font-medium text-fg">
+        {t("decide.comment")}
+        <Textarea name="comment" required minLength={COMMENT_MIN} maxLength={COMMENT_MAX} rows={2} data-testid="prior-approval-comment" />
+      </label>
+      <p className="type-caption text-fg-muted">{t("decide.commentHint")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" name="decision" value="approve" size="sm" loading={pending} data-testid="prior-approval-approve">
+          {t("decide.approve")}
+        </Button>
+        <Button type="submit" name="decision" value="changes" variant="secondary" size="sm" disabled={pending} data-testid="prior-approval-changes">
+          {t("decide.changes")}
+        </Button>
+        <Button type="submit" name="decision" value="reject" variant="danger" size="sm" disabled={pending} data-testid="prior-approval-reject">
+          {t("decide.reject")}
+        </Button>
+      </div>
+      {state.status === "error" ? (
+        <p role="alert" className="type-caption font-medium text-danger" data-testid="prior-approval-error">
+          {t(`errors.${state.error}`)}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+// Retirar o próprio pedido que ainda aguarda (fica no histórico como retirado; nada vai para a marca).
+export function PriorApprovalWithdrawForm({ id }: { id: string }) {
+  const t = useTranslations("priorApproval");
+  const { toast } = useToast();
+  const [state, action, pending] = useActionState(withdrawPriorApprovalAction, SIMPLE_IDLE);
+  const [confirming, setConfirming] = useState(false);
+  useResultToast(state, () => toast({ title: t("withdraw.done"), variant: "info" }));
+
+  if (state.status === "done") {
+    return (
+      <p role="status" className="type-body-sm font-medium text-fg" data-testid="prior-approval-withdrawn">
+        {t("withdraw.done")}
+      </p>
+    );
+  }
+
+  if (!confirming) {
+    return (
+      <div>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)} data-testid="prior-approval-withdraw">
+          {t("withdraw.button")}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="flex flex-col gap-2" data-testid="prior-approval-withdraw-form">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="comment" value="" />
+      <p className="type-body-sm text-fg">{t("withdraw.confirm")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="danger" size="sm" loading={pending} data-testid="prior-approval-withdraw-confirm">
+          {t("withdraw.button")}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={pending}>
+          {t("withdraw.cancel")}
+        </Button>
+      </div>
+      {state.status === "error" ? (
+        <p role="alert" className="type-caption font-medium text-danger" data-testid="prior-approval-error">
+          {t(`errors.${state.error}`)}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+// A regra da Indústria Groscove (só a Presidência muda): ligada, o que passa por ela e as horas até ir aos ADMs.
+export function PriorApprovalRulesForm({ agencyId, rules }: { agencyId: string; rules: PriorApprovalRules }) {
+  const t = useTranslations("priorApproval");
+  const { toast } = useToast();
+  const [state, action, pending] = useActionState(savePriorApprovalRulesAction, SIMPLE_IDLE);
+  useResultToast(state, () => toast({ title: t("rules.saved"), variant: "success" }));
+
+  return (
+    <form action={action} className="flex flex-col gap-3" data-testid="prior-approval-rules">
+      <input type="hidden" name="agencyId" value={agencyId} />
+      <Checkbox name="enabled" defaultChecked={rules.enabled} label={t("rules.enabled")} data-testid="prior-approval-rules-enabled" />
+      <fieldset className="flex flex-col gap-1 border-l-2 border-border pl-3">
+        <legend className="sr-only">{t("rules.groups")}</legend>
+        <Checkbox name="offers" defaultChecked={rules.offers} label={t("rules.offers")} />
+        <Checkbox name="materials" defaultChecked={rules.materials} label={t("rules.materials")} />
+        <Checkbox name="contracts" defaultChecked={rules.contracts} label={t("rules.contracts")} />
+      </fieldset>
+      <label className="flex max-w-xs flex-col gap-1 type-body-sm font-medium text-fg">
+        {t("rules.hours")}
+        <Input type="number" name="hours" min={1} max={168} step={1} required defaultValue={rules.hours} data-testid="prior-approval-rules-hours" />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" loading={pending} data-testid="prior-approval-rules-save">
+          {t("rules.save")}
+        </Button>
+        {state.status === "done" ? (
+          <span role="status" className="type-caption font-medium text-fg-muted" data-testid="prior-approval-rules-saved">
+            {t("rules.saved")}
+          </span>
+        ) : null}
+      </div>
+      {state.status === "error" ? (
+        <p role="alert" className="type-caption font-medium text-danger" data-testid="prior-approval-error">
+          {t(`errors.${state.error}`)}
+        </p>
+      ) : null}
+    </form>
+  );
+}

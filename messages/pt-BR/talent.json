@@ -107,7 +107,8 @@
     "already_signed": "Estes termos já foram assinados.",
     "terms_changed": "Os termos mudaram enquanto você lia. Abra de novo e confira.",
     "invalid_tax_id": "CPF ou CNPJ inválido. Confira os números.",
-    "name_required": "Digite o nome completo (nome e sobrenome)."
+    "name_required": "Digite o nome completo (nome e sobrenome).",
+    "approval_pending": "Este envio já está esperando a aprovação. Aguarde a decisão."
   },
   "values": {
     "demoLockedKit": "Indústria de exemplo: o link público fica desligado (só a prévia)."

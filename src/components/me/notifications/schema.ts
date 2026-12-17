@@ -21,6 +21,7 @@ export const notificationPreferencesSchema = z
     achievements: z.boolean(),
     auction_outbid: z.boolean(),
     office_updates: z.boolean(),
+    work_updates: z.boolean(),
     editorial_digest: z.boolean(),
     streak_reminders: z.boolean(),
     commerce_updates: z.boolean(),

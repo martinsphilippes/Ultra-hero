@@ -318,6 +318,30 @@
     "account_access_decided": {
       "title": "{decision, select, approved {Registro aprobado} other {Registro no aprobado}}",
       "body": "{decision, select, approved {Tu registro fue aprobado.} other {Tu registro no fue aprobado.}}"
+    },
+    "prior_approval_requested": {
+      "title": "{status, select, escalated {Envío esperando decisión fuera de plazo} other {Envío a la marca esperando aprobación}}",
+      "body": "{status, select, escalated {La Presidencia no decidió a tiempo. {name} quiere enviar {action, select, deal_offer_counter {la contraoferta} brand_call_counter {la contraoferta} sponsorship_counter {la contraoferta de las cuotas} brand_call_proposal_send {la propuesta} sponsorship_publish {la oferta de cuotas} deliverable_submit {la entrega} terms_send {los términos} other {el envío}} de “{title}”. Puedes decidir.} other {{name} quiere enviar {action, select, deal_offer_counter {la contraoferta} brand_call_counter {la contraoferta} sponsorship_counter {la contraoferta de las cuotas} brand_call_proposal_send {la propuesta} sponsorship_publish {la oferta de cuotas} deliverable_submit {la entrega} terms_send {los términos} other {el envío}} de “{title}” a la marca. Aprueba, rechaza o pide ajustes.}}"
+    },
+    "prior_approval_escalated": {
+      "title": "Envío fuera del plazo de decisión",
+      "body": "El pedido de {name} ({action, select, deal_offer_counter {contraoferta} brand_call_counter {contraoferta} sponsorship_counter {contraoferta de las cuotas} brand_call_proposal_send {propuesta} sponsorship_publish {oferta de cuotas} deliverable_submit {entrega} terms_send {términos} other {envío}}) para “{title}” también fue a los ADM. Aún puedes decidir."
+    },
+    "prior_approval_decided": {
+      "title": "{status, select, by_admin {Un ADM decidió un envío} other {{decision, select, approved {Aprobado y enviado a la marca} rejected {Envío rechazado} changes {Ajustes pedidos antes del envío} failed {Aprobado, pero no enviado} other {Envío decidido}}}}",
+      "body": "{status, select, by_admin {“{title}” ({action, select, deal_offer_counter {contraoferta} brand_call_counter {contraoferta} sponsorship_counter {contraoferta de las cuotas} brand_call_proposal_send {propuesta} sponsorship_publish {oferta de cuotas} deliverable_submit {entrega} terms_send {términos} other {envío}}): {name} {decision, select, approved {lo aprobó y se envió} rejected {lo rechazó} changes {pidió ajustes} failed {lo aprobó, pero no se envió} other {decidió}}.} other {{decision, select, approved {“{title}”: {name} aprobó y el envío ya fue a la marca.} rejected {“{title}”: {name} rechazó el envío. Mira el comentario.} changes {“{title}”: {name} pidió ajustes. Mira el comentario, ajusta y pide de nuevo.} failed {“{title}”: {name} aprobó, pero el ítem cambió después del pedido o no se pudo enviar. Revisa y pide de nuevo.} other {“{title}”: {name} decidió.}}}}"
+    },
+    "group_project_updated": {
+      "title": "{count, plural, one {{change, select, unassigned {{scope, select, step {Saliste de una microetapa} other {Saliste de un proyecto}}} status {{scope, select, step {La microetapa cambió de situación} other {El proyecto cambió de situación}}} due {{scope, select, step {Nuevo plazo en una microetapa} other {Nuevo plazo en el proyecto}}} owner {{scope, select, step {Responsables cambiados en una microetapa} other {Responsables cambiados en el proyecto}}} other {{scope, select, step {Microetapa actualizada} other {Proyecto actualizado}}}}} other {# actualizaciones en {project}}}",
+      "body": "{scope, select, step {{project} · {step}} other {{project}}}: {change, select, unassigned {ya no está contigo.} status {ahora {scope, select, step {{status, select, todo {por hacer} doing {en curso} done {completada} other {{status}}}} other {{status, select, active {en curso} paused {en pausa} done {completado} cancelled {cancelado} other {{status}}}}}.} due {{date, select, none {quedó sin plazo.} other {plazo {date}.}}} owner {responsables cambiados.} other {mira qué cambió en el Plan de proyectos.}}"
+    },
+    "group_project_activity": {
+      "title": "{count, plural, one {{what, select, file {Archivo nuevo} other {Comentario nuevo}} {scope, select, step {en una microetapa} other {en el proyecto}}} other {# novedades en {project}}}",
+      "body": "{name} {what, select, file {publicó “{title}”} other {comentó}} en {scope, select, step {{project} · {step}} other {{project}}}."
+    },
+    "group_project_due": {
+      "title": "{status, select, late {{scope, select, step {Microetapa atrasada} other {Proyecto atrasado}}} other {{scope, select, step {Microetapa vence pronto} other {Proyecto vence pronto}}}}",
+      "body": "{scope, select, step {{project} · {step}} other {{project}}}: {status, select, late {venció el {date}.} other {vence el {date}.}}"
     }
   }
 }

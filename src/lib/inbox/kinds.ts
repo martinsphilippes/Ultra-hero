@@ -100,6 +100,15 @@ export const INBOX_KINDS = [
   // Aprovação de cadastros (0141/0146): cadastro novo na fila (Presidência e ADMs) e decisão (a própria pessoa)
   "account_access_requested",
   "account_access_decided",
+  // Aprovação prévia (0148): envio à marca esperando a Presidência (e, passado o prazo, os ADMs), aviso de prazo vencido
+  // à Presidência e a decisão (para quem pediu; para a Presidência quando um ADM decidiu)
+  "prior_approval_requested",
+  "prior_approval_escalated",
+  "prior_approval_decided",
+  // Plano de projetos (0148): situação, prazo ou responsáveis mudaram; comentário ou arquivo novo; prazo chegando/vencido
+  "group_project_updated",
+  "group_project_activity",
+  "group_project_due",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -124,6 +133,32 @@ export function isInboxKind(value: unknown): value is InboxKind {
  *  /creator/escritorio/...). */
 export function inboxKindPushes(kind: string, link: string): boolean {
   return (PUSH_KINDS as readonly string[]).includes(kind) && isHeroPortalLink(link);
+}
+
+// Avisos de trabalho que também viram push (0148, public.inbox_kind_work_pushes): aprovação prévia, plano de projetos,
+// cadastro na fila, tarefas e rodadas de negociação. Saem com o canal Push e "avisos de trabalho" ligados; o que já
+// é push do Portal do Hero continua pelo tipo "office".
+export const WORK_PUSH_KINDS: readonly InboxKind[] = [
+  "group_project_assigned",
+  "group_project_partner_added",
+  "group_project_updated",
+  "group_project_activity",
+  "group_project_due",
+  "prior_approval_requested",
+  "prior_approval_escalated",
+  "prior_approval_decided",
+  "account_access_requested",
+  "task_assigned",
+  "task_due_soon",
+  "task_overdue",
+  "proposal_received",
+  "proposal_decided",
+  "brand_call_negotiation",
+  "sponsorship_negotiation",
+];
+
+export function inboxKindWorkPushes(kind: string): boolean {
+  return (WORK_PUSH_KINDS as readonly string[]).includes(kind);
 }
 
 /**
@@ -202,6 +237,8 @@ export function safeInboxLink(link: unknown): string {
 export const INBOX_TOKENS = [
   "name", "brand", "deal", "talent", "step", "date", "status", "title", "job", "agency", "approved",
   "campaign", "list", "tier", "action", "interest", "role", "project", "count", "profile", "decision", "partner",
+  // 0148: avisos do plano (projeto ou microetapa, o que mudou, comentário ou arquivo)
+  "scope", "change", "what",
 ] as const;
 
 /** Valores para o texto do aviso: todos os tokens conhecidos (vazios por padrão) + os parâmetros que o aviso traz. */

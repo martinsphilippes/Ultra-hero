@@ -3519,6 +3519,7 @@ export type Database = {
           streak_reminders: boolean;
           updated_at: string;
           user_id: string;
+          work_updates: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -3533,6 +3534,7 @@ export type Database = {
           streak_reminders?: boolean;
           updated_at?: string;
           user_id: string;
+          work_updates?: boolean;
         };
         Update: {
           achievements?: boolean;
@@ -3546,6 +3548,7 @@ export type Database = {
           streak_reminders?: boolean;
           updated_at?: string;
           user_id?: string;
+          work_updates?: boolean;
         };
         Relationships: [];
       };
@@ -12718,6 +12721,17 @@ isOneToOne: false
       group_project_partner_save: { Args: { p_id: string | null; p_name: string; p_status?: string }; Returns: string };
       group_project_partner_member_add: { Args: { p_partner: string; p_email: string; p_name?: string | null }; Returns: string };
       group_project_partner_member_remove: { Args: { p_partner: string; p_user: string }; Returns: undefined };
+      // 0148: aprovação prévia pela Presidência (envios à marca), avisos e varredura de prazo do plano de projetos
+      prior_approval_request: { Args: { p_action: string; p_args: Json; p_note?: string | null }; Returns: Json };
+      prior_approval_decide: { Args: { p_id: string; p_decision: string; p_comment: string }; Returns: Json };
+      prior_approval_withdraw: { Args: { p_id: string; p_comment?: string | null }; Returns: Json };
+      prior_approvals_queue: { Args: { p_view?: string }; Returns: Json };
+      prior_approvals_for: { Args: { p_scope: string; p_id: string }; Returns: Json };
+      prior_approvals_pending_count: { Args: Record<PropertyKey, never>; Returns: number | null };
+      prior_approval_rules: { Args: { p_agency?: string }; Returns: Json };
+      prior_approval_settings_save: { Args: { p_agency: string; p_data: Json }; Returns: Json };
+      prior_approval_escalate_scan: { Args: Record<PropertyKey, never>; Returns: number };
+      group_project_due_scan: { Args: Record<PropertyKey, never>; Returns: number };
       creator_universe_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
       creator_action_answers: { Args: { p_action: string }; Returns: Json };
       creator_idea_update: { Args: { p_id: string; p_status: string; p_note: string }; Returns: undefined };

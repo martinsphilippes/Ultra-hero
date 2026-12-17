@@ -1,5 +1,7 @@
 // Códigos de erro das RPCs do módulo (lógica pura, testável).
 export const AGENCY_ERROR_CODES = [
+  // aprovação prévia (0148): outra pessoa já pediu a aprovação deste envio e ele espera a decisão
+  "approval_pending",
   // plano de projetos com organizações parceiras (0147): nome repetido, pessoa sem conta, da Groscove ou já em outra
   "partner_exists",
   "already_partner",
