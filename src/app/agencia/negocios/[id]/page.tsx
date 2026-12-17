@@ -6,6 +6,7 @@ import { ActivityForm, ConfirmCard, DealForm, MoveForm, TeamPicker } from "@/com
 import { BriefView } from "@/components/brief/BriefView";
 import { DealBriefCard } from "@/components/brief/DealBriefCard";
 import { DealOffer } from "@/components/deals/DealOffer";
+import { NegotiationCard } from "@/components/deals/Negotiation";
 import { NextStepCard } from "@/components/deals/NextStepCard";
 import { RequestSummary } from "@/components/deals/RequestSummary";
 import { AgencyBudgetChange } from "@/components/finance/AgencyBudgetChange";
@@ -17,7 +18,8 @@ import { formatDateTime } from "@/i18n/format";
 import { listTeam } from "@/lib/agency/queries";
 import { zonedDayKey } from "@/lib/calendar/grid";
 import { listDealEvents } from "@/lib/calendar/queries";
-import { getDealOffer, getDealValueTerms, getRequest, getRequestBudget, listActivities, listDealFees, listDealTalents } from "@/lib/deals/queries";
+import { negotiationFlow } from "@/lib/deals/negotiation";
+import { getDealNegotiation, getDealOffer, getDealValueTerms, getRequest, getRequestBudget, listActivities, listDealFees, listDealTalents } from "@/lib/deals/queries";
 import { splitSystemBody } from "@/lib/deals/vocab";
 import { closeWonPending, flowDeliverables, flowStep, flowTerms, isActiveHero, nextStep, nextStepHref, type CloseWonPending, type FlowInput } from "@/lib/deals/next-step";
 import { stageIndex } from "@/lib/deals/stages";
@@ -48,7 +50,7 @@ export default async function DealOverviewPage({ params }: Props) {
   const valueTerms = isManager ? await getDealValueTerms(deal.id) : null;
   const compensation = valueTerms?.compensationKnown ? (isAdmin ? valueTerms.compensation : withoutNumbers(valueTerms.compensation)) : undefined;
   const tz = ctx.agency.timezone || "America/Sao_Paulo";
-  const [t, tc, tb, locale, team, request, budget, activities, talents, events, changes, tpay, offer] = await Promise.all([
+  const [t, tc, tb, locale, team, request, budget, activities, talents, events, changes, tpay, negotiation] = await Promise.all([
     getTranslations("agency.deal"),
     // tc = textos do núcleo comercial (tipos de contato); tb = briefing estruturado (0080). Estavam trocados e a tela
     // mostrava a chave crua "commercial.title" no card do briefing e "brief.activityKinds.*" na linha do tempo.
@@ -64,9 +66,13 @@ export default async function DealOverviewPage({ params }: Props) {
     // 0090: pedido de alteração de verba (Adm com valores; gestor e equipe do negócio só a situação)
     agencyBudgetChanges(deal.id),
     getTranslations("payments.change"),
-    // 0106: proposta da marca (Adm aceita/contrapropõe; gestor e equipe só a situação)
-    getDealOffer(deal.id),
+    // 0150: aba Negociação (Adm e Gestor registram; a equipe consulta). Sem a 0150 no banco, a proposta da marca da 0106.
+    deal.brand.id !== "" ? getDealNegotiation(deal.id) : Promise.resolve({ available: false, view: null }),
   ]);
+  const offer = negotiation.available ? null : await getDealOffer(deal.id);
+  const negotiationView = negotiation.available ? negotiation.view : null;
+  const flowOffer = negotiation.available ? (negotiationView ? negotiationFlow(negotiationView) : null) : offer && offer.enabled ? { open: offer.open, turn: offer.turn, agreed: offer.agreed } : null;
+  const canReplyOffer = negotiation.available ? Boolean(flowOffer?.open && flowOffer.turn === "agency" && negotiationView?.canRecord) : (offer?.canReply ?? false);
   // 0108: condições de pagamento (Adm edita antes da contratação; os demais veem o resumo sem valores)
   const hasBrand = deal.brand.id !== "";
   const [plan, execRes] = await Promise.all([deal.brand ? dealPaymentPlan(deal.id) : Promise.resolve(null), hasBrand ? getDealExecution(deal.id) : Promise.resolve(null)]);
@@ -76,7 +82,7 @@ export default async function DealOverviewPage({ params }: Props) {
   const flow: FlowInput = {
     stage: deal.stage,
     outcome: deal.outcome,
-    offer: offer && offer.enabled ? { open: offer.open, turn: offer.turn, agreed: offer.agreed } : null,
+    offer: flowOffer,
     planMissing: plan && plan.enabled ? !plan.hasPlan : null,
     terms,
     heroes: talents
@@ -85,7 +91,7 @@ export default async function DealOverviewPage({ params }: Props) {
     contractConfirmed: Boolean(execution?.contractConfirmedAt),
     deliverables: flowDeliverables(execution?.deliverables),
   };
-  const step = nextStep(flow, { party: "agency", canEdit, isManager, isAdmin, canReplyOffer: offer?.canReply ?? false, canEditPlan: plan?.canEdit ?? false });
+  const step = nextStep(flow, { party: "agency", canEdit, isManager, isAdmin, canReplyOffer, canEditPlan: plan?.canEdit ?? false });
   // guarda do "encerrar como ganho": negócio só do Hero não tem termos nem entregas; só a etapa conta
   const closePending: CloseWonPending | null =
     deal.stage === "closed" ? null : hasBrand ? closeWonPending(flow) : { termsPending: false, contractPending: stageIndex(deal.stage) < 10, deliverables: [] };
@@ -102,6 +108,11 @@ export default async function DealOverviewPage({ params }: Props) {
       {hasBrand ? (
         <div className="lg:col-span-2">
           <NextStepCard party="agency" step={step} flow={flowStep(flow)} href={nextStepHref("agency", step.target, { dealId: deal.id })} dealId={deal.id} timeZone={tz} cancelled={deal.stage === "closed" && deal.outcome !== "won"} />
+        </div>
+      ) : null}
+      {negotiationView && (negotiationView.status !== "empty" || negotiationView.live) ? (
+        <div className="lg:col-span-2">
+          <NegotiationCard view={negotiationView} href={`/agencia/negocios/${deal.id}/negociacao`} />
         </div>
       ) : null}
       {offer && offer.enabled && (offer.open || offer.rounds.length > 0) ? (
@@ -183,7 +194,7 @@ export default async function DealOverviewPage({ params }: Props) {
         </section>
       </div>
       <div className="flex flex-col gap-5">
-        {plan && plan.enabled && (plan.hasPlan || plan.agreed || plan.canEdit) ? <DealPaymentPlanCard dealId={deal.id} view={plan} today={zonedDayKey(new Date(), tz)} /> : null}
+        {plan && plan.enabled && (plan.hasPlan || plan.agreed || plan.canEdit) ? <DealPaymentPlanCard dealId={deal.id} view={plan} today={zonedDayKey(new Date(), tz)} agreed={negotiationView?.agreed ? { condition: negotiationView.agreed.payment, amountCents: negotiationView.agreed.amountCents } : null} /> : null}
         {isAdmin && canEdit ? <ConfirmCard dealId={deal.id} stage={deal.stage} readyCount={ready.length} missingFee={ready.filter((x) => !x.termsReady).length} /> : null}
         {isAdmin && rates && entries.available ? (
           <DealFinanceCard

@@ -110,7 +110,8 @@ export function buildTurnQueue(party: FlowParty, sources: TurnSource[], opts: { 
 export type TermsRow = { id: string; dealId: string; status: string; validUntil: string | null; version: number };
 export type AcceptanceRow = { termsId: string; party: "brand" | "talent"; dealTalentId: string | null };
 export type DeliverableRowLite = { id: string; dealId: string; dealTalentId: string; heroName: string; title: string; kind: string; status: DeliverableStatus; dueAt: string | null; publishAt: string | null };
-export type OfferRoundRow = { dealId: string; seq: number; side: "agency" | "brand"; action: "accept" | "counter" | "decline" };
+/** 0150: a aba Negociação grava também "propose" (proposta/revisão) e "comment" (não muda a vez). */
+export type OfferRoundRow = { dealId: string; seq: number; side: "agency" | "brand"; action: "accept" | "counter" | "decline" | "propose" | "comment" };
 
 const groupBy = <T, K extends string>(rows: T[], key: (r: T) => K | null | undefined) => {
   const map = new Map<K, T[]>();
@@ -133,9 +134,12 @@ export function termsFor(dealId: string, terms: TermsRow[], acceptances: Accepta
     .map((t) => ({ status: t.status, validUntil: t.validUntil, acceptances: (accByTerms.get(t.id) ?? []).map((a) => ({ party: a.party, dealTalentId: a.dealTalentId })) }));
 }
 
-/** Vez da negociação (0106, deal_offer_state): sem rodadas → agência; aceite → acordado; última da agência → marca. */
+/**
+ * Vez da negociação (0106/0150, deal_offer_state): sem rodadas → agência; aceite → acordado; última da agência → marca.
+ * Comentários não contam (nem para "tem rodadas"); proposta e contraproposta valem o mesmo.
+ */
 export function offerState(rounds: OfferRoundRow[]): { turn: "agency" | "brand" | null; agreed: boolean; hasRounds: boolean } {
-  const last = [...rounds].sort((a, b) => b.seq - a.seq)[0];
+  const last = rounds.filter((r) => r.action !== "comment").sort((a, b) => b.seq - a.seq)[0];
   if (!last) return { turn: "agency", agreed: false, hasRounds: false };
   if (last.action === "accept") return { turn: null, agreed: true, hasRounds: true };
   return { turn: last.side === "agency" ? "brand" : "agency", agreed: false, hasRounds: true };
@@ -166,8 +170,9 @@ export type AgencyAdminData = { rounds: OfferRoundRow[]; planDealIds: Set<string
 /** Situação lida pela RPC de cada negócio (gestor/colaborador), quando a resposta depende dela. */
 export type AgencyRefine = { offer?: { open: boolean; turn: "agency" | "brand" | null; agreed: boolean; canReply: boolean } | null; plan?: { hasPlan: boolean; canEdit: boolean } | null };
 
-export function offerOpen(d: Pick<AgencyDealRow, "stage" | "outcome" | "origin" | "brandVisible">): boolean {
-  return isDealStage(d.stage) && d.stage !== "closed" && !d.outcome && stageIndex(d.stage) < 8 && d.origin === "brand" && d.brandVisible;
+/** Negociação aberta antes do acordo: pedido da marca visível para ela (0106) ou já com registros na aba (0150). */
+export function offerOpen(d: Pick<AgencyDealRow, "stage" | "outcome" | "origin" | "brandVisible">, hasRounds = false): boolean {
+  return isDealStage(d.stage) && d.stage !== "closed" && !d.outcome && stageIndex(d.stage) < 8 && ((d.origin === "brand" && d.brandVisible) || hasRounds);
 }
 
 export function agencySource(
@@ -187,11 +192,14 @@ export function agencySource(
   if (refine.offer !== undefined) {
     offer = refine.offer ? { open: refine.offer.open, turn: refine.offer.turn, agreed: refine.offer.agreed } : null;
     canReplyOffer = refine.offer?.canReply ?? false;
-  } else if (admin && d.origin === "brand") {
-    const open = offerOpen(d);
+  } else if (admin) {
+    // 0150: além do pedido da marca (0106), todo negócio com registros na aba Negociação; Adm e Gestor respondem
     const st = offerState(admin.rounds.filter((r) => r.dealId === d.id));
-    offer = { open, turn: open ? st.turn : null, agreed: st.agreed };
-    canReplyOffer = open && viewer.isAdmin && st.turn === "agency";
+    if (d.origin === "brand" || st.hasRounds) {
+      const open = offerOpen(d, st.hasRounds);
+      offer = { open, turn: open ? st.turn : null, agreed: st.agreed };
+      canReplyOffer = open && viewer.isManager && st.turn === "agency";
+    }
   }
   // condições de pagamento (0108): idem
   let planMissing: boolean | null = null;
@@ -244,9 +252,9 @@ export function brandSource(c: BrandCampaignRow, rows: { terms: TermsRow[]; acce
   const fallback = stageFromBrandStatus(c.status);
   const pre = isDealStage(fallback.stage) && fallback.stage !== "closed" && stageIndex(fallback.stage) < 8;
   const rounds = rows.rounds.filter((r) => r.dealId === c.dealId);
-  // só há rodadas em pedido da marca com o negócio visível para ela; sem rodadas a vez é da agência (espera)
+  // a marca só lê as rodadas de negócio visível para ela (0150); sem rodadas a vez é da agência (espera). Comentários não contam.
   const st = offerState(rounds);
-  const offer: FlowInput["offer"] = rounds.length > 0 ? { open: pre, turn: pre ? st.turn : null, agreed: st.agreed } : null;
+  const offer: FlowInput["offer"] = st.hasRounds ? { open: pre, turn: pre ? st.turn : null, agreed: st.agreed } : null;
   const flow: FlowInput = {
     stage: fallback.stage,
     outcome: fallback.outcome,

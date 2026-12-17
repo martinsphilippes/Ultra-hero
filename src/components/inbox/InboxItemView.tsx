@@ -73,6 +73,8 @@ const ICON: Partial<Record<string, LucideIcon>> = {
   prior_approval_requested: ShieldCheck,
   prior_approval_escalated: ShieldCheck,
   prior_approval_decided: ShieldCheck,
+  // 0150: aba Negociação do negócio
+  deal_negotiation: Handshake,
 };
 
 

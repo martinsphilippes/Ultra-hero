@@ -13,7 +13,7 @@ import { loadDeal } from "./_lib";
 
 type Props = { children: ReactNode; params: Promise<{ id: string }> };
 
-// Ficha do negócio com abas por rota (Visão geral, Roteiro, Creators, Entregas, Conversa, Documentos).
+// Ficha do negócio com abas por rota (Visão geral, Roteiro, Creators, Entregas, Conversa, Documentos). 0150: Negociação.
 // 0110: abas Sala e Fechamento. 0107: aba Roteiro (serviço, etapas por setor e prazos em dias úteis); negócio só do Hero (sem marca) esconde as abas
 // que dependem da marca (Heros do elenco, termos, entregas e conversa com a marca).
 export default async function DealLayout({ children, params }: Props) {
@@ -72,6 +72,8 @@ export default async function DealLayout({ children, params }: Props) {
           { href: `${base}/sala`, label: t("tabs.room") },
           ...(hasBrand
             ? [
+                // 0150: negociação com a marca (propostas, contrapropostas, comentários, arquivos e decisões)
+                { href: `${base}/negociacao`, label: t("tabs.negotiation") },
                 { href: `${base}/herois`, label: t("tabs.talents") },
                 { href: `${base}/termos`, label: t("tabs.terms") },
               ]

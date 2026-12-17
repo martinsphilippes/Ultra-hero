@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -30,7 +30,22 @@ import {
 
 const LOCALES = ["pt-BR", "en", "es"] as const;
 const msgs = (locale: string, ns: string) => JSON.parse(readFileSync(path.join(process.cwd(), "messages", locale, `${ns}.json`), "utf8"));
-const SQL = readFileSync(path.join(process.cwd(), "supabase", "migrations", "0148_aprovacao_previa_avisos.sql"), "utf8");
+const MIGRATIONS = path.join(process.cwd(), "supabase", "migrations");
+const migration = (file: string) => readFileSync(path.join(MIGRATIONS, file), "utf8");
+const SQL = migration("0148_aprovacao_previa_avisos.sql");
+// cada fase acrescenta as ações dela na própria migração (0149: forma de pagamento; 0150: proposta da aba Negociação)
+const SQL_ALL = [SQL, migration("0149_forma_de_pagamento.sql"), migration("0150_aba_negociacao.sql")].join("\n");
+/** Corpo da definição mais recente de uma função (a última migração que a recria). */
+function latestFunction(name: string): string {
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort().reverse()) {
+    const sql = migration(file);
+    const at = sql.indexOf(`create or replace function public.${name}(`);
+    if (at < 0) continue;
+    const body = sql.slice(at);
+    return body.slice(0, body.indexOf("$$;"));
+  }
+  throw new Error(`função ${name} não encontrada`);
+}
 
 const ROW = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -166,7 +181,7 @@ describe("aprovação prévia: envio com a trava (withPriorApproval)", () => {
 
 describe("aprovação prévia: o banco e o site falam da mesma coisa", () => {
   it("as ações, situações e eventos são os mesmos do banco", () => {
-    for (const action of PRIOR_APPROVAL_ACTIONS) expect(SQL).toContain(`'${action}'`);
+    for (const action of PRIOR_APPROVAL_ACTIONS) expect(SQL_ALL).toContain(`'${action}'`);
     for (const status of PRIOR_APPROVAL_STATUSES) expect(SQL).toContain(`'${status}'`);
     for (const event of PRIOR_APPROVAL_EVENTS) expect(SQL).toContain(`'${event}'`);
   });
@@ -191,9 +206,8 @@ describe("aprovação prévia: o banco e o site falam da mesma coisa", () => {
 });
 
 describe("push de trabalho", () => {
-  it("a lista do site é a mesma de public.inbox_kind_work_pushes (0148)", () => {
-    const body = SQL.slice(SQL.indexOf("function public.inbox_kind_work_pushes"));
-    const list = body.slice(0, body.indexOf("$$;"));
+  it("a lista do site é a mesma de public.inbox_kind_work_pushes (0148; 0150: + negociação)", () => {
+    const list = latestFunction("inbox_kind_work_pushes");
     const inSql = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
     expect([...WORK_PUSH_KINDS].sort()).toEqual(inSql);
     for (const kind of WORK_PUSH_KINDS) expect(INBOX_KINDS).toContain(kind);

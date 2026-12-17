@@ -6,7 +6,8 @@ import { canCreateForCampaign } from "@/lib/hero-work/campaign";
 import { createClient } from "@/lib/supabase/server";
 import { localDay } from "@/lib/today/logic";
 import { nextStep } from "./next-step";
-import { getDealOffer, listBrandCampaigns, listOpportunities } from "./queries";
+import { negotiationFlow } from "./negotiation";
+import { getDealNegotiation, getDealOffer, listBrandCampaigns, listOpportunities } from "./queries";
 import {
   agencyNeedsRefine,
   agencySource,
@@ -73,6 +74,18 @@ async function readDeliverables(supabase: Client, dealIds: string[]): Promise<De
   }));
 }
 
+/** Vez da negociação de um negócio para gestor/colaborador: pela aba Negociação (0150); sem ela, pela 0106. */
+async function refineOffer(dealId: string): Promise<AgencyRefine["offer"]> {
+  const negotiation = await getDealNegotiation(dealId);
+  if (negotiation.available) {
+    const view = negotiation.view;
+    const flow = view ? negotiationFlow(view) : null;
+    return flow && view ? { ...flow, canReply: flow.open && flow.turn === "agency" && view.canRecord } : null;
+  }
+  const offer = await getDealOffer(dealId);
+  return offer && offer.enabled ? { open: offer.open, turn: offer.turn, agreed: offer.agreed, canReply: offer.canReply } : null;
+}
+
 async function readRounds(supabase: Client, dealIds: string[]): Promise<OfferRoundRow[]> {
   if (dealIds.length === 0) return [];
   const { data } = await supabase.from("deal_offer_rounds").select("deal_id, seq, side, action").in("deal_id", dealIds);
@@ -134,8 +147,8 @@ export async function agencyTurns(input: { agencyId: string; role: AgencyRole | 
     const refined = await Promise.all(
       checked.map(async ({ d, n }) => {
         const refine: AgencyRefine = {};
-        const [offer, plan] = await Promise.all([n.offer ? getDealOffer(d.id) : Promise.resolve(undefined), n.plan ? dealPaymentPlan(d.id) : Promise.resolve(undefined)]);
-        if (offer !== undefined) refine.offer = offer && offer.enabled ? { open: offer.open, turn: offer.turn, agreed: offer.agreed, canReply: offer.canReply } : null;
+        const [offer, plan] = await Promise.all([n.offer ? refineOffer(d.id) : Promise.resolve(undefined), n.plan ? dealPaymentPlan(d.id) : Promise.resolve(undefined)]);
+        if (offer !== undefined) refine.offer = offer;
         if (plan !== undefined) refine.plan = plan && plan.enabled ? { hasPlan: plan.hasPlan, canEdit: plan.canEdit } : null;
         return [d.id, agencySource(d, rows, viewer, null, refine)] as const;
       }),

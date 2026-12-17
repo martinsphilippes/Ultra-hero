@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CompensationView } from "@/components/compensation/CompensationView";
+import { PaymentConditionSummary } from "@/components/finance/PaymentPlan";
 import type { Locale } from "@/i18n/config";
 import { formatDateTime, formatPlainDate } from "@/i18n/format";
 import { compensationKinds, isMoneyOnly, parseCompensation } from "@/lib/compensation/model";
 import { formatCents } from "@/lib/deals/schemas";
+import { toPaymentCondition } from "@/lib/finance/payment-plan";
 import type { PriorApprovalItem } from "@/lib/prior-approval/vocab";
 
 // O que vai para a marca, como o banco guardou no pedido (prior_approval_summary, 0148). Para quem não pode ver valores,
@@ -55,6 +57,11 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
     const comp = parseCompensation(v);
     return isMoneyOnly(comp) ? null : <CompensationView compensation={comp} canValues={item.valuesVisible} />;
   };
+  // 0150: condição de pagamento da proposta da aba Negociação (sem valores, o banco já tirou)
+  const condition = (v: unknown) => {
+    const cond = toPaymentCondition(v);
+    return cond ? <PaymentConditionSummary condition={cond} testId="prior-approval-condition" /> : null;
+  };
 
   // contexto: marca, item e Heros
   const context: Row[] = [];
@@ -79,6 +86,8 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
     add(proposal, "deliverBy", day(p.deliver_by));
     add(proposal, "perks", list(p.perks));
     add(proposal, "compensation", compensation(p.compensation));
+    add(proposal, "paymentCondition", condition(p.payment));
+    add(proposal, "documents", list(p.documents));
     add(proposal, "note", text(p.note));
   }
   add(proposal, "tier", text(s.tier));
@@ -94,6 +103,7 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
     add(current, "deliverBy", day(c.deliver_by));
     add(current, "perks", list(c.perks));
     add(current, "compensation", compensation(c.compensation));
+    add(current, "paymentCondition", condition(c.payment));
     if (source && current.length > 0) add(current, "basis", t(`source.${source === "counter" || source === "request" ? source : "other"}`));
   }
 

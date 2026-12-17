@@ -10,6 +10,8 @@ export const PRIOR_APPROVAL_ACTIONS = [
   "sponsorship_publish",
   "deliverable_submit",
   "terms_send",
+  // 0150: proposta da Indústria à marca pela aba Negociação
+  "deal_negotiation_proposal",
 ] as const;
 export type PriorApprovalAction = (typeof PRIOR_APPROVAL_ACTIONS)[number];
 

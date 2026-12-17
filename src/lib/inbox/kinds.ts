@@ -109,6 +109,8 @@ export const INBOX_KINDS = [
   "group_project_updated",
   "group_project_activity",
   "group_project_due",
+  // Aba Negociação do negócio (0150): proposta, contraproposta, aceite, recusa ou comentário registrado
+  "deal_negotiation",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -155,6 +157,7 @@ export const WORK_PUSH_KINDS: readonly InboxKind[] = [
   "proposal_decided",
   "brand_call_negotiation",
   "sponsorship_negotiation",
+  "deal_negotiation",
 ];
 
 export function inboxKindWorkPushes(kind: string): boolean {
@@ -239,6 +242,8 @@ export const INBOX_TOKENS = [
   "campaign", "list", "tier", "action", "interest", "role", "project", "count", "profile", "decision", "partner",
   // 0148: avisos do plano (projeto ou microetapa, o que mudou, comentário ou arquivo)
   "scope", "change", "what",
+  // 0150: lado da negociação (Indústria ou marca)
+  "side",
 ] as const;
 
 /** Valores para o texto do aviso: todos os tokens conhecidos (vazios por padrão) + os parâmetros que o aviso traz. */

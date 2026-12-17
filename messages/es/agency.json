@@ -758,7 +758,8 @@
       "tasks": "Tareas",
       "roadmap": "Plan",
       "room": "Sala",
-      "closing": "Cierre"
+      "closing": "Cierre",
+      "negotiation": "Negociación"
     },
     "sections": {
       "request": "Propuesta de la marca",
@@ -787,7 +788,11 @@
       "close_cancelled": "Cerrado con {param} entrega(s) pendiente(s) cancelada(s).",
       "recurrence_cycle": "Ciclo {param} del servicio recurrente generado.",
       "brand_shown": "Visible para la marca.",
-      "brand_hidden": "Oculto para la marca."
+      "brand_hidden": "Oculto para la marca.",
+      "negotiation_proposal": "{param, select, brand {Propuesta de la marca registrada en la negociación.} other {Propuesta de la industria registrada en la negociación.}}",
+      "negotiation_counter": "{param, select, brand {Contrapropuesta de la marca registrada en la negociación.} other {Contrapropuesta de la industria registrada en la negociación.}}",
+      "negotiation_accepted": "{param, select, brand {La marca aceptó la propuesta. Términos acordados.} other {La industria aceptó la propuesta de la marca. Términos acordados.}}",
+      "negotiation_declined": "{param, select, brand {La marca rechazó la propuesta.} other {La industria rechazó la propuesta de la marca.}}"
     },
     "stageHint": "Mover de etapa es manual; volver pide una nota. Propuesta, confirmación y contrato tienen acción propia.",
     "form": {

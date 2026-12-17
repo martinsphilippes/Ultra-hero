@@ -22,6 +22,7 @@
   },
   "actions": {
     "deal_offer_counter": "Contraoferta del negocio",
+    "deal_negotiation_proposal": "Propuesta de la pestaña Negociación",
     "brand_call_counter": "Contraoferta del pedido de la marca",
     "sponsorship_counter": "Contraoferta de las cuotas",
     "brand_call_proposal_send": "Propuesta para el pedido de la marca",
@@ -109,7 +110,9 @@
     "basis": "Base",
     "networks": "Redes",
     "termsSummary": "Resumen de los términos",
-    "compensation": "Forma de pago"
+    "compensation": "Forma de pago",
+    "paymentCondition": "Condición de pago",
+    "documents": "Archivos"
   },
   "history": {
     "title": "Historial",

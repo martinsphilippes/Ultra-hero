@@ -9,6 +9,7 @@ import { CampaignTools } from "@/components/brief/CampaignTools";
 import { CancelCampaignButton } from "@/components/brand-portal/CancelCampaignButton";
 import { TalentCardCompact } from "@/components/brand-portal/TalentCardView";
 import { DealOffer } from "@/components/deals/DealOffer";
+import { Negotiation } from "@/components/deals/Negotiation";
 import { MessageThread } from "@/components/deals/MessageThread";
 import { NextStepCard } from "@/components/deals/NextStepCard";
 import { RoomLinkCard } from "@/components/project-room/RoomLinkCard";
@@ -32,7 +33,8 @@ import { getUser } from "@/lib/auth/session";
 import { getBrandContext } from "@/lib/brand-portal/server";
 import { briefDefined, briefToDraft } from "@/lib/brief/brief";
 import { MONEY_ONLY } from "@/lib/compensation/model";
-import { getBrandCampaign, getDealOffer, getRequestBudget, listMessages } from "@/lib/deals/queries";
+import { negotiationFlow } from "@/lib/deals/negotiation";
+import { getBrandCampaign, getDealNegotiation, getDealOffer, getRequestBudget, listMessages } from "@/lib/deals/queries";
 import { dealBrandKey } from "@/lib/messaging/logic";
 import { markConversationRead } from "@/lib/messaging/queries";
 import { flowDeliverables, flowStep, flowTerms, nextStep, nextStepHref, stageFromBrandStatus, type FlowInput } from "@/lib/deals/next-step";
@@ -88,7 +90,7 @@ export default async function BrandCampaignPage({ params }: Props) {
   const stepIndex = BRAND_STATUSES.indexOf(detail.brandStatus);
   const steps = BRAND_STATUSES.filter((s) => s !== "cancelled");
   const inExecution = deal !== null && ["contracting", "running", "done"].includes(detail.brandStatus);
-  const [messages, docs, exec, budgetPanel, media, tm, origin, user, sponsorships, brandCalls, tbc, changes, offer] = await Promise.all([
+  const [messages, docs, exec, budgetPanel, media, tm, origin, user, sponsorships, brandCalls, tbc, changes, negotiation] = await Promise.all([
     deal ? listMessages(deal.id, "brand_agency") : Promise.resolve([]),
     (async () => {
       const supabase = await createClient();
@@ -110,9 +112,11 @@ export default async function BrandCampaignPage({ params }: Props) {
     getTranslations("brandCall.brand"),
     // 0090: pedido de alteração de verba (só com a campanha já enviada; rascunho segue livre)
     !isDraft && detail.brandStatus !== "cancelled" ? brandBudgetChanges(request.id) : Promise.resolve(null),
-    // 0106: contraproposta da agência (o dono aceita, contrapropõe ou recusa)
-    deal ? getDealOffer(deal.id) : Promise.resolve(null),
+    // 0150: aba Negociação (o dono decide, a equipe comenta). Sem a 0150 no banco, a contraproposta da agência da 0106.
+    deal ? getDealNegotiation(deal.id) : Promise.resolve({ available: false, view: null }),
   ]);
+  const offer = deal && !negotiation.available ? await getDealOffer(deal.id) : null;
+  const negotiationView = negotiation.available ? negotiation.view : null;
   // 0108: condições de pagamento combinadas com a agência (total, forma e parcelas; previsto até a contratação)
   const [paymentPlan, tplan] = await Promise.all([deal ? dealPaymentPlan(deal.id) : Promise.resolve(null), getTranslations("payments.plan")]);
   // 0110: sala do projeto (aberta: link; arquivada: clipping) e prévias das entregas
@@ -163,7 +167,7 @@ export default async function BrandCampaignPage({ params }: Props) {
   const flow: FlowInput = {
     stage: execution && isDealStage(execution.stage) ? execution.stage : fallbackStage.stage,
     outcome: (deal?.outcome as DealOutcome | null) ?? fallbackStage.outcome,
-    offer: offer && offer.enabled ? { open: offer.open, turn: offer.turn, agreed: offer.agreed } : null,
+    offer: negotiation.available ? (negotiationView ? negotiationFlow(negotiationView) : null) : offer && offer.enabled ? { open: offer.open, turn: offer.turn, agreed: offer.agreed } : null,
     planMissing: null,
     terms: flowTermsView,
     heroes: detail.talents
@@ -277,7 +281,14 @@ export default async function BrandCampaignPage({ params }: Props) {
           ))}
         </ol>
       ) : null}
-      {deal && offer && offer.enabled && offer.rounds.length > 0 ? <DealOffer portal="brand" dealId={deal.id} requestId={request.id} view={offer} /> : null}
+      {deal && negotiationView && (negotiationView.status !== "empty" || negotiationView.live || (negotiationView.open && preConfirmation)) ? (
+        <Negotiation portal="brand" dealId={deal.id} requestId={request.id} agencyId={ctx.agency?.id ?? null} view={negotiationView} today={today} uploadPath={`/marca/campanhas/${request.id}`} />
+      ) : null}
+      {deal && offer && offer.enabled && offer.rounds.length > 0 ? (
+        <div id="negociacao" className="scroll-mt-20">
+          <DealOffer portal="brand" dealId={deal.id} requestId={request.id} view={offer} />
+        </div>
+      ) : null}
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-col gap-5">
           <section className={card} aria-labelledby="camp-summary">
@@ -465,7 +476,7 @@ export default async function BrandCampaignPage({ params }: Props) {
           ) : null}
           <p className="type-caption text-fg-muted">
             {t("agencyNote")}{" "}
-            <Link href="/marca/herois" className="font-medium text-accent-text underline-offset-2 hover:underline">
+            <Link href="/marca/herois" className="font-medium text-accent-text underline underline-offset-2">
               {t("seeCatalog")}
             </Link>
           </p>

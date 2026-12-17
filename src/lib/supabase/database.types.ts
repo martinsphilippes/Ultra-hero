@@ -1348,6 +1348,12 @@ export type Database = {
           side: string;
           value_model: string | null;
           compensation: Json;
+          // 0150: aba Negociação
+          payment: Json | null;
+          deliver_by: string | null;
+          recorded_side: string | null;
+          document_ids: string[];
+          reply_to: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1369,6 +1375,11 @@ export type Database = {
           side: string;
           value_model?: string | null;
           compensation?: Json;
+          payment?: Json | null;
+          deliver_by?: string | null;
+          recorded_side?: string | null;
+          document_ids?: string[];
+          reply_to?: string | null;
         };
         Update: {
           action?: string;
@@ -1389,6 +1400,11 @@ export type Database = {
           side?: string;
           value_model?: string | null;
           compensation?: Json;
+          payment?: Json | null;
+          deliver_by?: string | null;
+          recorded_side?: string | null;
+          document_ids?: string[];
+          reply_to?: string | null;
         };
         Relationships: [];
       };
@@ -12841,6 +12857,13 @@ isOneToOne: false
       agency_deal_offer_reply: { Args: { p_deal: string; p_action: string; p_amount_cents?: number | null; p_value_model?: string | null; p_max_heroes?: number | null; p_period_start?: string | null; p_period_end?: string | null; p_note?: string | null; p_compensation?: Json | null }; Returns: string };
       brand_deal_offer_reply: { Args: { p_deal: string; p_action: string; p_amount_cents?: number | null; p_value_model?: string | null; p_max_heroes?: number | null; p_period_start?: string | null; p_period_end?: string | null; p_note?: string | null; p_compensation?: Json | null }; Returns: string };
       deal_offer_rounds_json: { Args: { p_deal: string }; Returns: Json };
+      // 0150: aba Negociação
+      deal_negotiation_json: { Args: { p_deal: string }; Returns: Json };
+      deal_negotiation_record: { Args: { p_deal: string; p_entry: Json }; Returns: Json };
+      deal_negotiation_input: { Args: { p: Json }; Returns: Json };
+      deal_negotiation_complete: { Args: { p_amount: number | null; p_comp: Json | null; p_payment: Json | null; p_deliver_by: string | null }; Returns: boolean };
+      payment_condition_clean: { Args: { p: Json }; Returns: Json };
+      payment_condition_valid: { Args: { p: Json }; Returns: boolean };
       // 0108: condições de pagamento
       agency_payment_plan_save: { Args: { p_deal: string; p_data: Json }; Returns: Json };
       deal_payment_plan_json: { Args: { p_deal: string }; Returns: Json };

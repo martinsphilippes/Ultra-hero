@@ -611,6 +611,8 @@ begin
   return jsonb_build_object(
     'viewer', v_viewer, 'values', v_values, 'role', v_role,
     'has_brand', d.brand_id is not null, 'brand_visible', d.brand_visible, 'request_id', d.request_id,
+    -- a Indústria do negócio: os arquivos da negociação são reservados nela (document_reserve, escopo deal); o Hero não anexa
+    'agency_id', case when v_values then d.agency_id end,
     'open', v_open, 'can_record', v_record, 'can_comment', v_comment,
     -- responde (aceita, recusa, contrapropõe) a proposta em aberto: o dono da marca, à da Indústria; a Indústria, à da marca
     -- e também registra a resposta que a marca deu fora da plataforma
@@ -623,8 +625,9 @@ begin
                  when v_values then v_live
                  else (v_live - 'amount_cents' - 'payment') || jsonb_build_object('compensation', public.compensation_public(v_live -> 'compensation')) end,
     'agreed', case when v_agreed.id is null then null else public.deal_negotiation_entry(v_agreed, v_viewer) end,
+    -- o Hero não recebe os comentários (ficam entre a Indústria e a marca): nem a linha vazia, nem quando houve
     'entries', (select coalesce(jsonb_agg(public.deal_negotiation_entry(r, v_viewer) order by r.seq), '[]'::jsonb)
-                  from public.deal_offer_rounds r where r.deal_id = d.id));
+                  from public.deal_offer_rounds r where r.deal_id = d.id and (v_values or r.action <> 'comment')));
 end $$;
 
 -- 6) Aprovação prévia (0148/0149): a proposta da Indústria pela aba --------------------------------------------------------------

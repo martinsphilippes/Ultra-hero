@@ -4,6 +4,7 @@ import { parseCompensation, withoutNumbers, type Compensation } from "@/lib/comp
 import type { ValueModel } from "@/lib/value-model/model";
 import { isMissingSchema } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
+import { toNegotiationView, type NegotiationView } from "./negotiation";
 import { toOfferView, type OfferView } from "./offer";
 import { BRAND_STATUSES, isDealStage, type BrandStatus, type DealOutcome, type DealStage } from "./stages";
 import { REASON_CODES, type DealTalentStatus, type DeliverableKind, type DeliverableStatus, type Reason } from "./vocab";
@@ -376,6 +377,18 @@ export async function getDealOffer(dealId: string): Promise<OfferView | null> {
   const { data, error } = await supabase.rpc("deal_offer_rounds_json", { p_deal: dealId });
   if (error) return null;
   return toOfferView(data);
+}
+
+/**
+ * 0150: a aba Negociação do negócio (Indústria, marca e Hero; cada um com o que pode ver). `available` = o banco já tem
+ * a 0150 (o site publica antes da migração: sem ela, as telas seguem com a negociação da 0106).
+ */
+export async function getDealNegotiation(dealId: string): Promise<{ available: boolean; view: NegotiationView | null }> {
+  if (!/^[0-9a-f-]{36}$/i.test(dealId)) return { available: true, view: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("deal_negotiation_json", { p_deal: dealId });
+  if (error) return { available: !isMissingSchema(error), view: null };
+  return { available: true, view: toNegotiationView(data) };
 }
 
 export type BrandCampaignItem = {

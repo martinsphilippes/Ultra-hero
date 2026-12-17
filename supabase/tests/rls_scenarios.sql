@@ -21920,8 +21920,9 @@ select tests.expect_error('S150 negócio oculto: a marca não registra', $q$sele
 select tests.ok('S150 negócio oculto: a leitura direta das rodadas também esconde (política da marca exige o negócio visível)',
   (select count(*) from public.deal_offer_rounds where deal_id = 'c1500000-0000-4000-8000-0000000000d1') = 0);
 select tests.login('c1500000-0000-4000-8000-000000000003', 'colab@s150.test');
-select tests.ok('S150 a equipe do negócio consulta com valores (resposta 3 da Fase 0), sem registrar',
+select tests.ok('S150 a equipe do negócio consulta com valores (resposta 3 da Fase 0), sem registrar; a aba sabe a Indústria do negócio (arquivos)',
   (select j ->> 'viewer' = 'agency' and (j ->> 'values')::boolean and not (j ->> 'can_record')::boolean and not (j ->> 'can_comment')::boolean
+          and j ->> 'agency_id' = 'c1500000-0000-4000-8000-0000000000a1'
           and j ->> 'status' = 'open' and (j -> 'live' ->> 'amount_cents')::bigint = 150000 and j -> 'live' -> 'payment' ->> 'method' = 'pix'
           and (j -> 'entries' -> 0 ->> 'amount_cents')::bigint = 150000 and j -> 'entries' -> 0 ->> 'note' = 'Proposta inicial S150'
           and j -> 'entries' -> 0 -> 'documents' -> 0 ->> 'title' = 'Proposta S150.pdf'
@@ -21933,6 +21934,7 @@ select tests.ok('S150 o Hero proposto vê o que aconteceu e quando, com o prazo;
           and j -> 'entries' -> 0 ->> 'deliver_by' = '2027-03-01' and j -> 'entries' -> 0 -> 'amount_cents' = 'null'::jsonb
           and j -> 'entries' -> 0 -> 'payment' = 'null'::jsonb and j -> 'entries' -> 0 ->> 'note' = '' and j -> 'entries' -> 0 -> 'documents' = '[]'::jsonb
           and not (j -> 'live' ? 'amount_cents') and not (j -> 'live' ? 'payment') and j::text not like '%: 150000%' and j::text not like '%Proposta inicial%'
+          and j -> 'agency_id' = 'null'::jsonb
    from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j));
 select tests.expect_error('S150 o Hero não registra', $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "oi"}')$q$, 'not_found');
 select tests.login('c1500000-0000-4000-8000-00000000000a', 'hero2@s150.test');
@@ -21976,6 +21978,12 @@ select tests.ok('S150 o comentário não muda o acordo; a aba mostra o acordado 
           and j -> 'entries' -> 1 ->> 'side' = 'brand' and not (j ->> 'can_answer')::boolean and (j ->> 'can_record')::boolean
    from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j)
   and (public.deal_offer_rounds_json('c1500000-0000-4000-8000-0000000000d1') ->> 'agreed')::boolean);
+select tests.login('c1500000-0000-4000-8000-000000000004', 'hero@s150.test');
+select tests.ok('S150 o Hero vê o acordo e as propostas, sem o comentário (nem a linha vazia)',
+  (select j ->> 'status' = 'agreed' and jsonb_array_length(j -> 'entries') = 3
+          and not exists (select 1 from jsonb_array_elements(j -> 'entries') e where e ->> 'kind' = 'comment')
+          and j::text not like '%Contrato segue%'
+   from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j));
 select tests.su();
 select tests.ok('S150 as funções da 0106 ignoram o comentário (o acordo segue o último registro de proposta/aceite)',
   public.deal_offer_state('c1500000-0000-4000-8000-0000000000d1') = '{"turn": null, "agreed": true, "last_action": "accept", "last_side": "agency"}'::jsonb);
@@ -22035,6 +22043,7 @@ select tests.login('c1500000-0000-4000-8000-000000000006', 'equipe@s150.test');
 select tests.ok('S150 a equipe da marca vê com valores, sem decidir',
   (select j ->> 'viewer' = 'brand' and j ->> 'role' = 'staff' and (j ->> 'values')::boolean and not (j ->> 'can_record')::boolean and (j ->> 'can_comment')::boolean
           and (j -> 'live' ->> 'amount_cents')::bigint = 180000 and (j -> 'live' ->> 'complete')::boolean
+          and j ->> 'agency_id' = 'c1500000-0000-4000-8000-0000000000a1'
    from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd4')) j));
 select tests.ok('S150 a equipe da marca comenta',
   public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd4'), '{"kind": "comment", "note": "Vou levar para a diretoria"}') @> '{"side": "brand", "status": "commented"}');

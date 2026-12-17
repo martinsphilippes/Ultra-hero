@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { BriefView } from "@/components/brief/BriefView";
 import { MessageThread } from "@/components/deals/MessageThread";
+import { Negotiation } from "@/components/deals/Negotiation";
 import { NextStepCard } from "@/components/deals/NextStepCard";
 import { DeliverableStatusBadge, TalentStatusBadge } from "@/components/deals/StatusBadges";
 import { DeliverablesBoard } from "@/components/execution/DeliverablesBoard";
@@ -23,7 +24,7 @@ import { Avatar, Badge, PageHeader } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDateTime, formatDuration, formatPlainDate } from "@/i18n/format";
 import { getOrigin } from "@/lib/auth/origin";
-import { listMessages, listOpportunities, myFee } from "@/lib/deals/queries";
+import { getDealNegotiation, listMessages, listOpportunities, myFee } from "@/lib/deals/queries";
 import { dealTalentKey } from "@/lib/messaging/logic";
 import { markConversationRead } from "@/lib/messaging/queries";
 import { flowDeliverables, flowStep, flowTerms, nextStep, nextStepHref, stageFromOpportunity, type FlowInput } from "@/lib/deals/next-step";
@@ -65,7 +66,7 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
   const o = list.items[0];
   if (!o) notFound();
   const contracted = ["proposed", "contracted"].includes(o.status);
-  const [fee, messages, exec, tx, to, offerRes, media, tm, origin] = await Promise.all([
+  const [fee, messages, exec, tx, to, offerRes, media, tm, origin, negotiation] = await Promise.all([
     myFee(o.id),
     listMessages(o.deal.id, "talent_agency", ctx.talent.id),
     contracted ? getDealExecution(o.deal.id) : Promise.resolve({ available: true, data: null }),
@@ -76,7 +77,10 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
     contracted ? getDealMedia(o.deal.id) : Promise.resolve(null),
     getTranslations("media"),
     getOrigin(),
+    // 0150: a negociação com a marca, só para consulta (o banco não manda valores, condição, comentários nem arquivos ao Hero)
+    contracted ? getDealNegotiation(o.deal.id) : Promise.resolve({ available: false, view: null }),
   ]);
+  const negotiationView = negotiation.available ? negotiation.view : null;
   // 0108: o repasse dele (quanto, quando, como e se a nota é exigida), só para o titular proposto/contratado
   // 0115: a conversa com a agência está nesta página — abrir marca como lida (lista "Avisos e mensagens" e o aviso)
   const [paymentPlan, tplan] = await Promise.all([
@@ -218,6 +222,9 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
           dateMin={range.min}
           dateMax={range.max}
         />
+      ) : null}
+      {negotiationView && negotiationView.viewer === "talent" && (negotiationView.status !== "empty" || negotiationView.live) ? (
+        <Negotiation portal="talent" dealId={o.deal.id} requestId={null} view={negotiationView} today={today} uploadPath={null} />
       ) : null}
       {paymentPlan && paymentPlan.viewer === "talent" && paymentPlan.hasPlan ? (
         <section className={card} aria-labelledby="opp-payout" data-testid="opportunity-payout">

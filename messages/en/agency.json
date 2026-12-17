@@ -758,7 +758,8 @@
       "tasks": "Tasks",
       "roadmap": "Plan",
       "room": "Room",
-      "closing": "Closing"
+      "closing": "Closing",
+      "negotiation": "Negotiation"
     },
     "sections": {
       "request": "Brand proposal",
@@ -787,7 +788,11 @@
       "close_cancelled": "Closed with {param} pending deliverable(s) cancelled.",
       "recurrence_cycle": "Recurring service cycle {param} generated.",
       "brand_shown": "Visible to the brand.",
-      "brand_hidden": "Hidden from the brand."
+      "brand_hidden": "Hidden from the brand.",
+      "negotiation_proposal": "{param, select, brand {Brand proposal recorded in the negotiation.} other {Industry proposal recorded in the negotiation.}}",
+      "negotiation_counter": "{param, select, brand {Brand counteroffer recorded in the negotiation.} other {Industry counteroffer recorded in the negotiation.}}",
+      "negotiation_accepted": "{param, select, brand {The brand accepted the proposal. Terms agreed.} other {The industry accepted the brand's proposal. Terms agreed.}}",
+      "negotiation_declined": "{param, select, brand {The brand declined the proposal.} other {The industry declined the brand's proposal.}}"
     },
     "stageHint": "Moving stages is manual; going back needs a note. Proposal, confirmation and contract have their own action.",
     "form": {

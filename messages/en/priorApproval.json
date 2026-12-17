@@ -22,6 +22,7 @@
   },
   "actions": {
     "deal_offer_counter": "Deal counteroffer",
+    "deal_negotiation_proposal": "Proposal from the Negotiation tab",
     "brand_call_counter": "Brand request counteroffer",
     "sponsorship_counter": "Package counteroffer",
     "brand_call_proposal_send": "Proposal for the brand request",
@@ -109,7 +110,9 @@
     "basis": "Based on",
     "networks": "Networks",
     "termsSummary": "Terms summary",
-    "compensation": "Payment type"
+    "compensation": "Payment type",
+    "paymentCondition": "Payment terms",
+    "documents": "Files"
   },
   "history": {
     "title": "History",

@@ -758,7 +758,8 @@
       "tasks": "Tarefas",
       "roadmap": "Roteiro",
       "room": "Sala",
-      "closing": "Fechamento"
+      "closing": "Fechamento",
+      "negotiation": "Negociação"
     },
     "sections": {
       "request": "Proposta da marca",
@@ -787,7 +788,11 @@
       "close_cancelled": "Encerrado com {param} entrega(s) pendente(s) cancelada(s).",
       "recurrence_cycle": "Ciclo {param} do serviço recorrente gerado.",
       "brand_shown": "Visível para a marca.",
-      "brand_hidden": "Oculto da marca."
+      "brand_hidden": "Oculto da marca.",
+      "negotiation_proposal": "{param, select, brand {Proposta da marca registrada na negociação.} other {Proposta da indústria registrada na negociação.}}",
+      "negotiation_counter": "{param, select, brand {Contraproposta da marca registrada na negociação.} other {Contraproposta da indústria registrada na negociação.}}",
+      "negotiation_accepted": "{param, select, brand {A marca aceitou a proposta. Termos acordados.} other {A indústria aceitou a proposta da marca. Termos acordados.}}",
+      "negotiation_declined": "{param, select, brand {A marca recusou a proposta.} other {A indústria recusou a proposta da marca.}}"
     },
     "stageHint": "Mover de etapa é manual; voltar pede uma nota. Proposta, confirmação e contrato têm ação própria.",
     "form": {

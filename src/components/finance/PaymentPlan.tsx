@@ -8,6 +8,7 @@ import type { Locale } from "@/i18n/config";
 import { formatPlainDate } from "@/i18n/format";
 import { formatCents } from "@/lib/deals/schemas";
 import {
+  conditionToDraft,
   DUE_RULES,
   draftToPlan,
   manualDates,
@@ -21,6 +22,7 @@ import {
   planParts,
   planToDraft,
   type DueRule,
+  type PaymentCondition,
   type PaymentPlan,
   type PaymentPlanView,
   type PlanDraft,
@@ -127,11 +129,76 @@ function PartsList({ parts, structure, locale }: { parts: { seq: number; amountC
   );
 }
 
+// ---------------------------------------------------------------- condição (forma, estrutura e vencimentos)
+/** Linhas da condição: no resumo do plano e na proposta da aba Negociação (0150). */
+function ConditionRows({ condition }: { condition: PaymentCondition }) {
+  const t = useTranslations("payments.plan");
+  const ruleText = useRuleText();
+  const manual = condition.structure === "installments" && condition.interval === "manual";
+  return (
+    <>
+      <div>
+        <dt className="type-caption text-fg-muted">{t("methodLabel")}</dt>
+        <dd className="text-fg">
+          {t(`method.${condition.method}`)}
+          {condition.method === "other" && condition.methodNote ? ` (${condition.methodNote})` : ""}
+        </dd>
+      </div>
+      <div>
+        <dt className="type-caption text-fg-muted">{t("structureLabel")}</dt>
+        <dd className="text-fg">
+          {condition.structure === "down_payment"
+            ? t("structureText.down_payment", { pct: condition.downPaymentPct ?? 0 })
+            : condition.structure === "installments"
+              ? t("structureText.installments", { n: condition.installments ?? 0, interval: t(`intervals.${condition.interval ?? "monthly"}`) })
+              : t("structure.single")}
+        </dd>
+      </div>
+      {!manual ? (
+        <div>
+          <dt className="type-caption text-fg-muted">{condition.structure === "down_payment" ? t("downPaymentDue") : t("firstDue")}</dt>
+          <dd className="text-fg">{ruleText(condition.firstRule, condition.firstDays, condition.firstOn)}</dd>
+        </div>
+      ) : null}
+      {condition.structure === "down_payment" ? (
+        <div>
+          <dt className="type-caption text-fg-muted">{t("balanceDue")}</dt>
+          <dd className="text-fg">{ruleText(condition.balanceRule, condition.balanceDays, condition.balanceOn)}</dd>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Condição de pagamento de uma proposta (aba Negociação): forma, estrutura, vencimentos e as datas combinadas. */
+export function PaymentConditionSummary({ condition, testId = "payment-condition" }: { condition: PaymentCondition; testId?: string }) {
+  const t = useTranslations("payments.plan");
+  const locale = useLocale() as Locale;
+  const manual = condition.structure === "installments" && condition.interval === "manual";
+  const dates = manual ? (condition.dates ?? []) : [];
+  return (
+    <div className="flex flex-col gap-2 text-sm" data-testid={testId}>
+      <dl className="grid gap-2 sm:grid-cols-2">
+        <ConditionRows condition={condition} />
+      </dl>
+      {dates.length > 0 ? (
+        <ol className="flex flex-col gap-0.5 type-caption text-fg-muted">
+          {dates.map((day, i) => (
+            <li key={i}>
+              {t("part", { n: i + 1, total: dates.length })} · {formatPlainDate(day, locale)}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {condition.notes ? <p className="whitespace-pre-line type-body-sm text-fg-muted">“{condition.notes}”</p> : null}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- resumo (todos os lados)
 export function PaymentPlanSummary({ view }: { view: PaymentPlanView }) {
   const t = useTranslations("payments.plan");
   const locale = useLocale() as Locale;
-  const ruleText = useRuleText();
   const payoutText = usePayoutText();
   const plan = view.plan;
   if (view.viewer === "talent") {
@@ -168,7 +235,6 @@ export function PaymentPlanSummary({ view }: { view: PaymentPlanView }) {
     );
   }
   if (!plan) return <p className="type-body-sm text-fg-muted" data-testid="plan-summary-none">{view.viewer === "brand" ? t("brandNone") : view.viewer === "client" ? t("clientNone") : t("agencyNone")}</p>;
-  const manual = plan.structure === "installments" && plan.interval === "manual";
   return (
     <div className="flex flex-col gap-3 text-sm" data-testid="plan-summary">
       <dl className="grid gap-2 sm:grid-cols-2">
@@ -178,35 +244,7 @@ export function PaymentPlanSummary({ view }: { view: PaymentPlanView }) {
             <dd className="font-mono text-base font-semibold text-fg">{formatCents(view.totalCents, locale)}</dd>
           </div>
         ) : null}
-        <div>
-          <dt className="type-caption text-fg-muted">{t("methodLabel")}</dt>
-          <dd className="text-fg">
-            {t(`method.${plan.method}`)}
-            {plan.method === "other" && plan.methodNote ? ` (${plan.methodNote})` : ""}
-          </dd>
-        </div>
-        <div>
-          <dt className="type-caption text-fg-muted">{t("structureLabel")}</dt>
-          <dd className="text-fg">
-            {plan.structure === "down_payment"
-              ? t("structureText.down_payment", { pct: plan.downPaymentPct ?? 0 })
-              : plan.structure === "installments"
-                ? t("structureText.installments", { n: plan.installments ?? 0, interval: t(`intervals.${plan.interval ?? "monthly"}`) })
-                : t("structure.single")}
-          </dd>
-        </div>
-        {!manual ? (
-          <div>
-            <dt className="type-caption text-fg-muted">{plan.structure === "down_payment" ? t("downPaymentDue") : t("firstDue")}</dt>
-            <dd className="text-fg">{ruleText(plan.firstRule, plan.firstDays, plan.firstOn)}</dd>
-          </div>
-        ) : null}
-        {plan.structure === "down_payment" ? (
-          <div>
-            <dt className="type-caption text-fg-muted">{t("balanceDue")}</dt>
-            <dd className="text-fg">{ruleText(plan.balanceRule, plan.balanceDays, plan.balanceOn)}</dd>
-          </div>
-        ) : null}
+        <ConditionRows condition={plan} />
         {view.viewer === "agency" ? (
           <div>
             <dt className="type-caption text-fg-muted">{t("payoutLabel")}</dt>
@@ -229,15 +267,141 @@ export function PaymentPlanSummary({ view }: { view: PaymentPlanView }) {
   );
 }
 
-// ---------------------------------------------------------------- editor (Adm)
-export function PaymentPlanEditor({ dealId, view, today }: { dealId: string; view: PaymentPlanView; today: string }) {
+// ---------------------------------------------------------------- campos da condição (forma, estrutura e vencimentos)
+/** Forma de pagamento, à vista / sinal + saldo / parcelas e vencimentos: o editor do plano (Adm) e a proposta da aba
+ * Negociação (0150), que não leva o repasse ao Hero nem as notas fiscais. */
+export function PaymentConditionFields({
+  draft,
+  onChange,
+  today,
+  disabled,
+  testIdPrefix = "plan",
+}: {
+  draft: PlanDraft;
+  onChange: (patch: Partial<PlanDraft>) => void;
+  today: string;
+  disabled: boolean;
+  testIdPrefix?: string;
+}) {
   const t = useTranslations("payments.plan");
+  const manual = draft.structure === "installments" && draft.interval === "manual";
+  const dates = manual ? manualDates(draft, today) : [];
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField label={t("methodLabel")}>
+          <Select value={draft.method} onChange={(e) => onChange({ method: e.target.value as PlanDraft["method"] })} disabled={disabled} data-testid={`${testIdPrefix}-method`}>
+            {PAY_METHODS.map((m) => (
+              <option key={m} value={m}>
+                {t(`method.${m}`)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        {draft.method === "other" ? (
+          <FormField label={t("methodNote")} required>
+            <Input value={draft.methodNote} maxLength={120} onChange={(e) => onChange({ methodNote: e.target.value })} disabled={disabled} />
+          </FormField>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-fg">{t("structureLabel")}</span>
+        <SegmentedControl
+          aria-label={t("structureLabel")}
+          value={draft.structure}
+          onValueChange={(v) => onChange({ structure: v })}
+          options={[
+            { value: "single", label: t("structure.single"), disabled: disabled },
+            { value: "down_payment", label: t("structure.down_payment"), disabled: disabled },
+            { value: "installments", label: t("structure.installments"), disabled: disabled },
+          ]}
+          className="w-full sm:w-fit"
+        />
+      </div>
+
+      {draft.structure === "down_payment" ? (
+        <FormField label={t("downPaymentPct")} hint={t("downPaymentPctHint")}>
+          <QuantityInput min={1} max={99} value={draft.downPaymentPct} onValueChange={(n) => onChange({ downPaymentPct: n })} disabled={disabled} data-testid={`${testIdPrefix}-down-pct`} />
+        </FormField>
+      ) : null}
+
+      {draft.structure === "installments" ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label={t("installmentsLabel")}>
+            <QuantityInput min={MIN_INSTALLMENTS} max={MAX_PLAN_INSTALLMENTS} value={draft.installments} onValueChange={(n) => onChange({ installments: n })} disabled={disabled} data-testid={`${testIdPrefix}-installments`} />
+          </FormField>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-fg">{t("intervalLabel")}</span>
+            <SegmentedControl
+              aria-label={t("intervalLabel")}
+              value={draft.interval}
+              onValueChange={(v) => onChange({ interval: v, dates: v === "manual" ? manualDates(draft, today) : draft.dates })}
+              options={[
+                { value: "monthly", label: t("intervals.monthly"), disabled: disabled },
+                { value: "biweekly", label: t("intervals.biweekly"), disabled: disabled },
+                { value: "manual", label: t("intervals.manual"), disabled: disabled },
+              ]}
+              size="sm"
+              className="w-full sm:w-fit"
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {manual ? (
+        <ol className="grid gap-2 sm:grid-cols-2" data-testid={`${testIdPrefix}-dates`}>
+          {dates.map((day, i) => (
+            <li key={i}>
+              <FormField label={t("part", { n: i + 1, total: dates.length })}>
+                <DatePicker value={day} onChange={(v) => onChange({ dates: dates.map((x, j) => (j === i ? v : x)) })} disabled={disabled} />
+              </FormField>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <RuleField
+          label={draft.structure === "down_payment" ? t("downPaymentDue") : draft.structure === "installments" ? t("firstDue") : t("singleDue")}
+          rule={draft.firstRule}
+          days={draft.firstDays}
+          on={draft.firstOn}
+          onChange={(p) => onChange({ ...(p.rule ? { firstRule: p.rule } : {}), ...(p.days !== undefined ? { firstDays: p.days } : {}), ...(p.on !== undefined ? { firstOn: p.on } : {}) })}
+          disabled={disabled}
+          testId={`${testIdPrefix}-first`}
+        />
+      )}
+      {draft.structure === "down_payment" ? (
+        <RuleField
+          label={t("balanceDue")}
+          rule={draft.balanceRule}
+          days={draft.balanceDays}
+          on={draft.balanceOn}
+          onChange={(p) => onChange({ ...(p.rule ? { balanceRule: p.rule } : {}), ...(p.days !== undefined ? { balanceDays: p.days } : {}), ...(p.on !== undefined ? { balanceOn: p.on } : {}) })}
+          disabled={disabled}
+          testId={`${testIdPrefix}-balance`}
+        />
+      ) : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- editor (Adm)
+/**
+ * 0150: sem plano salvo, o editor começa da condição acordada na aba Negociação (forma e vencimentos da marca; repasse
+ * e notas no padrão) e, sem valor sugerido pelo banco, do valor acordado lá.
+ */
+export type AgreedPlanStart = { condition: PaymentCondition | null; amountCents: number | null };
+
+export function PaymentPlanEditor({ dealId, view, today, agreed = null }: { dealId: string; view: PaymentPlanView; today: string; agreed?: AgreedPlanStart | null }) {
+  const t = useTranslations("payments.plan");
+  const tn = useTranslations("negotiation.plan");
   const locale = useLocale() as Locale;
   const { toast } = useToast();
   const payoutText = usePayoutText();
-  const suggested = view.suggested?.cents ?? null;
+  const fromAgreed = !view.hasPlan && agreed !== null && (agreed.condition !== null || agreed.amountCents !== null);
+  const suggested = view.suggested?.cents ?? (fromAgreed ? agreed!.amountCents : null);
   const [amount, setAmount] = useState(centsToBrl(view.totalCents ?? suggested));
-  const [d, setD] = useState<PlanDraft>(() => planToDraft(view.plan, today));
+  const [d, setD] = useState<PlanDraft>(() => (fromAgreed && agreed!.condition ? conditionToDraft(agreed!.condition, today) : planToDraft(view.plan, today)));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = (patch: Partial<PlanDraft>) => setD((cur) => ({ ...cur, ...patch }));
@@ -249,8 +413,6 @@ export function PaymentPlanEditor({ dealId, view, today }: { dealId: string; vie
   const last = parts.reduce<string | null>((acc, p) => (p.dueOn && (!acc || p.dueOn > acc) ? p.dueOn : acc), null);
   const payDue = checked.ok ? payoutDue(checked.plan, last, ev.delivery) : null;
   const commission = total !== null ? planCommission(total, payouts) : null;
-  const manual = d.structure === "installments" && d.interval === "manual";
-  const dates = manual ? manualDates(d, today) : [];
 
   function save() {
     setError(null);
@@ -264,13 +426,18 @@ export function PaymentPlanEditor({ dealId, view, today }: { dealId: string; vie
 
   return (
     <div className="flex flex-col gap-4" data-testid="plan-editor">
+      {fromAgreed ? (
+        <p className="rounded-xl border border-info/40 bg-info-soft px-3 py-2 type-body-sm text-fg" data-testid="plan-from-negotiation">
+          {tn("prefilled")}
+        </p>
+      ) : null}
       <FormField
         label={t("total")}
         required
         hint={
-          suggested !== null && view.suggested ? (
+          suggested !== null && (view.suggested?.cents != null || fromAgreed) ? (
             <span className="flex flex-wrap items-center gap-2">
-              {t(`suggested.${view.suggested.source}`, { value: formatCents(suggested, locale) })}
+              {view.suggested?.cents != null ? t(`suggested.${view.suggested.source}`, { value: formatCents(suggested, locale) }) : tn("agreedValue", { value: formatCents(suggested, locale) })}
               {total !== suggested ? (
                 <button type="button" className="font-medium text-accent-text underline-offset-2 hover:underline" onClick={() => setAmount(centsToBrl(suggested))} disabled={pending}>
                   {t("useSuggested")}
@@ -285,99 +452,7 @@ export function PaymentPlanEditor({ dealId, view, today }: { dealId: string; vie
         <MoneyInput value={amount} maxCents={10_000_000_000} onValueChange={(v) => setAmount(v)} disabled={pending} data-testid="plan-total" />
       </FormField>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label={t("methodLabel")}>
-          <Select value={d.method} onChange={(e) => set({ method: e.target.value as PlanDraft["method"] })} disabled={pending} data-testid="plan-method">
-            {PAY_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {t(`method.${m}`)}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-        {d.method === "other" ? (
-          <FormField label={t("methodNote")} required>
-            <Input value={d.methodNote} maxLength={120} onChange={(e) => set({ methodNote: e.target.value })} disabled={pending} />
-          </FormField>
-        ) : null}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-fg">{t("structureLabel")}</span>
-        <SegmentedControl
-          aria-label={t("structureLabel")}
-          value={d.structure}
-          onValueChange={(v) => set({ structure: v })}
-          options={[
-            { value: "single", label: t("structure.single"), disabled: pending },
-            { value: "down_payment", label: t("structure.down_payment"), disabled: pending },
-            { value: "installments", label: t("structure.installments"), disabled: pending },
-          ]}
-          className="w-full sm:w-fit"
-        />
-      </div>
-
-      {d.structure === "down_payment" ? (
-        <FormField label={t("downPaymentPct")} hint={t("downPaymentPctHint")}>
-          <QuantityInput min={1} max={99} value={d.downPaymentPct} onValueChange={(n) => set({ downPaymentPct: n })} disabled={pending} data-testid="plan-down-pct" />
-        </FormField>
-      ) : null}
-
-      {d.structure === "installments" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label={t("installmentsLabel")}>
-            <QuantityInput min={MIN_INSTALLMENTS} max={MAX_PLAN_INSTALLMENTS} value={d.installments} onValueChange={(n) => set({ installments: n })} disabled={pending} data-testid="plan-installments" />
-          </FormField>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-fg">{t("intervalLabel")}</span>
-            <SegmentedControl
-              aria-label={t("intervalLabel")}
-              value={d.interval}
-              onValueChange={(v) => set({ interval: v, dates: v === "manual" ? manualDates(d, today) : d.dates })}
-              options={[
-                { value: "monthly", label: t("intervals.monthly"), disabled: pending },
-                { value: "biweekly", label: t("intervals.biweekly"), disabled: pending },
-                { value: "manual", label: t("intervals.manual"), disabled: pending },
-              ]}
-              size="sm"
-              className="w-full sm:w-fit"
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {manual ? (
-        <ol className="grid gap-2 sm:grid-cols-2" data-testid="plan-dates">
-          {dates.map((day, i) => (
-            <li key={i}>
-              <FormField label={t("part", { n: i + 1, total: dates.length })}>
-                <DatePicker value={day} onChange={(v) => set({ dates: dates.map((x, j) => (j === i ? v : x)) })} disabled={pending} />
-              </FormField>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <RuleField
-          label={d.structure === "down_payment" ? t("downPaymentDue") : d.structure === "installments" ? t("firstDue") : t("singleDue")}
-          rule={d.firstRule}
-          days={d.firstDays}
-          on={d.firstOn}
-          onChange={(p) => set({ ...(p.rule ? { firstRule: p.rule } : {}), ...(p.days !== undefined ? { firstDays: p.days } : {}), ...(p.on !== undefined ? { firstOn: p.on } : {}) })}
-          disabled={pending}
-          testId="plan-first"
-        />
-      )}
-      {d.structure === "down_payment" ? (
-        <RuleField
-          label={t("balanceDue")}
-          rule={d.balanceRule}
-          days={d.balanceDays}
-          on={d.balanceOn}
-          onChange={(p) => set({ ...(p.rule ? { balanceRule: p.rule } : {}), ...(p.days !== undefined ? { balanceDays: p.days } : {}), ...(p.on !== undefined ? { balanceOn: p.on } : {}) })}
-          disabled={pending}
-          testId="plan-balance"
-        />
-      ) : null}
+      <PaymentConditionFields draft={d} onChange={set} today={today} disabled={pending} />
 
       <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3" data-testid="plan-payout">
         <legend className="px-1 text-sm font-semibold text-fg">{t("payoutLabel")}</legend>
@@ -476,7 +551,7 @@ export function PaymentPlanEditor({ dealId, view, today }: { dealId: string; vie
 }
 
 /** Cartão do negócio (agência): editor para o Adm antes da contratação; resumo para os demais e depois dela. */
-export function DealPaymentPlanCard({ dealId, view, today }: { dealId: string; view: PaymentPlanView; today: string }) {
+export function DealPaymentPlanCard({ dealId, view, today, agreed = null }: { dealId: string; view: PaymentPlanView; today: string; agreed?: AgreedPlanStart | null }) {
   const t = useTranslations("payments.plan");
   return (
     <section id="payment-plan" className="flex scroll-mt-20 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-labelledby="payment-plan-title" data-testid="deal-payment-plan">
@@ -502,7 +577,7 @@ export function DealPaymentPlanCard({ dealId, view, today }: { dealId: string; v
           {t("termsPending")}
         </p>
       ) : null}
-      {view.canEdit ? <PaymentPlanEditor dealId={dealId} view={view} today={today} /> : <PaymentPlanSummary view={view} />}
+      {view.canEdit ? <PaymentPlanEditor dealId={dealId} view={view} today={today} agreed={agreed} /> : <PaymentPlanSummary view={view} />}
       {view.canConfirm ? <ConfirmClientBillingButton dealId={dealId} /> : null}
       <p className="type-caption text-fg-subtle">{t("simulated")}</p>
     </section>
