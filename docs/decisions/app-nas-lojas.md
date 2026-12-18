@@ -139,6 +139,10 @@ Health Connect (o "relógio real" hoje é só por API das marcas).
   `com.groscove.ultra` e o esquema interno `gchero://` não aparecem para a pessoa.
 - **Conta Apple pessoal**: a ficha mostra o nome da pessoa como vendedor; dá para transferir o app
   para uma conta de organização depois (Apple permite transferência).
+- **Conta nova espera aprovação** (desde 0141/0146): o revisor não consegue usar uma conta criada na
+  hora. Ele recebe uma conta de revisão aprovada antes (`docs/lojas.md` §8, Fase 8 do roadmap v2).
+- **Abas em "Em breve"** (Social e Onda, com a contagem ativa): conteúdo provisório é motivo de recusa
+  na Apple (2.1). A decisão de esconder, abrir ou explicar fica registrada em `docs/lojas.md` §8.
 
 ## Lições do Quantso aplicadas
 
@@ -153,5 +157,6 @@ Fonte: `attilasm/quantso`, `docs/operations/publicacao-nas-lojas.md`.
   lê `expo config --type introspect`): plugin injeta permissão sem avisar.
 - Ícone da Apple sem alfa; adaptive icon com a marca na zona segura; feature graphic sem alfa.
 - Exclusão de conta com URL pública que **responde** e é alcançável do rodapé (`/legal/account-deletion`).
-- Conta demo para o revisor (fora do Brasil, sem SMS) e nota ao revisor em inglês.
+- Conta para o revisor (fora do Brasil, sem SMS) e nota ao revisor em inglês. As contas demo saíram em
+  01/11/2026; hoje é a conta de revisão pré-aprovada (`docs/lojas.md` §8).
 - `EXPO_PUBLIC_WEB_URL` por ambiente no EAS, como `plaintext` (não `secret`).
