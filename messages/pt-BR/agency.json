@@ -415,6 +415,7 @@
     "brand_required": "Este negócio não tem marca para mostrar.",
     "already_confirmed": "Depois de confirmada, a campanha fica sempre visível para a marca.",
     "domain_not_allowed": "Este e-mail não é de um domínio autorizado para a indústria. Use o seu e-mail da Groscove.",
+    "email_domain_not_allowed": "Este perfil pede um e-mail da Groscove Ultra. Envie o convite para o e-mail da Groscove Ultra da pessoa.",
     "agency_by_request": "A indústria não é criada por aqui: envie o pedido de acesso e um administrador autoriza.",
     "job_title_required": "Escreva o seu cargo.",
     "level_required": "Escolha o seu nível: Júnior, Pleno ou Sênior.",

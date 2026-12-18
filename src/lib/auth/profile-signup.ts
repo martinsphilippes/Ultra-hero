@@ -69,6 +69,8 @@ export const SELF_ONBOARDING_ERRORS = [
   "rate_limited",
   "experiment_closed",
   "demo_account_forbidden",
+  // 0153: com a regra do perfil ligada, marca e Hero só com o e-mail da Groscove Ultra
+  "email_domain_not_allowed",
 ] as const;
 export type SelfOnboardingError = (typeof SELF_ONBOARDING_ERRORS)[number] | "unknown";
 

@@ -14,7 +14,7 @@ import { LOGIN_HOME } from "@/lib/auth/safe-next";
 import { getRoles, getUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export type PendingActionState = { status: "idle" } | { status: "saved" } | { status: "error"; error: "creatorAppOnly" | "notPending" | "unknown" };
+export type PendingActionState = { status: "idle" } | { status: "saved" } | { status: "error"; error: "creatorAppOnly" | "groscoveDomain" | "notPending" | "unknown" };
 
 /**
  * "Atualizar situação" e "Continuar": consulta o banco; aprovada → renova o token (que ainda diz "pendente"), aceita os
@@ -66,7 +66,11 @@ export async function chooseProfileAction(_prev: PendingActionState, formData: F
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("account_request_profile", { p_profile: parsed.data.profile });
-  if (error) return { status: "error", error: error.message.includes("not_pending") ? "notPending" : "unknown" };
+  if (error) {
+    // 0153: com a regra do perfil ligada (marca ou Hero), o e-mail precisa ser da Groscove Ultra
+    if (error.message.includes("email_domain_not_allowed")) return { status: "error", error: "groscoveDomain" };
+    return { status: "error", error: error.message.includes("not_pending") ? "notPending" : "unknown" };
+  }
   // o token passa a dizer app_only quando o perfil é Hero
   await supabase.auth.refreshSession();
   revalidatePath(PENDING_PATH);

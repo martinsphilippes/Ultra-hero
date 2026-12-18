@@ -147,10 +147,19 @@ export function buildXlsx(sheets: SheetSpec[]): Uint8Array {
   return zipSync(files, { level: 6, mtime: new Date(Date.UTC(2026, 0, 1)) });
 }
 
-/** CSV com BOM e CRLF (o que o Excel espera). Separador ";" onde a vírgula é decimal (pt-BR, es) e "," no inglês. */
-export function buildCsv(rows: SheetCell[][], separator: "," | ";"): string {
+/** Texto que o Excel/Planilhas leriam como fórmula (=, +, -, @, tabulação, retorno) ganha um apóstrofo na frente. */
+export function neutralizeFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
+/**
+ * CSV com BOM e CRLF (o que o Excel espera). Separador ";" onde a vírgula é decimal (pt-BR, es) e "," no inglês.
+ * safeText: texto escrito por pessoas (nomes) não vira fórmula ao abrir (injeção de fórmula em CSV); números seguem números.
+ */
+export function buildCsv(rows: SheetCell[][], separator: "," | ";", opts: { safeText?: boolean } = {}): string {
   const cell = (v: SheetCell) => {
-    const s = v === null ? "" : String(v);
+    const raw = v === null ? "" : String(v);
+    const s = opts.safeText && typeof v === "string" ? neutralizeFormula(raw) : raw;
     return /[",;\t\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return `\uFEFF${rows.map((r) => r.map(cell).join(separator)).join("\r\n")}\r\n`;

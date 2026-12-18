@@ -47,6 +47,7 @@
     "unavailable": "We couldn't check the status right now. Try again in a moment.",
     "errors": {
       "creatorAppOnly": "Creator access is exclusive to the Ultra Hero app. Open the app to continue.",
+      "groscoveDomain": "This profile requires a Groscove Ultra e-mail. Sign out and sign in again with the e-mail Groscove provided to you.",
       "notPending": "This sign-up was already reviewed. Refresh the status.",
       "unknown": "Something went wrong. Try again."
     },

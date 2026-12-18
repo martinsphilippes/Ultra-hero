@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 import { profileSignupAction } from "@/app/(auth)/actions";
 import { legalRichTags } from "@/components/legal/rich-tags";
@@ -20,12 +20,21 @@ type Props = {
   /** Período sem senha (lib/auth/passwordless): o campo Senha some e o servidor gera uma senha forte. */
   passwordless?: boolean;
   defaultEmail?: string;
+  /** 0153: domínios aceitos quando a regra de e-mail do perfil está ligada (a orientação aparece no campo E-mail). */
+  groscoveDomains?: string[] | null;
 };
 
 // Cadastro por perfil (0103): nome, e-mail e senha → a conta nasce, a pessoa entra e segue para o passo a
 // passo do perfil (Hero, Marca ou Agência). Passo 1 de 2 (o 2 é o /primeiro-acesso).
-export function ProfileSignupForm({ profile, alternatives, passwordless = false, defaultEmail }: Props) {
+export function ProfileSignupForm({ profile, alternatives, passwordless = false, defaultEmail, groscoveDomains }: Props) {
   const t = useTranslations("auth");
+  const locale = useLocale();
+  const emailHint =
+    profile === "agency"
+      ? t("profile.agencyEmailHint")
+      : groscoveDomains && groscoveDomains.length > 0
+        ? t("profile.groscoveEmailHint", { domains: new Intl.ListFormat(locale, { type: "disjunction" }).format(groscoveDomains.map((d) => `@${d}`)) })
+        : undefined;
   const [state, formAction, pending] = useActionState(profileSignupAction, initialAuthState);
 
   const fieldErrors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
@@ -57,7 +66,7 @@ export function ProfileSignupForm({ profile, alternatives, passwordless = false,
           <Input name="fullName" type="text" autoComplete="name" autoCapitalize="words" placeholder={t("quick.fullNamePlaceholder")} maxLength={120} />
         </FormField>
 
-        <FormField label={t("fields.email")} required hint={profile === "agency" ? t("profile.agencyEmailHint") : undefined} error={err(fieldErrors.email)}>
+        <FormField label={t("fields.email")} required hint={emailHint} error={err(fieldErrors.email)}>
           <Input name="email" type="email" autoComplete="email" inputMode="email" placeholder={t("fields.emailPlaceholder")} maxLength={254} defaultValue={defaultEmail} />
         </FormField>
 

@@ -12814,6 +12814,12 @@ isOneToOne: false
       group_project_import_open: { Args: { p_import: string }; Returns: Json };
       group_project_import_orphans: { Args: { p_limit?: number }; Returns: string[] };
       group_project_import_orphans_purge: { Args: { p_paths: string[] }; Returns: number };
+      // 0153: lista dos Heros e e-mail da Groscove Ultra por perfil (A5/A18)
+      hero_access_list: { Args: { p_export?: boolean }; Returns: Json };
+      email_rule: { Args: Record<PropertyKey, never>; Returns: Json };
+      email_rule_allows: { Args: { p_email: string; p_profile: string }; Returns: boolean };
+      email_rule_save: { Args: { p_profiles: Json; p_domains: string[] }; Returns: Json };
+      email_rule_report: { Args: { p_export?: boolean }; Returns: Json };
       creator_universe_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
       creator_action_answers: { Args: { p_action: string }; Returns: Json };
       creator_idea_update: { Args: { p_id: string; p_status: string; p_note: string }; Returns: undefined };

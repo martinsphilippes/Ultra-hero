@@ -415,6 +415,7 @@
     "brand_required": "This deal has no brand to show it to.",
     "already_confirmed": "Once confirmed, the campaign always stays visible to the brand.",
     "domain_not_allowed": "This e-mail is not from a domain allowed for the industry. Use your Groscove e-mail.",
+    "email_domain_not_allowed": "This profile requires a Groscove Ultra e-mail. Send the invitation to the person's Groscove Ultra e-mail.",
     "agency_by_request": "Industries are not created here: send the access request and an administrator approves it.",
     "job_title_required": "Write your job title.",
     "level_required": "Choose your level: Junior, Mid-level or Senior.",
