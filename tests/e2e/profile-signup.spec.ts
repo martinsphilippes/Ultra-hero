@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // 0103: a primeira página pergunta "Como você vai usar o Ultra?" (Hero, Marca, Indústria ou só o app). Os testes
 // comuns não criam conta (passam em qualquer ambiente); o cadastro de verdade fica nos cenários de RLS (S109).
 // Fase 7 (A17): "Agência" virou "Indústria" nos textos (a rota /comecar/agencia e ?perfil=agencia ficam) e o campo de
-// senha ganhou o botão "Mostrar senha", então a senha se acha pelo rótulo exato.
+// senha ganhou o botão "Mostrar senha" (o rótulo "Senha" casava com os dois), então o campo se acha pelo nome do input.
 
 test.describe("entrada por perfil", () => {
   test("quatro cartões grandes, 'Já tenho conta' embaixo e axe limpo", async ({ page }) => {
@@ -36,7 +36,8 @@ test.describe("entrada por perfil", () => {
     await expect(page).toHaveURL(/\/login\?perfil=marca$/);
     await expect(page.getByRole("heading", { level: 1, name: "Conta de Marca" })).toBeVisible();
     const form = page.getByTestId("profile-signup");
-    const password = form.getByLabel("Senha", { exact: true });
+    const password = form.locator('input[name="password"]');
+    await expect(password).toHaveAccessibleName("Senha");
     await expect(password).toHaveAttribute("type", "password");
     // o botão do olho mostra e esconde a senha
     await form.getByRole("button", { name: "Mostrar senha" }).click();

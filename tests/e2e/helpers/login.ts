@@ -5,8 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 export type DemoKind = "creator" | "admin" | "premium" | "free" | "agency" | "agencyStaff" | "brand" | "talent";
 
-/** Todo login chega na aba Hero. */
-export const LOGIN_LANDING = /\/personalities$/;
+/** D7 (Fase 7 do roadmap): o login sem destino pedido passa por /entrada e chega ao portal de quem tem portal (ou à escolha
+ *  de portais); quem não tem portal chega à aba Hero. */
+export const LOGIN_LANDING = /\/(personalities|portais|agencia|marca|admin|heroi|seller|profissional|projetos(\/plano)?)$/;
 
 /** Área de cada conta demo (o portal ou a tela que os specs usam depois do login). O Hero não tem mais
  *  painel (0045: só o admin gerencia conteúdo pelos Heros): a área dele é o Perfil, com o Novo post. */
@@ -38,7 +39,7 @@ type Options = {
 };
 
 /**
- * Entra com a conta demo, confere que o login chegou na aba Hero e, se pedido, abre a área da conta.
+ * Entra com a conta demo, confere que o login chegou à entrada (portal ou aba Hero, D7) e, se pedido, abre a área da conta.
  * Pula o teste quando as contas de demonstração estão desligadas no ambiente.
  */
 export async function loginAs(page: Page, kind: DemoKind, { home = DEMO_HOME[kind] }: Options = {}) {
