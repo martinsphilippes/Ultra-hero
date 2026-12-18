@@ -155,6 +155,9 @@ publicar o site, aplicar a 0146 e depois a 0147, a 0148, a 0149, a 0150, a 0151,
 lojas entra depois do site e das migrações, porque descreve o que elas trazem: aba Negociação, aprovação prévia, plano,
 rotina, números e guia.
 
+Depois da Fase 8 entrou a 0155, com a sugestão de horários da rotina da Groscove (decisão de 18/12/2026; ver
+`rotina-semanal.md`). Ela vai depois da 0154, na mesma publicação.
+
 ## O que depende da Groscove
 
 - Validar os textos da ficha nas três línguas, a categoria e as palavras-chave.

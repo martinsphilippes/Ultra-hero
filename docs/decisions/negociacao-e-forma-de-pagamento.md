@@ -103,12 +103,12 @@ publicar o site e aplicar a 0146 (ainda não aplicada), a 0147, a 0148, a 0149 e
 
 ## O que depende da Groscove
 
-- "Prazo" foi lido como prazo de entrega. Se for outro (validade da proposta, prazo de pagamento), muda o campo
-  obrigatório.
-- Hoje só o dono da marca decide; a equipe da marca comenta. Confirmar.
-- Aceite e recusa da Indústria não passam pela aprovação prévia. Confirmar se a Presidência quer aprovar também o
-  aceite.
-- Avisos por e-mail (hoje sino e push).
+Confirmado em 18/12/2026 ("é isso!"), sem mudança no que foi feito:
+
+- "Prazo" é o prazo de entrega.
+- Só o dono da marca decide; a equipe da marca comenta.
+- Aceite e recusa da Indústria não passam pela aprovação prévia.
+- Os avisos vão pelo sino e pelo push, sem e-mail.
 
 ## Melhorias futuras
 

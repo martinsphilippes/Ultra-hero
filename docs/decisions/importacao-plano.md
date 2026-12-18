@@ -185,18 +185,26 @@ e a 0152.
 
 ## O que depende da Groscove
 
+Decidido em 18/12/2026 ("faz o recomendado"), sem mudança no que foi feito:
+
+- **Só projetos.** As microetapas continuam pela ficha do projeto. Se os arquivos trouxerem tarefas por projeto, a
+  importação ganha um segundo passo para elas (melhoria futura).
+- **O arquivo do Jon:** planilha de projetos entra pela importação; documento entra como anexo do projeto.
+- **Só o Gestor+ importa**, como criar projeto. A equipe sem cargo de Gestor baixa o modelo e preenche.
+- **Prioridade fora dos 4 níveis:** a tela continua perguntando a cada importação. "Alta" pode ser urgente ou
+  importante: uma regra automática erraria em silêncio, e a pergunta aparece uma vez por valor, não por linha. As
+  escolhas de cada importação já ficam guardadas (`settings.priority_map`), então lembrar a última resposta da Indústria
+  não precisa de tabela nova (ver "Melhorias futuras").
+
+Ainda com a Groscove:
+
 - Enviar os projetos do Will e o arquivo do Jon (Pontos a confirmar, item 6). Até lá, a carga não foi feita.
-- Se os arquivos trazem tarefas por projeto (microetapas com responsável e prazo). Se trouxerem, a importação ganha um
-  segundo passo para elas.
-- O formato do arquivo do Jon: se for planilha de projetos, entra pela importação; se for documento, entra como anexo
-  do projeto.
-- Se a equipe sem cargo de Gestor também pode importar. Hoje só o Gestor+ importa, como criar projeto.
-- Como ler valores de prioridade que não são os 4 níveis (ex.: "Alta", "Média", "azul"). Hoje a tela pergunta a cada
-  importação.
 
 ## Melhorias futuras
 
-- Lembrar as escolhas por formato de planilha: um arquivo com as mesmas colunas já vem mapeado.
+- Lembrar as escolhas por formato de planilha: um arquivo com as mesmas colunas já vem mapeado. A prioridade fora dos 4
+  níveis viria preenchida com a última resposta da Indústria (lida de `settings.priority_map` das importações feitas),
+  ainda com a opção de trocar.
 - Atualizar projetos existentes por planilha, com prévia do que muda, campo a campo, e confirmação.
 - Importar microetapas (projeto, estágio, microetapa, responsável e prazo) e comentários.
 - Leitura assistida por IA de arquivos sem formato de tabela (PDF, e-mail, apresentação), que viram uma prévia para a

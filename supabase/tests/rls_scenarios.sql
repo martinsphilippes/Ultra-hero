@@ -22225,6 +22225,9 @@ select tests.ok('S150 nada enviado depois da recusa da marca',
 -- A ata é a da 0138 (tipo "routine", sem Hero) e o encaminhamento vira microetapa do plano (Groscove + Belgos) e segue a
 -- situação dela. Avisos no sino e no push de trabalho; o cron manda os lembretes e os prazos. Os dados ficam para o
 -- rollback do fim.
+-- O banco local já tem a 0155 (a sugestão de horário, formato, local e pessoas da Groscove). Aqui vale o modelo como a 0151
+-- o cria: as rotinas do modelo saem (as datas vão junto, em cascata) e o \ir abaixo as recria. A S155 aplica a sugestão.
+delete from public.agenda_routines where agency_id = public.groscove_agency_id() and template_key is not null;
 \ir ../migrations/0151_rotina_semanal.sql
 select tests.su();
 create temp table t_s151 (k text primary key, v text);
@@ -23605,6 +23608,148 @@ select tests.expect_error('S154 ... ninguém segue página fora do ar (regra da 
 select tests.su();
 select tests.ok('S154 o fã segue a Dona e a contagem pública sobe',
   (select followers from public.creator_follower_counts where creator_id = 'c1540000-0000-4000-8000-0000000000c1') = (select v::int from t_s154 where k = 'followers_before'));
+
+-- ================================================================ S155 · Rotina da Groscove: a sugestão de horário, formato, local e pessoas (0155: seção 3 e B5)
+-- Decisão de 18/12/2026 ("dá uma sugestão e faz"): todas às 9h; segunda e sexta presenciais (Escritório da Groscove), terça a
+-- quinta remotas (On-line), formatos confirmados; a Presidência conduz segunda, quarta e sexta; a equipe participa (na quarta,
+-- Adm e Gestor); lembrete no dia, o da sexta na véspera; a pauta da segunda sem a Belgos. Só a rotina do modelo que ninguém
+-- mexeu muda. A equipe da Groscove aqui é só a da S155 (as das seções anteriores saem); tudo volta no rollback do fim.
+select tests.su();
+create temp table t_s155 (k text primary key, v text);
+grant all on t_s155 to anon, authenticated, service_role;
+-- o modelo de segunda a sexta como a 0151 o deixa, com as datas de dia inteiro (horário a definir)
+create or replace function tests.s155_model_reset() returns void language plpgsql as $$
+declare r record;
+begin
+  update public.agenda_routines ro
+     set start_time = null, duration_min = null, mode = case when ro.weekday in (1, 5) then 'in_person' end, mode_confirmed = false,
+         location = '', owner_id = null, participant_ids = '{}', reminder = 'same_day', status = 'active',
+         focus = case when ro.template_key = 'mon_planning'
+                      then 'Revisar prioridades, definir entregas da semana, organizar tarefas e encaminhar/subir as tarefas para a Belgos.' else ro.focus end
+   where ro.agency_id = public.groscove_agency_id() and ro.template_key is not null;
+  update public.calendar_events e set routine_custom = false
+   where e.routine_id in (select ro.id from public.agenda_routines ro where ro.agency_id = public.groscove_agency_id() and ro.template_key is not null);
+  for r in select ro.id from public.agenda_routines ro where ro.agency_id = public.groscove_agency_id() and ro.template_key is not null loop
+    perform public.agenda_routine_sync(r.id);
+  end loop;
+end $$;
+-- dia, responsável e participantes (último dígito do id), na ordem da lista: "1:1:2,3,4 2:-:…"
+create or replace function tests.s155_people() returns text language sql as $$
+  select string_agg(r.weekday || ':' || coalesce(right(r.owner_id::text, 1), '-') || ':'
+           || coalesce((select string_agg(right(x.id::text, 1), ',' order by x.o) from unnest(r.participant_ids) with ordinality as x(id, o)), ''),
+         ' ' order by r.weekday)
+    from public.agenda_routines r where r.agency_id = public.groscove_agency_id() and r.template_key is not null
+$$;
+
+-- 1) dados: a equipe da Groscove (Presidência, Adm, Gestor, Colab e quem saiu) e quem aprova cadastros. A mais antiga que
+-- aprova saiu da equipe e a seguinte não é da Groscove: nenhuma das duas conduz a rotina.
+insert into auth.users (id, email) values
+  ('c1550000-0000-4000-8000-000000000001', 'presidencia@s155.test'), ('c1550000-0000-4000-8000-000000000002', 'adm@s155.test'),
+  ('c1550000-0000-4000-8000-000000000003', 'gestor@s155.test'), ('c1550000-0000-4000-8000-000000000004', 'colab@s155.test'),
+  ('c1550000-0000-4000-8000-000000000005', 'saiu@s155.test'), ('c1550000-0000-4000-8000-000000000006', 'fora@s155.test');
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S155' where user_id::text like 'c1550000-%';
+update public.agency_members set revoked_at = now() where agency_id = public.groscove_agency_id() and revoked_at is null;
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  (public.groscove_agency_id(), 'c1550000-0000-4000-8000-000000000001', 'admin', 'Presidência S155'),
+  (public.groscove_agency_id(), 'c1550000-0000-4000-8000-000000000002', 'admin', 'Adm S155'),
+  (public.groscove_agency_id(), 'c1550000-0000-4000-8000-000000000003', 'manager', 'Gestor S155'),
+  (public.groscove_agency_id(), 'c1550000-0000-4000-8000-000000000004', 'staff', 'Colab S155'),
+  (public.groscove_agency_id(), 'c1550000-0000-4000-8000-000000000005', 'staff', 'Saiu S155');
+update public.agency_members set revoked_at = now() where user_id = 'c1550000-0000-4000-8000-000000000005';
+delete from public.access_approvers;
+insert into public.access_approvers (user_id, granted_at) values
+  ('c1550000-0000-4000-8000-000000000005', now() - interval '3 days'),
+  ('c1550000-0000-4000-8000-000000000006', now() - interval '2 days'),
+  ('c1550000-0000-4000-8000-000000000001', now() - interval '1 day');
+select tests.s155_model_reset();
+insert into t_s155 select r.template_key, r.id::text from public.agenda_routines r where r.agency_id = public.groscove_agency_id() and r.template_key is not null;
+insert into t_s155 select 'others', md5(coalesce(string_agg(r::text, '|' order by r.id), '')) from public.agenda_routines r where r.agency_id <> public.groscove_agency_id();
+select tests.ok('S155 antes: o modelo da Groscove está como a 0151 o deixa (sem horário, local nem pessoas; datas de dia inteiro)',
+  (select count(*) = 5 and bool_and(r.start_time is null and r.location = '' and r.owner_id is null and cardinality(r.participant_ids) = 0 and not r.mode_confirmed)
+     from public.agenda_routines r where r.agency_id = public.groscove_agency_id() and r.template_key is not null)
+  and (select count(*) = 40 and bool_and(e.all_day) from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+        where r.agency_id = public.groscove_agency_id() and r.template_key is not null));
+
+-- 2) a migração, como roda em produção
+\ir ../migrations/0155_rotina_sugestao_groscove.sql
+select tests.su();
+select tests.ok('S155 estrutura: a sugestão é função interna (só o service role), security definer com search_path vazio; nada novo para o visitante (S14 segue 18)',
+  (select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.agenda_routine_groscove_suggest()'::regprocedure)
+  and not has_function_privilege('anon', 'public.agenda_routine_groscove_suggest()', 'execute')
+  and not has_function_privilege('authenticated', 'public.agenda_routine_groscove_suggest()', 'execute')
+  and has_function_privilege('service_role', 'public.agenda_routine_groscove_suggest()', 'execute')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18);
+select tests.ok('S155 horário, formato, local e lembrete: todas às 9h; segunda (1h30) e sexta (3h) presenciais no escritório; terça e quinta (15 min) e quarta (1h) remotas; formatos confirmados; o lembrete da sexta na véspera',
+  (select string_agg(r.weekday || ' ' || to_char(r.start_time, 'HH24:MI') || ' ' || r.duration_min || ' ' || r.mode || ' ' || r.mode_confirmed || ' ' || r.location || ' ' || r.reminder || ' ' || r.status,
+                     ' | ' order by r.weekday)
+     from public.agenda_routines r where r.agency_id = public.groscove_agency_id() and r.template_key is not null)
+  = '1 09:00 90 in_person true Escritório da Groscove same_day active | 2 09:00 15 remote true On-line same_day active | 3 09:00 60 remote true On-line same_day active'
+    || ' | 4 09:00 15 remote true On-line same_day active | 5 09:00 180 in_person true Escritório da Groscove day_before active');
+select tests.ok('S155 pessoas: a Presidência da equipe conduz segunda, quarta e sexta (quem saiu ou não é da Groscove não conta); terça e quinta sem responsável; a equipe participa, Adm e Gestor primeiro e sem repetir o responsável; na quarta, só Adm e Gestor',
+  tests.s155_people() = '1:1:2,3,4 2:-:1,2,3,4 3:1:2,3 4:-:1,2,3,4 5:1:2,3,4');
+select tests.ok('S155 só gente da equipe ativa da Groscove (a Belgos não entra nas reuniões)',
+  not exists (select 1 from public.agenda_routines r, unnest(array_remove(array[r.owner_id], null) || r.participant_ids) as x(id)
+               where r.agency_id = public.groscove_agency_id() and r.template_key is not null
+                 and not exists (select 1 from public.agency_members m where m.agency_id = r.agency_id and m.user_id = x.id and m.revoked_at is null)));
+select tests.ok('S155 a pauta da segunda não cita mais a Belgos; as outras ficam como na 0151',
+  (select r.focus from public.agenda_routines r where r.id = (select v::uuid from t_s155 where k = 'mon_planning'))
+    = 'Revisar prioridades, definir entregas da semana, organizar as tarefas e distribuí-las aos responsáveis.'
+  and not exists (select 1 from public.agenda_routines r where r.agency_id = public.groscove_agency_id() and r.template_key is not null and r.focus ilike '%belgos%')
+  and (select r.focus from public.agenda_routines r where r.id = (select v::uuid from t_s155 where k = 'wed_finance'))
+    = 'Contas a pagar, contas a receber, fluxo de dinheiro e assuntos contratuais.');
+select tests.ok('S155 as datas da agenda (hoje + 8 semanas) passam a ter horário no fuso da Indústria, formato e local; a pauta acompanha',
+  (select count(*) = 40 and bool_and(not e.all_day and not e.routine_custom and e.status = 'published'
+            and e.starts_at = (e.routine_on + r.start_time) at time zone public.agenda_routine_tz(r.agency_id)
+            and e.ends_at = e.starts_at + make_interval(mins => r.duration_min)
+            and e.meeting_mode = r.mode and e.location = r.location and e.description = r.focus and e.title = r.title)
+   from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+   where r.agency_id = public.groscove_agency_id() and r.template_key is not null));
+select tests.ok('S155 no registro de auditoria, como do sistema; sem aviso a ninguém (o lembrete de cada data vem do cron)',
+  exists (select 1 from public.admin_audit a where a.action = 'agenda_routine.suggest' and a.resource_type = 'agency'
+            and a.resource_id = public.groscove_agency_id()::text and a.actor_type = 'system' and a.actor_id is null
+            and a.after_data = '{"routines": 5, "presidency": true}'::jsonb)
+  and not exists (select 1 from public.inbox_notifications n where n.user_id::text like 'c1550000-%' and n.kind like 'routine%'));
+select tests.ok('S155 só a Groscove: as rotinas das outras Indústrias não mudam',
+  (select md5(coalesce(string_agg(r::text, '|' order by r.id), '')) from public.agenda_routines r where r.agency_id <> public.groscove_agency_id())
+  = (select v from t_s155 where k = 'others'));
+-- (o banco local já rodou a 0155 uma vez, ao subir: a contagem do registro parte daqui)
+insert into t_s155 select 'audits', count(*)::text from public.admin_audit a where a.action = 'agenda_routine.suggest' and a.resource_id = public.groscove_agency_id()::text;
+insert into t_s155 select 'again', public.agenda_routine_groscove_suggest()::text;
+select tests.ok('S155 de novo não muda nada: a rotina deixou de estar intocada',
+  (select v::int from t_s155 where k = 'again') = 0 and tests.s155_people() = '1:1:2,3,4 2:-:1,2,3,4 3:1:2,3 4:-:1,2,3,4 5:1:2,3,4'
+  and (select count(*) from public.admin_audit a where a.action = 'agenda_routine.suggest' and a.resource_id = public.groscove_agency_id()::text)
+      = (select v::int from t_s155 where k = 'audits'));
+select tests.login('c1550000-0000-4000-8000-000000000002', 'adm@s155.test');
+select tests.expect_error('S155 nem o Adm da Groscove chama a sugestão pelo app', $q$select public.agenda_routine_groscove_suggest()$q$, '42501');
+select tests.su();
+
+-- 3) só o que ninguém mexeu; data mudada à parte fica; sem Presidência na equipe, o responsável fica a definir
+select tests.s155_model_reset();
+update public.agenda_routines set location = 'Sala 2' where id = (select v::uuid from t_s155 where k = 'thu_execution');
+select public.agenda_routine_sync((select v::uuid from t_s155 where k = 'thu_execution'));
+insert into t_s155 select 'custom', e.id::text from public.calendar_events e
+  where e.routine_id = (select v::uuid from t_s155 where k = 'mon_planning') order by e.routine_on desc limit 1;
+update public.calendar_events e
+   set routine_custom = true, all_day = false,
+       starts_at = (e.routine_on + time '14:00') at time zone public.agenda_routine_tz(e.agency_id),
+       ends_at = (e.routine_on + time '15:00') at time zone public.agenda_routine_tz(e.agency_id)
+ where e.id = (select v::uuid from t_s155 where k = 'custom');
+delete from public.access_approvers where user_id = 'c1550000-0000-4000-8000-000000000001';
+insert into t_s155 select 'partial', public.agenda_routine_groscove_suggest()::text;
+select tests.ok('S155 rotina que a equipe já mexeu fica como está (quinta com local, sem horário); as outras quatro recebem a sugestão',
+  (select v::int from t_s155 where k = 'partial') = 4
+  and (select r.start_time is null and r.location = 'Sala 2' and r.mode is null and not r.mode_confirmed and r.owner_id is null and cardinality(r.participant_ids) = 0
+         from public.agenda_routines r where r.id = (select v::uuid from t_s155 where k = 'thu_execution'))
+  and (select count(*) from public.agenda_routines r where r.agency_id = public.groscove_agency_id() and r.template_key is not null and r.start_time = '09:00') = 4);
+select tests.ok('S155 sem Presidência na equipe: responsável a definir; a equipe toda participa (na quarta, Adm e Gestor)',
+  tests.s155_people() = '1:-:1,2,3,4 2:-:1,2,3,4 3:-:1,2,3 4:-: 5:-:1,2,3,4'
+  and exists (select 1 from public.admin_audit a where a.action = 'agenda_routine.suggest' and a.resource_id = public.groscove_agency_id()::text
+                and a.after_data = '{"routines": 4, "presidency": false}'::jsonb));
+select tests.ok('S155 a data da segunda mudada à parte (14h) fica; as outras sete vão para as 9h',
+  (select not e.all_day and e.routine_custom and to_char(e.starts_at at time zone public.agenda_routine_tz(e.agency_id), 'HH24:MI') = '14:00'
+     from public.calendar_events e where e.id = (select v::uuid from t_s155 where k = 'custom'))
+  and (select count(*) = 7 and bool_and(not e.all_day and to_char(e.starts_at at time zone public.agenda_routine_tz(e.agency_id), 'HH24:MI') = '09:00')
+         from public.calendar_events e where e.routine_id = (select v::uuid from t_s155 where k = 'mon_planning') and not e.routine_custom));
 
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;
