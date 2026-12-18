@@ -27,6 +27,8 @@ export const AGENCY_ERROR_CODES = [
   "brand_exists",
   "already_claimed",
   "claim_link_failed",
+  // e-mail da Groscove Ultra por perfil (0153): antes de "domain_not_allowed", que é parte do nome
+  "email_domain_not_allowed",
   // entrada pelo domínio, cadastro PJ e segmentos (0125)
   "domain_not_allowed",
   "agency_by_request",

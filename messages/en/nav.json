@@ -108,6 +108,7 @@
   "agency": {
     "dashboard": "Home",
     "approvals": "Approvals",
+    "access": "Access",
     "heroes": "Heroes",
     "brands": "Brands",
     "notifications": "Notices and messages",

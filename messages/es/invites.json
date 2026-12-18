@@ -306,6 +306,7 @@
       "rate_limited": "Demasiados intentos hoy. Inténtalo mañana.",
       "experiment_closed": "Los registros están pausados por ahora.",
       "demo_account_forbidden": "Esta cuenta no puede crear perfiles.",
+      "email_domain_not_allowed": "Este perfil pide el e-mail de Groscove Ultra. Entra con el e-mail que Groscove te dio.",
       "unknown": "No se pudo empezar. Inténtalo de nuevo."
     },
     "hero": {

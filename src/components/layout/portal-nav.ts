@@ -115,6 +115,8 @@ export const PORTAL_LINKS: Record<Portal, readonly PortalLink[]> = {
     { key: "dashboard", href: "/agencia" },
     // Aprovação de cadastros (0141/0146): a fila só aparece para a Presidência e os ADMs
     { key: "approvals", href: "/agencia/aprovacoes" },
+    // Acessos (0153): lista dos Heros (quem entrou, último acesso, app) e a regra de e-mail por perfil; os mesmos que aprovam
+    { key: "access", href: "/agencia/acessos" },
     // Heros (0070): perfis públicos que a agência gerencia e publica em nome deles
     { key: "heroes", href: "/agencia/herois" },
     // Pipeline comercial (0066): briefing → consulta → confirmação; a ficha do negócio mora em /agencia/negocios

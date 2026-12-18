@@ -1,0 +1,216 @@
+{
+  "meta": {
+    "title": "Accesos"
+  },
+  "title": "Accesos",
+  "description": "Qué Heros ya entran en la plataforma y el e-mail de Groscove Ultra en cada perfil. Solo la Presidencia y los ADMs ven esta pantalla.",
+  "tabs": {
+    "label": "Secciones de Accesos",
+    "heroes": "Heros",
+    "email": "E-mail de Groscove Ultra"
+  },
+  "heroes": {
+    "appOnlyOff": "Hoy los Heros entran por el sitio y por la app: la regla \"Hero solo por la app\" está desactivada (decisión del 17/11).",
+    "appOnlyOn": "Los Heros entran solo por la app: en el navegador, el acceso se rechaza con la indicación de usar la app.",
+    "unavailable": "La lista de Heros aún no está disponible. Inténtalo de nuevo en unos instantes.",
+    "summaryLabel": "Resumen de los Heros",
+    "summary": {
+      "total": "Heros",
+      "signedIn": "Ya entraron",
+      "neverSignedIn": "Tienen cuenta y nunca entraron",
+      "noAccount": "Sin cuenta",
+      "app": "Usan la app"
+    },
+    "filters": {
+      "label": "Filtrar Heros",
+      "q": "Buscar",
+      "qPlaceholder": "Nombre, página o industria",
+      "state": "Situación",
+      "stateAll": "Todas",
+      "access": "Último acceso",
+      "accessAll": "Cualquier fecha",
+      "access7d": "En los últimos 7 días",
+      "access30d": "En los últimos 30 días",
+      "accessOlder": "Hace más de 30 días",
+      "accessNever": "Nunca entró",
+      "app": "App",
+      "appAll": "Con y sin app",
+      "appYes": "Usa la app",
+      "appNo": "No usa la app",
+      "agency": "Industria",
+      "agencyAll": "Todas",
+      "apply": "Filtrar",
+      "clear": "Limpiar filtros"
+    },
+    "count": "{count, plural, =0 {Ningún Hero} one {# Hero} other {# Heros}}",
+    "countFiltered": "{count, plural, =0 {Ningún Hero} one {# Hero} other {# Heros}} de {total}",
+    "export": {
+      "label": "Descargar la lista",
+      "xlsx": "Planilla (.xlsx)",
+      "csv": "CSV",
+      "note": "Descarga lo que está filtrado. Cada descarga queda registrada en el historial."
+    },
+    "empty": "Ningún Hero con estos filtros.",
+    "emptyAll": "Aún no hay Heros registrados.",
+    "caption": "Heros, situación de la activación y último acceso",
+    "columns": {
+      "hero": "Hero",
+      "state": "Situación",
+      "lastSignIn": "Último acceso",
+      "app": "App",
+      "account": "Cuenta"
+    },
+    "never": "Nunca entró",
+    "noAccount": "Sin cuenta",
+    "orphan": "Cuenta de Hero sin página",
+    "accountCreated": "Cuenta creada el {date}",
+    "inviteUntil": "Invitación válida hasta el {date}",
+    "inviteExpiredOn": "Invitación vencida el {date}",
+    "appSeen": "Última señal el {date}",
+    "noApp": "No la usa",
+    "pageStatus": {
+      "active": "Página publicada",
+      "pending": "Página en revisión",
+      "suspended": "Página suspendida"
+    },
+    "states": {
+      "active": "Ya entró",
+      "never_signed_in": "Nunca entró",
+      "awaiting_approval": "Esperando aprobación",
+      "rejected": "Registro rechazado",
+      "suspended": "Cuenta suspendida",
+      "invited": "Invitación enviada",
+      "invite_expired": "Invitación vencida",
+      "no_access": "Sin acceso"
+    },
+    "platforms": {
+      "ios": "iPhone",
+      "android": "Android"
+    },
+    "openPage": "Abrir la página de {name}",
+    "pagination": {
+      "label": "Páginas de la lista",
+      "page": "Página {page} de {pages}",
+      "previous": "Anterior",
+      "next": "Siguiente"
+    },
+    "exportFile": "lista-de-heros",
+    "exportColumns": {
+      "name": "Hero",
+      "page": "Página",
+      "pageStatus": "Situación de la página",
+      "agencies": "Industrias",
+      "account": "Tiene cuenta",
+      "state": "Situación de la activación",
+      "email": "E-mail (enmascarado)",
+      "domain": "Dominio del e-mail",
+      "accountCreatedAt": "Cuenta creada el",
+      "lastSignInAt": "Último acceso",
+      "app": "App",
+      "appSeenAt": "Última señal de la app",
+      "inviteExpiresAt": "Invitación válida hasta"
+    },
+    "yes": "Sí",
+    "no": "No"
+  },
+  "email": {
+    "intro": "Con la regla de un perfil activada, el registro en ese perfil solo acepta e-mail de Groscove Ultra: con otro e-mail, la persona ve la indicación de usar el e-mail que Groscove le dio. Vale para el registro por el sitio y por la app, para quien entra con Google o Apple y para invitaciones nuevas.",
+    "existing": "Las cuentas que ya existen no se bloquean: aparecen en el informe de abajo.",
+    "unavailable": "La regla de e-mail aún no está disponible. Inténtalo de nuevo en unos instantes.",
+    "form": {
+      "legend": "Regla por perfil",
+      "profiles": {
+        "team": {
+          "label": "Equipo (Presidencia y ADMs de la plataforma)",
+          "help": "Estas cuentas las crea Groscove, no el registro: la regla aparece solo en el informe."
+        },
+        "agency": {
+          "label": "Industria",
+          "help": "Siempre activada: la industria entra con el e-mail del dominio registrado de la propia industria, que también lleva la solicitud de acceso a quien aprueba."
+        },
+        "brand": {
+          "label": "Marcas",
+          "help": "Desactivada, las marcas se registran con cualquier e-mail. Activada, solo con uno de los dominios de abajo."
+        },
+        "hero": {
+          "label": "Heros",
+          "help": "Desactivada, los Heros se registran con cualquier e-mail. Activada, solo con uno de los dominios de abajo."
+        }
+      },
+      "on": "Activada",
+      "off": "Desactivada",
+      "fixed": "Siempre activada",
+      "domains": "Dominios de Groscove Ultra",
+      "domainsHint": "Uno por línea (ej.: groscoveultra.com). Hasta 10.",
+      "appleNote": "Quien entra con Apple ocultando el e-mail recibe una dirección @privaterelay.appleid.com: con la regla del perfil activada, ese acceso se rechaza y se le indica usar el e-mail de Groscove Ultra.",
+      "save": "Guardar la regla",
+      "saving": "Guardando…",
+      "saved": "Regla guardada.",
+      "updated": "Cambiada por {name} el {date}.",
+      "neverUpdated": "Valor inicial de la decisión D8 (aún no cambiada en esta pantalla).",
+      "confirmTitle": "¿Activar la regla?",
+      "confirmBody": "{profiles}: los registros nuevos con otro e-mail se rechazarán con indicaciones (sitio, app, Google/Apple e invitaciones nuevas). Las cuentas que ya existen siguen funcionando y quedan en el informe.",
+      "confirmOutside": "Hoy, {count, plural, =0 {ninguna cuenta de estos perfiles usa} one {# cuenta de estos perfiles usa} other {# cuentas de estos perfiles usan}} otro e-mail.",
+      "confirm": "Activar y guardar",
+      "cancel": "Cancelar",
+      "errors": {
+        "forbidden": "Solo la Presidencia y los ADMs cambian esta regla.",
+        "invalid_domain": "Dominio inválido: {domains}. Usa solo el dominio, como groscoveultra.com.",
+        "agency_rule_fixed": "La regla de la industria no se puede desactivar.",
+        "domains_required": "Indica al menos un dominio para mantener una regla activada.",
+        "too_many_domains": "Usa como máximo 10 dominios.",
+        "invalid_input": "Revisa los campos e inténtalo de nuevo.",
+        "unavailable": "La regla de e-mail aún no está disponible. Inténtalo de nuevo en unos instantes.",
+        "unknown": "No se pudo guardar. Inténtalo de nuevo."
+      }
+    },
+    "report": {
+      "title": "Informe de las cuentas",
+      "description": "Solo informe: nada se bloquea. Cada cuenta aparece una vez, en su perfil principal (equipo, luego industria, marca y Hero). Las cuentas eliminadas y las cuentas internas del sistema quedan fuera.",
+      "caption": "Cuentas por perfil y cuántas usan otro e-mail",
+      "columns": {
+        "profile": "Perfil",
+        "rule": "Regla",
+        "total": "Cuentas",
+        "outside": "Con otro e-mail"
+      },
+      "outsideTitle": "Cuentas con otro e-mail",
+      "outsideCaption": "Cuentas que usan un e-mail fuera del estándar",
+      "outsideEmpty": "Todas las cuentas usan el e-mail del estándar.",
+      "outsideColumns": {
+        "profile": "Perfil",
+        "name": "Nombre",
+        "email": "E-mail",
+        "lastSignIn": "Último acceso",
+        "approval": "Registro"
+      },
+      "never": "Nunca entró",
+      "profiles": {
+        "team": "Equipo",
+        "agency": "Industria",
+        "brand": "Marca",
+        "hero": "Hero"
+      },
+      "approvals": {
+        "pending": "Pendiente",
+        "approved": "Aprobado",
+        "rejected": "Rechazado"
+      },
+      "export": {
+        "label": "Descargar el informe",
+        "xlsx": "Planilla (.xlsx)",
+        "csv": "CSV"
+      },
+      "exportFile": "cuentas-con-otro-email",
+      "exportColumns": {
+        "profile": "Perfil",
+        "name": "Nombre",
+        "email": "E-mail (enmascarado)",
+        "domain": "Dominio",
+        "createdAt": "Cuenta creada el",
+        "lastSignInAt": "Último acceso",
+        "approval": "Registro"
+      }
+    }
+  }
+}

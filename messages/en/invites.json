@@ -306,6 +306,7 @@
       "rate_limited": "Too many attempts today. Try again tomorrow.",
       "experiment_closed": "Sign-ups are paused right now.",
       "demo_account_forbidden": "This account cannot create profiles.",
+      "email_domain_not_allowed": "This profile requires a Groscove Ultra e-mail. Sign in with the e-mail Groscove provided to you.",
       "unknown": "Could not start. Please try again."
     },
     "hero": {

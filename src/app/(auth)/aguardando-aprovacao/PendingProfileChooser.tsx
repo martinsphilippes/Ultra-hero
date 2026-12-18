@@ -27,7 +27,7 @@ export function PendingProfileChooser({ profiles, current }: { profiles: readonl
         ))}
       </fieldset>
       {state.status === "error" ? (
-        <AuthAlert tone={state.error === "creatorAppOnly" ? "info" : "error"}>
+        <AuthAlert tone={state.error === "creatorAppOnly" || state.error === "groscoveDomain" ? "info" : "error"}>
           <span data-testid="pending-choose-error">{t(`pending.errors.${state.error}`)}</span>
         </AuthAlert>
       ) : null}

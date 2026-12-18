@@ -1,0 +1,216 @@
+{
+  "meta": {
+    "title": "Access"
+  },
+  "title": "Access",
+  "description": "Which Heros already sign in to the platform and the Groscove Ultra e-mail for each profile. Only the Presidency and the ADMs see this screen.",
+  "tabs": {
+    "label": "Access sections",
+    "heroes": "Heros",
+    "email": "Groscove Ultra e-mail"
+  },
+  "heroes": {
+    "appOnlyOff": "Today Heros sign in on the website and in the app: the \"Hero only in the app\" rule is off (decision of 11/17).",
+    "appOnlyOn": "Heros sign in only in the app: in the browser, sign-in is refused with guidance to use the app.",
+    "unavailable": "The Heros list is not available yet. Try again in a moment.",
+    "summaryLabel": "Heros summary",
+    "summary": {
+      "total": "Heros",
+      "signedIn": "Have signed in",
+      "neverSignedIn": "Have an account, never signed in",
+      "noAccount": "No account",
+      "app": "Use the app"
+    },
+    "filters": {
+      "label": "Filter Heros",
+      "q": "Search",
+      "qPlaceholder": "Name, page or industry",
+      "state": "Status",
+      "stateAll": "All",
+      "access": "Last sign-in",
+      "accessAll": "Any date",
+      "access7d": "In the last 7 days",
+      "access30d": "In the last 30 days",
+      "accessOlder": "More than 30 days ago",
+      "accessNever": "Never signed in",
+      "app": "App",
+      "appAll": "With or without the app",
+      "appYes": "Uses the app",
+      "appNo": "Doesn't use the app",
+      "agency": "Industry",
+      "agencyAll": "All",
+      "apply": "Filter",
+      "clear": "Clear filters"
+    },
+    "count": "{count, plural, =0 {No Heros} one {# Hero} other {# Heros}}",
+    "countFiltered": "{count, plural, =0 {No Heros} one {# Hero} other {# Heros}} of {total}",
+    "export": {
+      "label": "Download the list",
+      "xlsx": "Spreadsheet (.xlsx)",
+      "csv": "CSV",
+      "note": "Downloads what is filtered. Every download is recorded in the history."
+    },
+    "empty": "No Heros match these filters.",
+    "emptyAll": "There are no Heros yet.",
+    "caption": "Heros, activation status and last sign-in",
+    "columns": {
+      "hero": "Hero",
+      "state": "Status",
+      "lastSignIn": "Last sign-in",
+      "app": "App",
+      "account": "Account"
+    },
+    "never": "Never signed in",
+    "noAccount": "No account",
+    "orphan": "Hero account without a page",
+    "accountCreated": "Account created on {date}",
+    "inviteUntil": "Invitation valid until {date}",
+    "inviteExpiredOn": "Invitation expired on {date}",
+    "appSeen": "Last seen on {date}",
+    "noApp": "Doesn't use it",
+    "pageStatus": {
+      "active": "Page live",
+      "pending": "Page under review",
+      "suspended": "Page suspended"
+    },
+    "states": {
+      "active": "Has signed in",
+      "never_signed_in": "Never signed in",
+      "awaiting_approval": "Awaiting approval",
+      "rejected": "Sign-up rejected",
+      "suspended": "Account suspended",
+      "invited": "Invitation sent",
+      "invite_expired": "Invitation expired",
+      "no_access": "No access"
+    },
+    "platforms": {
+      "ios": "iPhone",
+      "android": "Android"
+    },
+    "openPage": "Open {name}'s page",
+    "pagination": {
+      "label": "List pages",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "exportFile": "heros-list",
+    "exportColumns": {
+      "name": "Hero",
+      "page": "Page",
+      "pageStatus": "Page status",
+      "agencies": "Industries",
+      "account": "Has an account",
+      "state": "Activation status",
+      "email": "E-mail (masked)",
+      "domain": "E-mail domain",
+      "accountCreatedAt": "Account created on",
+      "lastSignInAt": "Last sign-in",
+      "app": "App",
+      "appSeenAt": "App last seen",
+      "inviteExpiresAt": "Invitation valid until"
+    },
+    "yes": "Yes",
+    "no": "No"
+  },
+  "email": {
+    "intro": "When a profile's rule is on, signing up with that profile only accepts a Groscove Ultra e-mail: with another e-mail, the person is told to use the e-mail Groscove provided. It applies to sign-up on the website and in the app, to Google or Apple sign-in and to new invitations.",
+    "existing": "Existing accounts are not blocked: they appear in the report below.",
+    "unavailable": "The e-mail rule is not available yet. Try again in a moment.",
+    "form": {
+      "legend": "Rule per profile",
+      "profiles": {
+        "team": {
+          "label": "Team (Presidency and platform ADMs)",
+          "help": "These accounts are created by Groscove, not through sign-up: the rule only shows in the report."
+        },
+        "agency": {
+          "label": "Industry",
+          "help": "Always on: the industry signs in with an e-mail from its own registered domain, which also routes the access request to the approvers."
+        },
+        "brand": {
+          "label": "Brands",
+          "help": "When off, brands sign up with any e-mail. When on, only with one of the domains below."
+        },
+        "hero": {
+          "label": "Heros",
+          "help": "When off, Heros sign up with any e-mail. When on, only with one of the domains below."
+        }
+      },
+      "on": "On",
+      "off": "Off",
+      "fixed": "Always on",
+      "domains": "Groscove Ultra domains",
+      "domainsHint": "One per line (e.g. groscoveultra.com). Up to 10.",
+      "appleNote": "People who sign in with Apple and hide their e-mail get an @privaterelay.appleid.com address: with the profile's rule on, that sign-in is refused and they are told to use their Groscove Ultra e-mail.",
+      "save": "Save the rule",
+      "saving": "Saving…",
+      "saved": "Rule saved.",
+      "updated": "Changed by {name} on {date}.",
+      "neverUpdated": "Initial value from decision D8 (not changed on this screen yet).",
+      "confirmTitle": "Turn the rule on?",
+      "confirmBody": "{profiles}: new sign-ups with another e-mail will be refused with guidance (website, app, Google/Apple and new invitations). Existing accounts keep working and stay in the report.",
+      "confirmOutside": "Today, {count, plural, =0 {no account in these profiles uses} one {# account in these profiles uses} other {# accounts in these profiles use}} another e-mail.",
+      "confirm": "Turn on and save",
+      "cancel": "Cancel",
+      "errors": {
+        "forbidden": "Only the Presidency and the ADMs change this rule.",
+        "invalid_domain": "Invalid domain: {domains}. Use only the domain, like groscoveultra.com.",
+        "agency_rule_fixed": "The industry rule can't be turned off.",
+        "domains_required": "Add at least one domain to keep a rule on.",
+        "too_many_domains": "Use at most 10 domains.",
+        "invalid_input": "Check the fields and try again.",
+        "unavailable": "The e-mail rule is not available yet. Try again in a moment.",
+        "unknown": "Couldn't save. Try again."
+      }
+    },
+    "report": {
+      "title": "Accounts report",
+      "description": "Report only: nothing is blocked. Each account shows once, in its main profile (team, then industry, brand and Hero). Deleted accounts and the system's internal accounts are left out.",
+      "caption": "Accounts per profile and how many use another e-mail",
+      "columns": {
+        "profile": "Profile",
+        "rule": "Rule",
+        "total": "Accounts",
+        "outside": "With another e-mail"
+      },
+      "outsideTitle": "Accounts with another e-mail",
+      "outsideCaption": "Accounts using an e-mail outside the standard",
+      "outsideEmpty": "Every account uses the standard e-mail.",
+      "outsideColumns": {
+        "profile": "Profile",
+        "name": "Name",
+        "email": "E-mail",
+        "lastSignIn": "Last sign-in",
+        "approval": "Sign-up"
+      },
+      "never": "Never signed in",
+      "profiles": {
+        "team": "Team",
+        "agency": "Industry",
+        "brand": "Brand",
+        "hero": "Hero"
+      },
+      "approvals": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "export": {
+        "label": "Download the report",
+        "xlsx": "Spreadsheet (.xlsx)",
+        "csv": "CSV"
+      },
+      "exportFile": "accounts-with-another-email",
+      "exportColumns": {
+        "profile": "Profile",
+        "name": "Name",
+        "email": "E-mail (masked)",
+        "domain": "Domain",
+        "createdAt": "Account created on",
+        "lastSignInAt": "Last sign-in",
+        "approval": "Sign-up"
+      }
+    }
+  }
+}

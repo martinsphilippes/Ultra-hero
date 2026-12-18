@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { APP_ONLY_PATH, CHANGE_PASSWORD_PATH, PENDING_PATH, readAccessClaims } from "@/lib/access/gate";
+import { emailRuleVerdict } from "@/lib/access/email-rule-server";
 import { heroChannelBlocked } from "@/lib/access/server";
 import { isSignupRefusedByDatabase, readExperimentOpen } from "@/lib/auth/experiment";
 import { generatePassword } from "@/lib/auth/generated-password";
@@ -430,6 +431,13 @@ export async function profileSignupAction(_prev: AuthActionState, formData: Form
     const { data: allowed, error: domainError } = await admin.rpc("agency_email_domain_allowed", { p_email: email });
     if (domainError) return { status: "error", error: "signupUnavailable" };
     if (!allowed) return { status: "error", fieldErrors: { email: "agencyDomain" } };
+  }
+  // 0153 (A18/D8): e-mail da Groscove Ultra por perfil. Marcas e Heros nascem desligadas; com a regra do perfil ligada
+  // (Acessos › E-mail, pela Presidência ou um ADM), outro domínio é recusado com orientação, antes de criar a conta.
+  if (kind === "hero" || kind === "brand") {
+    const verdict = await emailRuleVerdict(email, kind);
+    if (verdict === "error") return { status: "error", error: "signupUnavailable" };
+    if (verdict === "blocked") return { status: "error", fieldErrors: { email: "groscoveDomain" } };
   }
   const ip = clientIp(await headers());
   const attempt = await recordQuickSignupAttempt(admin, hashForRateLimit("ip", ip), hashForRateLimit("email", email));

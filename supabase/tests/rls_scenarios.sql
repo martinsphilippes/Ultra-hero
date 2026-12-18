@@ -23059,5 +23059,309 @@ select tests.ok('S152 ... e sai das linhas depois que o Storage apagou; a feita 
   and not exists (select 1 from public.group_project_imports i where i.id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i2'))
   and exists (select 1 from public.group_project_imports i where i.id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i1')));
 
+-- ================================================================ S153 · Heros e acesso (0153): lista dos Heros e e-mail por perfil
+-- A5: a Presidência e os ADMs (os mesmos que aprovam cadastros) veem cada página de Hero (e cada conta de Hero sem página)
+-- com a situação da ativação, o último acesso e o app; exportar fica na auditoria. A18 (D8): a regra de e-mail por perfil
+-- fica em app_settings (sem tabela nova): equipe e Indústria ligadas, marcas e Heros desligadas. Ligada, recusa só cadastro
+-- novo (convite, perfil escolhido, passo a passo aberto pela pessoa); contas que já existem ficam só no relatório. Os dados
+-- ficam para o rollback.
+\ir ../migrations/0153_heros_e_acesso.sql
+select tests.su();
+create temp table t_s153 (k text primary key, v text);
+grant all on t_s153 to anon, authenticated, service_role;
+-- começa do padrão da D8 (a 0153 não sobrescreve um valor que já exista) e com o cadastro aberto (passo a passo)
+update public.app_settings set value = '{"profiles": {"team": true, "agency": true, "brand": false, "hero": false}, "domains": ["groscovegroup.com", "groscoveultra.com"]}'::jsonb,
+       updated_by = null where key = 'email_rule';
+insert into t_s153 select 'experiment.open', value::text from public.app_settings where key = 'experiment.open';
+update public.app_settings set value = 'true'::jsonb where key = 'experiment.open';
+
+-- 1) estrutura e permissões
+select tests.ok('S153 estrutura: regra em app_settings (sem tabela nova) e fora das configurações públicas; leitura da regra e travas só no banco; lista, relatório e mudança pedem login (e a função confere quem aprova); nada novo para o visitante (S14 segue 18)',
+  exists (select 1 from public.app_settings where key = 'email_rule')
+  and not (public.public_settings() ? 'email_rule')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18
+  and not has_function_privilege('authenticated', 'public.email_rule()', 'execute')
+  and not has_function_privilege('authenticated', 'public.email_rule_allows(text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.email_domain_of(text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.invitations_email_rule_guard()', 'execute')
+  and not has_function_privilege('authenticated', 'public.account_approvals_email_rule_guard()', 'execute')
+  and not has_function_privilege('authenticated', 'public.account_onboardings_email_rule_guard()', 'execute')
+  and has_function_privilege('service_role', 'public.email_rule()', 'execute')
+  and has_function_privilege('service_role', 'public.email_rule_allows(text, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.hero_access_list(boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.email_rule_report(boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.email_rule_save(jsonb, text[])', 'execute')
+  and not has_function_privilege('anon', 'public.hero_access_list(boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.email_rule_report(boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.email_rule_save(jsonb, text[])', 'execute')
+  and (select bool_and(p.prosecdef and p.proconfig @> array['search_path=""']) from pg_proc p
+        where p.oid in ('public.hero_access_list(boolean)'::regprocedure, 'public.email_rule_report(boolean)'::regprocedure,
+                        'public.email_rule_save(jsonb, text[])'::regprocedure, 'public.email_rule_allows(text, text)'::regprocedure,
+                        'public.email_rule()'::regprocedure))
+  and (select count(*) from pg_trigger where not tgisinternal and tgname in
+        ('invitations_email_rule_guard', 'account_approvals_email_rule_guard', 'account_onboardings_email_rule_guard')) = 3);
+
+-- 2) a regra lida de um jeito só
+select tests.ok('S153 regra padrão (D8): equipe e Indústria ligadas, marcas e Heros desligadas, domínios da Groscove Ultra',
+  public.email_rule() = '{"profiles": {"team": true, "agency": true, "brand": false, "hero": false}, "domains": ["groscovegroup.com", "groscoveultra.com"]}'::jsonb);
+select tests.ok('S153 quem entra com cada perfil (regra padrão): Hero e marca com qualquer e-mail; equipe só com o da Groscove Ultra; Indústria pela regra da 0125; os outros perfis não mudam',
+  public.email_rule_allows('pessoa@gmail.com', 'hero') and public.email_rule_allows('pessoa@gmail.com', 'brand')
+  and not public.email_rule_allows('pessoa@gmail.com', 'team') and public.email_rule_allows(' Pessoa@GroscoveUltra.COM ', 'team')
+  and not public.email_rule_allows('sem-arroba', 'team')
+  and public.email_rule_allows('pessoa@groscovegroup.com', 'agency') = public.agency_email_domain_allowed('pessoa@groscovegroup.com')
+  and not public.email_rule_allows('pessoa@gmail.com', 'agency')
+  and public.email_rule_allows('pessoa@gmail.com', 'consumer') and public.email_rule_allows('pessoa@gmail.com', null)
+  and public.email_domain_of(' A@B.Com ') = 'b.com' and public.email_domain_of('sem-arroba') = '' and public.email_domain_of(null) = '');
+update public.app_settings set value = '{"profiles": {"team": "sim", "agency": false, "hero": true}, "domains": ["GroscoveUltra.com ", "nada", 3, "x..y", "groscoveultra.com"]}'::jsonb
+ where key = 'email_rule';
+select tests.ok('S153 valor estranho (editado à mão em Configurações): sim/não inválido cai no padrão, a Indústria fica ligada, domínio inválido some',
+  public.email_rule() = '{"profiles": {"team": true, "agency": true, "brand": false, "hero": true}, "domains": ["groscoveultra.com"]}'::jsonb
+  and not public.email_rule_allows('a@gmail.com', 'hero') and public.email_rule_allows('a@groscoveultra.com', 'hero'));
+delete from public.app_settings where key = 'email_rule';
+select tests.ok('S153 sem a regra gravada: o padrão da D8, sem domínio (a equipe não entra por cadastro; Heros e marcas seguem livres)',
+  public.email_rule() = '{"profiles": {"team": true, "agency": true, "brand": false, "hero": false}, "domains": []}'::jsonb
+  and public.email_rule_allows('a@gmail.com', 'hero') and not public.email_rule_allows('a@groscoveultra.com', 'team'));
+insert into public.app_settings (key, value) values
+  ('email_rule', '{"profiles": {"team": true, "agency": true, "brand": false, "hero": false}, "domains": ["groscovegroup.com", "groscoveultra.com"]}'::jsonb);
+
+-- 3) dados: Presidência (aprova), ADM da plataforma com e-mail da Groscove Ultra, Gestor da Groscove (não aprova), uma
+-- Indústria com domínio próprio, uma marca; Heros em cada situação; contas novas para as travas
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test', '{"full_name":"Presidencia S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000002', 'adm.s153@groscoveultra.com', '{"full_name":"Adm S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000003', 'gestor@s153.test', '{"full_name":"Gestor S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000004', 'hero.ativo.s153@gmail.com', '{"full_name":"Hero Ativo S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000005', 'hero.nunca.s153@gmail.com', '{"full_name":"Hero Nunca S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000006', 'hero.pendente.s153@gmail.com', '{"full_name":"Hero Pendente S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000007', 'hero.recusado.s153@gmail.com', '{"full_name":"Hero Recusado S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000008', 'hero.suspenso.s153@gmail.com', '{"full_name":"Hero Suspenso S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000009', 'hero.sem.pagina.s153@gmail.com', '{"full_name":"Hero Sem Pagina S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000010', 'demo.hero.s153@gmail.com', '{"full_name":"Demo Hero S153"}', '{"provider":"email","providers":["email"],"ultra_hero_demo":true}'),
+  ('c1530000-0000-4000-8000-000000000011', 'dona@marca-s153.test', '{"full_name":"Dona Marca S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000012', 'anon.hero.s153@gmail.com', '{"full_name":"Anon Hero S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000013', 'nova.pessoa.s153@gmail.com', '{"full_name":"Nova Pessoa S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000014', 'nova.s153@groscoveultra.com', '{"full_name":"Nova Groscove S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000015', 'consumidor.s153@gmail.com', '{"full_name":"Consumidor S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000016', 'hero.antes.s153@gmail.com', '{"full_name":"Hero Antes S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000017', 'gestora@industria-s153.test', '{"full_name":"Gestora Industria S153"}', '{"provider":"email","providers":["email"]}'),
+  ('c1530000-0000-4000-8000-000000000018', 'talento.login.s153@gmail.com', '{"full_name":"Talento Login S153"}', '{"provider":"email","providers":["email"]}');
+-- contas em uso; 06 espera a Presidência, 07 foi recusada; 13, 14 e 16 acabaram de se cadastrar (16 pediu Hero antes da regra)
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S153'
+ where user_id::text like 'c1530000-%' and user_id not in ('c1530000-0000-4000-8000-000000000006', 'c1530000-0000-4000-8000-000000000007',
+   'c1530000-0000-4000-8000-000000000013', 'c1530000-0000-4000-8000-000000000014', 'c1530000-0000-4000-8000-000000000016');
+update public.account_approvals set status = 'rejected', decided_at = now(), decision_note = 'Fixture S153'
+ where user_id = 'c1530000-0000-4000-8000-000000000007';
+update public.account_approvals set requested_profile = 'hero'
+ where user_id in ('c1530000-0000-4000-8000-000000000009', 'c1530000-0000-4000-8000-000000000010', 'c1530000-0000-4000-8000-000000000012');
+update public.account_approvals set requested_profile = 'hero', profile_confirmed = true where user_id = 'c1530000-0000-4000-8000-000000000016';
+update public.profiles set anonymized_at = now() where id = 'c1530000-0000-4000-8000-000000000012';
+update auth.users set last_sign_in_at = now() - interval '2 days' where id = 'c1530000-0000-4000-8000-000000000004';
+update auth.users set last_sign_in_at = now() - interval '40 days', banned_until = now() + interval '30 days' where id = 'c1530000-0000-4000-8000-000000000008';
+insert into public.access_approvers (user_id) values ('c1530000-0000-4000-8000-000000000001');
+insert into public.role_assignments (user_id, role, scope_type) values ('c1530000-0000-4000-8000-000000000002', 'admin', 'global');
+insert into public.agencies (id, slug, name, email_domains) values
+  ('c1530000-0000-4000-8000-0000000000a1', 's153-industria', 'Indústria S153', array['industria-s153.test']);
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  (public.groscove_agency_id(), 'c1530000-0000-4000-8000-000000000003', 'manager', 'Gestor S153'),
+  ('c1530000-0000-4000-8000-0000000000a1', 'c1530000-0000-4000-8000-000000000017', 'manager', 'Gestora Industria S153');
+insert into public.brands (id, slug, name, site_url) values ('c1530000-0000-4000-8000-0000000000b1', 's153-marca', 'Marca S153', 'https://marca.s153.test');
+insert into public.brand_members (brand_id, user_id, role, display_name) values
+  ('c1530000-0000-4000-8000-0000000000b1', 'c1530000-0000-4000-8000-000000000011', 'owner', 'Dona Marca S153');
+insert into public.creator_profiles (id, slug, name, status, user_id, is_fictional) values
+  ('c1530000-0000-4000-8000-0000000000c1', 's153-ativo', 'Hero Ativo S153', 'active', 'c1530000-0000-4000-8000-000000000004', false),
+  ('c1530000-0000-4000-8000-0000000000c2', 's153-nunca', 'Hero Nunca S153', 'active', 'c1530000-0000-4000-8000-000000000005', false),
+  ('c1530000-0000-4000-8000-0000000000c3', 's153-pendente', 'Hero Pendente S153', 'active', 'c1530000-0000-4000-8000-000000000006', false),
+  ('c1530000-0000-4000-8000-0000000000c4', 's153-recusado', 'Hero Recusado S153', 'active', 'c1530000-0000-4000-8000-000000000007', false),
+  ('c1530000-0000-4000-8000-0000000000c5', 's153-suspenso', 'Hero Suspenso S153', 'active', 'c1530000-0000-4000-8000-000000000008', false),
+  ('c1530000-0000-4000-8000-0000000000c6', 's153-convidado', 'Hero Convidado S153', 'active', null, false),
+  ('c1530000-0000-4000-8000-0000000000c7', 's153-convite-vencido', 'Hero Convite Vencido S153', 'active', null, false),
+  ('c1530000-0000-4000-8000-0000000000c8', 's153-convite-casting', 'Hero Convite Casting S153', 'active', null, false),
+  ('c1530000-0000-4000-8000-0000000000c9', 's153-sem-acesso', 'Hero Sem Acesso S153', 'pending', null, false),
+  ('c1530000-0000-4000-8000-0000000000ca', 's153-ficticia', 'Hero Ficticia S153', 'active', null, true);
+-- o talento do casting aponta para a página (e2, e8) ou para um login sem página (e3), nunca os dois (0065)
+insert into public.talent_profiles (id, agency_id, display_name, user_id, creator_id, catalog_visible, consent_at) values
+  ('c1530000-0000-4000-8000-0000000000e2', 'c1530000-0000-4000-8000-0000000000a1', 'Hero Nunca S153', null,
+   'c1530000-0000-4000-8000-0000000000c2', true, now()),
+  ('c1530000-0000-4000-8000-0000000000e8', 'c1530000-0000-4000-8000-0000000000a1', 'Hero Convite Casting S153', null,
+   'c1530000-0000-4000-8000-0000000000c8', true, now()),
+  ('c1530000-0000-4000-8000-0000000000e3', 'c1530000-0000-4000-8000-0000000000a1', 'Talento Login S153', 'c1530000-0000-4000-8000-000000000018',
+   null, true, now());
+insert into public.invitations (email, role, creator_profile_id, token_hash, expires_at) values
+  ('convite.c6.s153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000c6', 's153-c6', now() + interval '5 days'),
+  ('convite.c7.s153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000c7', 's153-c7', now() - interval '1 day');
+insert into public.invitations (email, role, talent_id, agency_id, token_hash, expires_at) values
+  ('convite.c8.s153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000e8', 'c1530000-0000-4000-8000-0000000000a1', 's153-c8', now() + interval '5 days');
+insert into public.push_tokens (token, user_id, platform, last_seen_at) values
+  ('ExponentPushToken[s153ativo0000]', 'c1530000-0000-4000-8000-000000000004', 'ios', now() - interval '1 day');
+
+-- 4) quem não aprova cadastros não vê nem muda nada; a regra não é lida direto pelo app
+select tests.login('c1530000-0000-4000-8000-000000000003', 'gestor@s153.test');
+select tests.expect_error('S153 Gestor da Groscove (não aprova cadastros) não vê a lista dos Heros', $q$select public.hero_access_list()$q$, 'forbidden');
+select tests.expect_error('S153 ... nem o relatório do e-mail', $q$select public.email_rule_report()$q$, 'forbidden');
+select tests.expect_error('S153 ... nem muda a regra', $q$select public.email_rule_save('{"hero": true}'::jsonb, array['groscoveultra.com'])$q$, 'forbidden');
+select tests.expect_error('S153 a checagem por e-mail não é chamada pelo app', $q$select public.email_rule_allows('a@gmail.com', 'hero')$q$, '42501');
+select tests.login('c1530000-0000-4000-8000-000000000004', 'hero.ativo.s153@gmail.com');
+select tests.expect_error('S153 o próprio Hero também não vê a lista', $q$select public.hero_access_list()$q$, 'forbidden');
+select tests.su();
+
+-- 5) a lista dos Heros (Presidência)
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+insert into t_s153 select 'list', public.hero_access_list()::text;
+select tests.su();
+with l as (select e from jsonb_array_elements((select v::jsonb from t_s153 where k = 'list')) e)
+select tests.ok('S153 lista dos Heros: a situação da ativação de cada página (já entrou, convite enviado pela página ou pelo casting, convite vencido, nunca entrou, aguardando a Presidência, recusada, sem acesso, suspensa)',
+  (select string_agg((e ->> 'slug') || '=' || (e ->> 'state'), ',' order by (e ->> 'slug') collate "C") from l where e ->> 'slug' like 's153-%')
+  = 's153-ativo=active,s153-convidado=invited,s153-convite-casting=invited,s153-convite-vencido=invite_expired,s153-nunca=never_signed_in,'
+    's153-pendente=awaiting_approval,s153-recusado=rejected,s153-sem-acesso=no_access,s153-suspenso=suspended');
+with l as (select e from jsonb_array_elements((select v::jsonb from t_s153 where k = 'list')) e)
+select tests.ok('S153 lista: conta, último acesso, app (plataforma e último sinal), Indústria do casting, e-mail mascarado e validade do convite (vencido mostra quando venceu)',
+  (select (e ->> 'has_account')::boolean and e -> 'app_platforms' = '["ios"]'::jsonb and e ->> 'app_seen_at' is not null
+          and e ->> 'last_sign_in_at' is not null and e ->> 'email' = 'h•••@gmail.com' and e ->> 'domain' = 'gmail.com'
+          and e ->> 'name' = 'Hero Ativo S153' and e ->> 'page_status' = 'active' and e -> 'agencies' = '[]'::jsonb
+     from l where e ->> 'slug' = 's153-ativo')
+  and (select (e ->> 'has_account')::boolean and e -> 'agencies' = '["Indústria S153"]'::jsonb and e -> 'app_platforms' = '[]'::jsonb
+              and e ->> 'app_seen_at' is null and e ->> 'last_sign_in_at' is null
+         from l where e ->> 'slug' = 's153-nunca')
+  and (select not (e ->> 'has_account')::boolean and e ->> 'email' is null and e ->> 'invite_expires_at' is not null
+         from l where e ->> 'slug' = 's153-convidado')
+  and (select (e ->> 'invite_expires_at')::timestamptz < now() from l where e ->> 'slug' = 's153-convite-vencido')
+  and (select (e ->> 'invite_expires_at')::timestamptz > now() from l where e ->> 'slug' = 's153-convidado')
+  and (select e ->> 'invite_expires_at' is null from l where e ->> 'slug' = 's153-sem-acesso')
+  and (select e -> 'agencies' = '["Indústria S153"]'::jsonb and e ->> 'invite_expires_at' is not null from l where e ->> 'slug' = 's153-convite-casting')
+  and (select e ->> 'page_status' = 'pending' from l where e ->> 'slug' = 's153-sem-acesso')
+  and (select e ->> 'last_sign_in_at' is not null from l where e ->> 'slug' = 's153-suspenso'));
+with l as (select e, n from jsonb_array_elements((select v::jsonb from t_s153 where k = 'list')) with ordinality as x(e, n))
+select tests.ok('S153 lista: conta de Hero sem página entra; página fictícia, conta de demonstração e conta excluída ficam fora; quem entrou por último vem antes',
+  (select e ->> 'state' = 'never_signed_in' and e ->> 'slug' is null and e ->> 'name' = 'Hero Sem Pagina S153' and (e ->> 'has_account')::boolean
+     from l where e ->> 'key' = 'u:c1530000-0000-4000-8000-000000000009')
+  and (select e ->> 'state' = 'awaiting_approval' from l where e ->> 'key' = 'u:c1530000-0000-4000-8000-000000000016')
+  and (select e ->> 'state' = 'never_signed_in' and e -> 'agencies' = '["Indústria S153"]'::jsonb and e ->> 'name' = 'Talento Login S153'
+         from l where e ->> 'key' = 'u:c1530000-0000-4000-8000-000000000018')
+  and not exists (select 1 from l where e ->> 'slug' = 's153-ficticia')
+  and not exists (select 1 from l where e ->> 'key' in ('u:c1530000-0000-4000-8000-000000000010', 'u:c1530000-0000-4000-8000-000000000012'))
+  and not exists (select 1 from l where e ->> 'name' in ('Demo Hero S153', 'Anon Hero S153'))
+  and (select n from l where e ->> 'slug' = 's153-ativo') < (select n from l where e ->> 'slug' = 's153-suspenso')
+  and (select n from l where e ->> 'slug' = 's153-suspenso') < (select n from l where e ->> 'slug' = 's153-nunca'));
+
+-- 6) o relatório do e-mail (só relatório: nada é bloqueado)
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+insert into t_s153 select 'report', public.email_rule_report()::text;
+select tests.su();
+with r as (select v::jsonb as j from t_s153 where k = 'report'),
+     o as (select e from r, jsonb_array_elements(r.j -> 'outside') e)
+select tests.ok('S153 relatório: a regra de cada perfil; equipe, Indústria, marca e Hero fora do padrão aparecem (e-mail mascarado); no padrão, demonstração e conta excluída não',
+  (select (j -> 'profiles' -> 'team' ->> 'on')::boolean and (j -> 'profiles' -> 'agency' ->> 'on')::boolean
+          and not (j -> 'profiles' -> 'brand' ->> 'on')::boolean and not (j -> 'profiles' -> 'hero' ->> 'on')::boolean
+          and (j -> 'profiles' -> 'hero' ->> 'outside')::int >= 6 and (j -> 'profiles' -> 'hero' ->> 'total')::int >= (j -> 'profiles' -> 'hero' ->> 'outside')::int
+          and j -> 'rule' -> 'domains' = '["groscovegroup.com", "groscoveultra.com"]'::jsonb from r)
+  and exists (select 1 from o where e ->> 'profile' = 'team' and e ->> 'name' = 'Presidencia S153' and e ->> 'domain' = 's153.test')
+  and not exists (select 1 from o where e ->> 'name' = 'Adm S153')
+  and exists (select 1 from o where e ->> 'profile' = 'agency' and e ->> 'name' = 'Gestor S153')
+  and not exists (select 1 from o where e ->> 'name' = 'Gestora Industria S153')
+  and exists (select 1 from o where e ->> 'profile' = 'brand' and e ->> 'name' = 'Dona Marca S153' and e ->> 'domain' = 'marca-s153.test')
+  and exists (select 1 from o where e ->> 'profile' = 'hero' and e ->> 'name' = 'Hero Nunca S153' and e ->> 'approval' = 'approved')
+  and exists (select 1 from o where e ->> 'profile' = 'hero' and e ->> 'name' = 'Hero Sem Pagina S153')
+  and exists (select 1 from o where e ->> 'profile' = 'hero' and e ->> 'name' = 'Talento Login S153')
+  and exists (select 1 from o where e ->> 'profile' = 'hero' and e ->> 'name' = 'Hero Antes S153' and e ->> 'approval' = 'pending')
+  and not exists (select 1 from o where e ->> 'name' in ('Demo Hero S153', 'Anon Hero S153', 'Consumidor S153', 'Nova Pessoa S153'))
+  and not exists (select 1 from o where e ->> 'email' not like '_•••@%'));
+
+-- 7) exportar fica na auditoria (olhar não)
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+select tests.ok('S153 a Presidência exporta a lista e o relatório', jsonb_array_length(public.hero_access_list(true)) >= 12
+  and public.email_rule_report(true) ? 'outside');
+select tests.su();
+select tests.ok('S153 cada exportação fica na auditoria com a quantidade de linhas; olhar a lista não',
+  (select count(*) from public.admin_audit where actor_id = 'c1530000-0000-4000-8000-000000000001' and action = 'access.heroes_export'
+     and (after_data ->> 'rows')::int >= 12) = 1
+  and (select count(*) from public.admin_audit where actor_id = 'c1530000-0000-4000-8000-000000000001' and action = 'access.email_rule_export') = 1);
+
+-- 8) mudar a regra (Presidência e ADMs): validações, gravação e auditoria
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+select tests.expect_error('S153 domínio inválido é recusado', $q$select public.email_rule_save('{}'::jsonb, array['groscoveultra.com', 'nada'])$q$, 'invalid_domain');
+select tests.expect_error('S153 a regra da Indústria não desliga (o pedido de acesso da 0125 depende dela)', $q$select public.email_rule_save('{"agency": false}'::jsonb, array['groscoveultra.com'])$q$, 'agency_rule_fixed');
+select tests.expect_error('S153 regra ligada pede ao menos um domínio', $q$select public.email_rule_save('{"hero": true}'::jsonb, array[]::text[])$q$, 'domains_required');
+select tests.expect_error('S153 perfil desconhecido é recusado', $q$select public.email_rule_save('{"marca": true}'::jsonb, array['groscoveultra.com'])$q$, 'invalid_input');
+select tests.expect_error('S153 valor que não é sim/não é recusado', $q$select public.email_rule_save('{"hero": "sim"}'::jsonb, array['groscoveultra.com'])$q$, 'invalid_input');
+select tests.expect_error('S153 mais de 10 domínios é recusado', $q$select public.email_rule_save('{}'::jsonb, array['a1.com','a2.com','a3.com','a4.com','a5.com','a6.com','a7.com','a8.com','a9.com','a10.com','a11.com'])$q$, 'invalid_input');
+select tests.ok('S153 nada mudou com as tentativas recusadas', public.email_rule_report() -> 'rule' -> 'profiles' ->> 'hero' = 'false');
+insert into t_s153 select 'saved', public.email_rule_save('{"hero": true}'::jsonb, array[' GroscoveUltra.com', 'groscovegroup.com', 'groscoveultra.com', ''])::text;
+select tests.ok('S153 o relatório mostra quem mudou a regra e quando', (select (j -> 'rule' ->> 'updated_by') = 'Presidencia S153' and j -> 'rule' ->> 'updated_at' is not null
+  and (j -> 'profiles' -> 'hero' ->> 'on')::boolean from (select public.email_rule_report() as j) x));
+select tests.su();
+select tests.ok('S153 ligar a regra dos Heros: grava só o que mudou, normaliza os domínios, registra quem mudou e audita antes e depois',
+  (select v::jsonb from t_s153 where k = 'saved')
+    = '{"profiles": {"team": true, "agency": true, "brand": false, "hero": true}, "domains": ["groscovegroup.com", "groscoveultra.com"]}'::jsonb
+  and (select updated_by from public.app_settings where key = 'email_rule') = 'c1530000-0000-4000-8000-000000000001'
+  and exists (select 1 from public.admin_audit where actor_id = 'c1530000-0000-4000-8000-000000000001' and action = 'access.email_rule'
+                and after_data -> 'profiles' ->> 'hero' = 'true' and before_data -> 'profiles' ->> 'hero' = 'false'));
+
+-- 9) regra dos Heros ligada: recusa cadastro novo com e-mail de fora; contas existentes e o que quem aprova decide passam
+select tests.expect_error('S153 Heros ligada: convite de Hero (página) para e-mail de fora é recusado com orientação',
+  $q$insert into public.invitations (email, role, creator_profile_id, token_hash, expires_at) values ('nova.convidada.s153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000c9', 's153-novo', now() + interval '7 days')$q$,
+  'email_domain_not_allowed');
+select tests.expect_error('S153 Heros ligada: convite do casting para e-mail de fora também',
+  $q$insert into public.invitations (email, role, talent_id, agency_id, token_hash, expires_at) values ('nova.casting.s153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000e8', 'c1530000-0000-4000-8000-0000000000a1', 's153-novo2', now() + interval '7 days')$q$,
+  'email_domain_not_allowed');
+insert into public.invitations (email, role, creator_profile_id, token_hash, expires_at) values
+  ('nova.s153@GroscoveUltra.com', 'creator', 'c1530000-0000-4000-8000-0000000000c9', 's153-groscove', now() + interval '7 days'),
+  (' Consumidor.S153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000c9', 's153-existente', now() + interval '7 days');
+insert into public.invitations (email, role, kind, token_hash, expires_at) values
+  ('nova.marca.s153@gmail.com', 'brand', 'onboarding', 's153-marca', now() + interval '7 days');
+select tests.ok('S153 Heros ligada: convite com o e-mail da Groscove Ultra, para quem já tem conta (contas existentes não são bloqueadas) e de marca (desligada) passam; os convites já enviados continuam',
+  (select count(*) from public.invitations where token_hash in ('s153-groscove', 's153-existente', 's153-marca', 's153-c6', 's153-c8')) = 5);
+select tests.login('c1530000-0000-4000-8000-000000000013', 'nova.pessoa.s153@gmail.com');
+select tests.expect_error('S153 Heros ligada: conta pendente com e-mail de fora não escolhe Hero', $q$select public.account_request_profile('hero')$q$, 'email_domain_not_allowed');
+select tests.ok('S153 ... e escolhe marca (desligada)', public.account_request_profile('brand') is not null);
+select tests.login('c1530000-0000-4000-8000-000000000014', 'nova.s153@groscoveultra.com');
+select tests.ok('S153 ... com o e-mail da Groscove Ultra escolhe Hero', public.account_request_profile('hero') is not null);
+select tests.su();
+select tests.expect_error('S153 Heros ligada: na volta do Google/Apple o perfil Hero com e-mail de fora não é gravado (a tela de status pergunta de novo)',
+  $q$select public.account_approval_annotate('c1530000-0000-4000-8000-000000000013', 'hero', 'google')$q$, 'email_domain_not_allowed');
+select tests.ok('S153 ... o perfil ficou como cada um escolheu',
+  (select requested_profile from public.account_approvals where user_id = 'c1530000-0000-4000-8000-000000000013') = 'brand'
+  and (select requested_profile from public.account_approvals where user_id = 'c1530000-0000-4000-8000-000000000014') = 'hero');
+select tests.login('c1530000-0000-4000-8000-000000000015', 'consumidor.s153@gmail.com');
+select tests.expect_error('S153 Heros ligada: passo a passo de Hero aberto pela própria pessoa com e-mail de fora é recusado', $q$select public.self_onboarding_start('hero')$q$, 'email_domain_not_allowed');
+select tests.ok('S153 ... e o de marca (desligada) abre', public.self_onboarding_start('brand') ->> 'kind' = 'brand');
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+select tests.ok('S153 Heros ligada: quem aprova decide — o cadastro de Hero pedido antes da regra é aprovado',
+  public.presidency_access_decide('c1530000-0000-4000-8000-000000000016', 'approved') ->> 'status' = 'approved');
+select tests.su();
+select tests.ok('S153 ... e o passo a passo de Hero abre para a pessoa aprovada',
+  exists (select 1 from public.account_onboardings where user_id = 'c1530000-0000-4000-8000-000000000016' and kind = 'hero' and completed_at is null)
+  and not exists (select 1 from public.account_onboardings where user_id = 'c1530000-0000-4000-8000-000000000015' and kind = 'hero'));
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+with l as (select e from jsonb_array_elements(public.hero_access_list()) e),
+     o as (select e from jsonb_array_elements(public.email_rule_report() -> 'outside') e)
+select tests.ok('S153 Heros ligada: contas que já existem seguem como estavam (só no relatório, agora com a regra ligada)',
+  (select e ->> 'state' from l where e ->> 'slug' = 's153-ativo') = 'active'
+  and exists (select 1 from o where e ->> 'name' = 'Hero Ativo S153' and e ->> 'profile' = 'hero'));
+
+-- 10) o ADM da plataforma também muda a regra (liga a das marcas); depois tudo volta ao padrão da D8
+select tests.login('c1530000-0000-4000-8000-000000000002', 'adm.s153@groscoveultra.com');
+select tests.ok('S153 o ADM da plataforma também muda a regra (liga a das marcas, com um domínio só)',
+  public.email_rule_save('{"brand": true}'::jsonb, array['groscoveultra.com']) = '{"profiles": {"team": true, "agency": true, "brand": true, "hero": true}, "domains": ["groscoveultra.com"]}'::jsonb);
+select tests.su();
+select tests.expect_error('S153 marcas ligada: convite de marca para e-mail de fora é recusado',
+  $q$insert into public.invitations (email, role, kind, token_hash, expires_at) values ('outra.marca.s153@gmail.com', 'brand', 'onboarding', 's153-marca2', now() + interval '7 days')$q$,
+  'email_domain_not_allowed');
+select tests.ok('S153 marcas ligada: com um domínio só, o outro da Groscove deixa de valer para Heros e marcas (a equipe também)',
+  not public.email_rule_allows('a@groscovegroup.com', 'hero') and not public.email_rule_allows('a@groscovegroup.com', 'brand')
+  and public.email_rule_allows('a@groscoveultra.com', 'brand') and not public.email_rule_allows('a@groscovegroup.com', 'team'));
+select tests.login('c1530000-0000-4000-8000-000000000001', 'presidencia@s153.test');
+select tests.ok('S153 desligar de novo volta ao padrão da D8',
+  public.email_rule_save('{"brand": false, "hero": false}'::jsonb, array['groscovegroup.com', 'groscoveultra.com'])
+  = '{"profiles": {"team": true, "agency": true, "brand": false, "hero": false}, "domains": ["groscovegroup.com", "groscoveultra.com"]}'::jsonb);
+select tests.su();
+insert into public.invitations (email, role, creator_profile_id, token_hash, expires_at) values
+  ('nova.convidada.s153@gmail.com', 'creator', 'c1530000-0000-4000-8000-0000000000c9', 's153-depois', now() + interval '7 days');
+select tests.ok('S153 regra desligada: o mesmo convite volta a passar; cada mudança ficou na auditoria (3)',
+  exists (select 1 from public.invitations where token_hash = 's153-depois')
+  and (select count(*) from public.admin_audit where action = 'access.email_rule'
+         and actor_id in ('c1530000-0000-4000-8000-000000000001', 'c1530000-0000-4000-8000-000000000002')) = 3);
+update public.app_settings set value = (select v::jsonb from t_s153 where k = 'experiment.open')
+ where key = 'experiment.open' and exists (select 1 from t_s153 where k = 'experiment.open');
+
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

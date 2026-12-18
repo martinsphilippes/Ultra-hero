@@ -32,7 +32,7 @@ export function canSeeValues(role: AgencyRole | null, platformAdmin = false): bo
 }
 
 // ---------------------------------------------------------------- menus por papel (6.2 e 6.3)
-export const AGENCY_NAV = ["dashboard", "approvals", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "notifications", "settings", "team", "finance", "history", "profile"] as const;
+export const AGENCY_NAV = ["dashboard", "approvals", "access", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "notifications", "settings", "team", "finance", "history", "profile"] as const;
 export type AgencyNavKey = (typeof AGENCY_NAV)[number];
 
 /** Itens do menu da agência (P1a: + Pipeline para todos, o colaborador vê só os negócios dele;
@@ -40,8 +40,9 @@ export type AgencyNavKey = (typeof AGENCY_NAV)[number];
 export function agencyNavKeys(role: AgencyRole | null, platformAdmin = false, opts: { groscove?: boolean; approver?: boolean } = {}): AgencyNavKey[] {
   // Estratégias para marcas (0111): banco de ideias mensal — todo membro propõe; Estratégia/Adm aprovam
   const keys: AgencyNavKey[] = ["dashboard", "pipeline", "tasks", "agenda", "strategies", "casting", "brands", "notifications"];
-  // Aprovação de cadastros (0141/0146): a Presidência e os ADMs (o banco confere de novo em cada leitura e decisão)
-  if (opts.approver) keys.splice(1, 0, "approvals");
+  // Aprovação de cadastros (0141/0146): a Presidência e os ADMs (o banco confere de novo em cada leitura e decisão).
+  // Acessos (0153): os mesmos veem a lista dos Heros e a regra de e-mail da Groscove Ultra por perfil
+  if (opts.approver) keys.splice(1, 0, "approvals", "access");
   // Heros (0070): gestor+ cria os perfis e publica em nome deles
   if (agencyCan(role, "manager", platformAdmin)) keys.splice(1, 0, "heroes");
   // Patrocínio (0085): gestor+ publica e decide; as respostas das marcas não são do colaborador

@@ -15,6 +15,8 @@ import { ProfileSignupForm } from "@/components/auth/ProfileSignupForm";
 import { QuickSignupForm } from "@/components/auth/QuickSignupForm";
 import { legalRichTags } from "@/components/legal/rich-tags";
 import { Divider } from "@/components/ui/divider";
+import { emailRuleHintDomains } from "@/lib/access/email-rule";
+import { readEmailRule } from "@/lib/access/email-rule-server";
 import { isCreatorAppOnlyEnabled } from "@/lib/access/gate";
 import { readExperimentOpen } from "@/lib/auth/experiment";
 import { isPasswordlessActive, passwordlessLastDayLabel } from "@/lib/auth/passwordless";
@@ -144,13 +146,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   }
 
   if (isBusinessProfile(profile)) {
+    // 0153 (A18/D8): com a regra de e-mail do perfil ligada (marca ou Hero), o campo E-mail orienta os domínios aceitos
+    const groscoveDomains = profile === "hero" || profile === "brand" ? emailRuleHintDomains(await readEmailRule(), profile) : null;
     return (
       <div className="flex flex-col gap-4">
         <AuthCard title={t(`profile.title.${profile}`)} subtitle={t(`profile.subtitle.${profile}`)}>
           <div className="flex flex-col gap-4">
             {changeProfile}
             {alerts}
-            <ProfileSignupForm profile={profile} alternatives={alternatives} passwordless={passwordless} defaultEmail={prefillEmail} />
+            <ProfileSignupForm profile={profile} alternatives={alternatives} passwordless={passwordless} defaultEmail={prefillEmail} groscoveDomains={groscoveDomains} />
           </div>
         </AuthCard>
       </div>

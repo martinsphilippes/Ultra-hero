@@ -47,6 +47,7 @@
     "unavailable": "Não foi possível consultar a situação agora. Tente de novo em instantes.",
     "errors": {
       "creatorAppOnly": "O acesso de Creators é exclusivo pelo aplicativo Ultra Hero. Abra o app para continuar.",
+      "groscoveDomain": "Este perfil pede o e-mail da Groscove Ultra. Saia e entre de novo com o e-mail que a Groscove liberou para você.",
       "notPending": "Este cadastro já foi analisado. Atualize a situação.",
       "unknown": "Algo deu errado. Tente de novo."
     },

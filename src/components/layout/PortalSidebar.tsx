@@ -55,6 +55,7 @@ import {
   Globe,
   House,
   Palette,
+  KeyRound,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -138,6 +139,8 @@ const ICONS: Record<string, LucideIcon> = {
   plan: ListChecks,
   // Aprovação de cadastros pela Presidência e pelos ADMs (0141/0146)
   approvals: UserCheck,
+  // Acessos: lista dos Heros e regra de e-mail (0153)
+  access: KeyRound,
 };
 
 function isActive(pathname: string, href: string, root: string) {
