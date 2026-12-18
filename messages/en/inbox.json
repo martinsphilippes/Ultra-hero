@@ -366,6 +366,10 @@
     "routine_action_due": {
       "title": "{state, select, overdue {Next step overdue} other {Next step due today}}",
       "body": "“{action}”, from the meeting “{title}” on {date}: {state, select, overdue {was due {due}.} other {due today.}}"
+    },
+    "group_project_imported": {
+      "title": "{count, plural, one {You were added to an imported project} other {You were added to # imported projects}}",
+      "body": "Spreadsheet {file}. See the sheet and the micro-steps in the Projects plan."
     }
   }
 }

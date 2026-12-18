@@ -221,6 +221,8 @@ export type Database = {
           partner_id: string | null;
           partner_owner_id: string | null;
           value_cents: number | null;
+          import_id: string | null;
+          import_row: number | null;
         };
         Insert: {
           id?: string;
@@ -244,6 +246,8 @@ export type Database = {
           partner_id?: string | null;
           partner_owner_id?: string | null;
           value_cents?: number | null;
+          import_id?: string | null;
+          import_row?: number | null;
         };
         Update: {
           id?: string;
@@ -267,6 +271,8 @@ export type Database = {
           partner_id?: string | null;
           partner_owner_id?: string | null;
           value_cents?: number | null;
+          import_id?: string | null;
+          import_row?: number | null;
         };
         Relationships: [];
       };
@@ -12799,6 +12805,15 @@ isOneToOne: false
       agenda_routine_week: { Args: { p_agency: string; p_week?: string | null }; Returns: Json };
       agenda_routine_occurrence_get: { Args: { p_event: string }; Returns: Json };
       agenda_routine_scan: { Args: Record<PropertyKey, never>; Returns: Json };
+      // 0152: importação do plano de projetos (planilha → projetos) e projeto novo pela tela
+      group_project_create: { Args: { p_data: Json }; Returns: Json };
+      group_project_import_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      group_project_import_reserve: { Args: { p_meta: Json }; Returns: Json };
+      group_project_import_apply: { Args: { p_import: string; p_data: Json }; Returns: Json };
+      group_project_imports_list: { Args: { p_limit?: number }; Returns: Json };
+      group_project_import_open: { Args: { p_import: string }; Returns: Json };
+      group_project_import_orphans: { Args: { p_limit?: number }; Returns: string[] };
+      group_project_import_orphans_purge: { Args: { p_paths: string[] }; Returns: number };
       creator_universe_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
       creator_action_answers: { Args: { p_action: string }; Returns: Json };
       creator_idea_update: { Args: { p_id: string; p_status: string; p_note: string }; Returns: undefined };

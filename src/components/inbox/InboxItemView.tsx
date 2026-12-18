@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Briefcase, CalendarDays, FileCheck2, Handshake, ListChecks, Megaphone, MessageSquare, ShieldCheck, UserPlus, Wallet, Waves, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, CalendarDays, FileCheck2, FileSpreadsheet, Handshake, ListChecks, Megaphone, MessageSquare, ShieldCheck, UserPlus, Wallet, Waves, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
 import { markReadAction } from "@/lib/inbox/actions";
@@ -81,6 +81,7 @@ const ICON: Partial<Record<string, LucideIcon>> = {
   routine_reminder: CalendarDays,
   routine_action: ListChecks,
   routine_action_due: ListChecks,
+  group_project_imported: FileSpreadsheet,
 };
 
 

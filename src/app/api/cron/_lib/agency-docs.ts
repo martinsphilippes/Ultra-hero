@@ -85,3 +85,29 @@ export async function cleanupPlanOrphans(admin: Admin, limit = 200): Promise<Pla
   }
   return { plan_orphans_deleted: deleted, plan_orphans_failed: failed };
 }
+
+export type PlanImportOrphansResult = { plan_import_orphans_deleted: number; plan_import_orphans_failed: number } | { plan_import_orphans_skipped: "not_migrated" };
+
+/** 0152: planilhas da importação do plano reservadas e nunca aplicadas (mais de 24 h): apaga no Storage e depois a reserva. */
+export async function cleanupPlanImportOrphans(admin: Admin, limit = 200): Promise<PlanImportOrphansResult> {
+  const { data, error } = await admin.rpc("group_project_import_orphans", { p_limit: limit });
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") return { plan_import_orphans_skipped: "not_migrated" };
+    throw new Error(error.message);
+  }
+  const paths = ((data ?? []) as unknown[]).filter((p): p is string => typeof p === "string");
+  let deleted = 0;
+  let failed = 0;
+  for (let i = 0; i < paths.length; i += CHUNK) {
+    const chunk = paths.slice(i, i + CHUNK);
+    const { error: removeError } = await admin.storage.from(AGENCY_DOCS_BUCKET).remove(chunk);
+    if (removeError) {
+      failed += chunk.length;
+      continue;
+    }
+    const { data: purged, error: purgeError } = await admin.rpc("group_project_import_orphans_purge", { p_paths: chunk });
+    if (purgeError) failed += chunk.length;
+    else deleted += Number(purged ?? 0);
+  }
+  return { plan_import_orphans_deleted: deleted, plan_import_orphans_failed: failed };
+}

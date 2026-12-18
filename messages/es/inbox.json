@@ -366,6 +366,10 @@
     "routine_action_due": {
       "title": "{state, select, overdue {Próximo paso atrasado} other {Próximo paso vence hoy}}",
       "body": "“{action}”, de la reunión “{title}” del {date}: {state, select, overdue {venció el {due}.} other {vence hoy.}}"
+    },
+    "group_project_imported": {
+      "title": "{count, plural, one {Entraste en un proyecto importado} other {Entraste en # proyectos importados}}",
+      "body": "Hoja {file}. Mira la ficha y las microetapas en el Plan de proyectos."
     }
   }
 }
