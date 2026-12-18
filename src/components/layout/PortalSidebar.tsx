@@ -56,6 +56,7 @@ import {
   House,
   Palette,
   KeyRound,
+  Scale,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -137,6 +138,8 @@ const ICONS: Record<string, LucideIcon> = {
   // Plano de projetos (0137); no portal de projetos, o da organização parceira (0147)
   groupProjects: ListChecks,
   plan: ListChecks,
+  // Publicidade e CONAR (Fase 7, A16): o resumo do guia do CONAR no portal da Indústria
+  adRules: Scale,
   // Aprovação de cadastros pela Presidência e pelos ADMs (0141/0146)
   approvals: UserCheck,
   // Acessos: lista dos Heros e regra de e-mail (0153)

@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "title": "Advertising and CONAR"
+  },
+  "eyebrow": "Help",
+  "title": "Advertising and CONAR",
+  "lead": "The essentials of the Guide to Advertising by Digital Influencers from CONAR, Brazil's advertising self-regulation council, for those who create and those who negotiate on Groscove Ultra.",
+  "basis": "Based on the CONAR guide published in May 2026.",
+  "notice": "A summary for reference: it does not replace legal advice or CONAR's official text. When in doubt, check with the brand and the Industry before posting.",
+  "official": "Official text on the CONAR website",
+  "back": "Back to How we work",
+  "sections": {
+    "when": {
+      "title": "When it is advertising",
+      "body": "It is advertising when the content promotes a brand, product or service and there is something in return: payment, commission, product, benefit or any commercial tie.",
+      "note": "It does not matter whether the brand edited the text: if there is something in return, it is advertising."
+    },
+    "kinds": {
+      "title": "Three situations",
+      "items": {
+        "ad": {
+          "title": "Advertising",
+          "text": "Something in return was agreed with the brand. Always disclose it."
+        },
+        "activated": {
+          "title": "Activated message",
+          "text": "A gift, invitation or trip with no brand input on the content. Say where it came from (for example: “a gift from the brand”)."
+        },
+        "organic": {
+          "title": "Organic content",
+          "text": "No tie to the brand. It becomes advertising if the brand reposts or boosts it."
+        }
+      }
+    },
+    "how": {
+      "title": "How to disclose",
+      "items": {
+        "tool": "Prefer the network's own tool (“paid partnership” or “paid content”).",
+        "words": "Or write “publicidade” or “publi” (#publi, #publicidade) for a Brazilian audience.",
+        "start": "At the start of the text or video, visible without tapping “more”.",
+        "contract": "The contract with the brand says where and how the disclosure appears."
+      }
+    },
+    "notEnough": {
+      "title": "What may not be enough",
+      "items": {
+        "partnership": "Only “partnership”, “in collaboration with” or a thank-you to the brand.",
+        "english": "“#ad” and other English terms, if your audience does not understand them.",
+        "hidden": "A disclosure at the end of the text or lost among the hashtags."
+      }
+    },
+    "special": {
+      "title": "Special cases",
+      "items": {
+        "promotions": {
+          "title": "Promotions and giveaways",
+          "text": "Explain how it works: how to take part, the deadline and the rules."
+        },
+        "affiliates": {
+          "title": "Affiliates and coupons",
+          "text": "An affiliate link or a coupon with commission is advertising too: disclose it."
+        },
+        "ai": {
+          "title": "AI and avatars",
+          "text": "The same rules apply to avatars and AI-made content. Being transparent and disclosing AI use is good practice."
+        },
+        "minors": {
+          "title": "Children and teenagers",
+          "text": "Take extra care: consent and supervision from parents or guardians and, in some cases, court authorization (ECA Digital, Law 15,211/2025)."
+        },
+        "sectors": {
+          "title": "Sectors with their own rules",
+          "text": "Alcoholic drinks, food, medicines and children's products have their own rules. Check the sector's rules before accepting the campaign."
+        }
+      }
+    },
+    "responsibility": {
+      "title": "Who is responsible",
+      "body": "Responsibility is shared by the advertiser (the brand), the Industry and the Hero. No one is off the hook alone: when in doubt, align before posting."
+    }
+  },
+  "checklist": {
+    "title": "Before posting",
+    "items": {
+      "counterpart": "A brand and something in return? Then it is advertising.",
+      "label": "Use the network's “paid partnership” or write “publicidade” or #publi.",
+      "start": "Put it at the start, visible without tapping “more”.",
+      "promotion": "A promotion or giveaway? Explain how to take part.",
+      "affiliate": "An affiliate link or coupon? That is advertising too.",
+      "care": "A young audience or a sector with its own rules? Check the rules first."
+    }
+  },
+  "card": {
+    "title": "Advertising and CONAR",
+    "text": "When a post is advertising and how to disclose it: at the start, visible without tapping “more”.",
+    "open": "Read the guide"
+  },
+  "settings": {
+    "title": "Advertising (CONAR)",
+    "hint": "When it is advertising and how to disclose it"
+  },
+  "social": {
+    "title": "A post with a brand?",
+    "text": "If there is something in return, it is advertising: disclose it at the start, visible without tapping “more”.",
+    "open": "See the CONAR guide"
+  }
+}

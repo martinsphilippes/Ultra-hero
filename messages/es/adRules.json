@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "title": "Publicidad y CONAR"
+  },
+  "eyebrow": "Ayuda",
+  "title": "Publicidad y CONAR",
+  "lead": "Lo esencial de la Guía de Publicidad por Influenciadores Digitales del CONAR, el consejo de autorregulación publicitaria de Brasil, para quien crea y para quien negocia en Groscove Ultra.",
+  "basis": "Basado en la guía del CONAR publicada en mayo de 2026.",
+  "notice": "Resumen de consulta: no sustituye la orientación jurídica ni el texto oficial del CONAR. Ante la duda, acuérdalo con la marca y con la Industria antes de publicar.",
+  "official": "Texto oficial en el sitio del CONAR",
+  "back": "Volver a Cómo trabajamos",
+  "sections": {
+    "when": {
+      "title": "Cuándo es publicidad",
+      "body": "Es publicidad cuando el contenido difunde una marca, un producto o un servicio y hay una contrapartida: pago, comisión, producto, beneficio o cualquier vínculo comercial.",
+      "note": "No importa si la marca tocó el texto o no: si hay contrapartida, es publicidad."
+    },
+    "kinds": {
+      "title": "Tres situaciones",
+      "items": {
+        "ad": {
+          "title": "Publicidad",
+          "text": "Hay una contrapartida acordada con la marca. Identifícala siempre."
+        },
+        "activated": {
+          "title": "Mensaje activado",
+          "text": "Regalo, invitación o viaje sin intervención de la marca en el contenido. Di de dónde vino (por ejemplo: “me lo regaló la marca”)."
+        },
+        "organic": {
+          "title": "Contenido orgánico",
+          "text": "Sin vínculo con la marca. Se vuelve publicidad si la marca lo republica o lo promociona."
+        }
+      }
+    },
+    "how": {
+      "title": "Cómo identificar",
+      "items": {
+        "tool": "Prefiere la herramienta de la propia red (“colaboración pagada” o “contenido pagado”).",
+        "words": "O escribe “publicidade” o “publi” (#publi, #publicidade) para el público de Brasil.",
+        "start": "Al comienzo del texto o del video, visible sin abrir “ver más”.",
+        "contract": "El contrato con la marca dice dónde y cómo aparece la identificación."
+      }
+    },
+    "notEnough": {
+      "title": "Lo que puede no bastar",
+      "items": {
+        "partnership": "Solo “colaboración”, “en colaboración con” o un agradecimiento a la marca.",
+        "english": "“#ad” y otros términos en inglés, si tu público no los entiende.",
+        "hidden": "La identificación al final del texto o perdida entre los hashtags."
+      }
+    },
+    "special": {
+      "title": "Casos especiales",
+      "items": {
+        "promotions": {
+          "title": "Promociones y sorteos",
+          "text": "Explica la mecánica: cómo participar, plazo y reglamento."
+        },
+        "affiliates": {
+          "title": "Afiliados y cupones",
+          "text": "Un enlace de afiliado o un cupón con comisión también es publicidad: identifícalo."
+        },
+        "ai": {
+          "title": "IA y avatares",
+          "text": "Las mismas reglas valen para avatares y contenido hecho con IA. Ser transparente y avisar el uso de IA es buena práctica."
+        },
+        "minors": {
+          "title": "Niños y adolescentes",
+          "text": "Cuidado redoblado: consentimiento y acompañamiento de los responsables y, en algunos casos, autorización judicial (ECA Digital, Ley 15.211/2025)."
+        },
+        "sectors": {
+          "title": "Sectores con reglas propias",
+          "text": "Bebidas alcohólicas, alimentos, medicamentos y productos infantiles tienen reglas propias. Confirma las reglas del sector antes de aceptar la campaña."
+        }
+      }
+    },
+    "responsibility": {
+      "title": "De quién es la responsabilidad",
+      "body": "La responsabilidad se reparte entre el anunciante (la marca), la Industria y el Hero. Nadie se libra solo: ante la duda, pónganse de acuerdo antes de publicar."
+    }
+  },
+  "checklist": {
+    "title": "Antes de publicar",
+    "items": {
+      "counterpart": "¿Hay marca y contrapartida? Entonces es publicidad.",
+      "label": "Usa “colaboración pagada” de la red o escribe “publicidade” o #publi.",
+      "start": "Ponla al comienzo, visible sin abrir “ver más”.",
+      "promotion": "¿Promoción o sorteo? Explica cómo participar.",
+      "affiliate": "¿Enlace de afiliado o cupón? También es publicidad.",
+      "care": "¿Público infantil o sector con reglas propias? Confirma las reglas antes."
+    }
+  },
+  "card": {
+    "title": "Publicidad y CONAR",
+    "text": "Cuándo un post es publicidad y cómo identificarlo: al comienzo, visible sin abrir “ver más”.",
+    "open": "Leer la guía"
+  },
+  "settings": {
+    "title": "Publicidad (CONAR)",
+    "hint": "Cuándo es publicidad y cómo identificarla"
+  },
+  "social": {
+    "title": "¿Un post con marca?",
+    "text": "Si hay contrapartida, es publicidad: identifícala al comienzo, visible sin abrir “ver más”.",
+    "open": "Ver la guía del CONAR"
+  }
+}

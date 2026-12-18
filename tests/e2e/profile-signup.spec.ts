@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-// 0103: a primeira página pergunta "Como você vai usar o Ultra?" (Hero, Marca, Agência ou só o app). Os testes
+// 0103: a primeira página pergunta "Como você vai usar o Ultra?" (Hero, Marca, Indústria ou só o app). Os testes
 // comuns não criam conta (passam em qualquer ambiente); o cadastro de verdade fica nos cenários de RLS (S109).
+// Fase 7 (A17): "Agência" virou "Indústria" nos textos (a rota /comecar/agencia e ?perfil=agencia ficam) e o campo de
+// senha ganhou o botão "Mostrar senha", então a senha se acha pelo rótulo exato.
 
 test.describe("entrada por perfil", () => {
   test("quatro cartões grandes, 'Já tenho conta' embaixo e axe limpo", async ({ page }) => {
@@ -12,7 +14,7 @@ test.describe("entrada por perfil", () => {
     for (const [kind, title] of [
       ["hero", "Hero"],
       ["brand", "Marca"],
-      ["agency", "Agência"],
+      ["agency", "Indústria"],
       ["consumer", "Só quero usar o app"],
     ] as const) {
       const card = chooser.getByTestId(`profile-card-${kind}`);
@@ -34,8 +36,14 @@ test.describe("entrada por perfil", () => {
     await expect(page).toHaveURL(/\/login\?perfil=marca$/);
     await expect(page.getByRole("heading", { level: 1, name: "Conta de Marca" })).toBeVisible();
     const form = page.getByTestId("profile-signup");
-    await expect(form.getByLabel("Senha")).toHaveAttribute("type", "password");
-    await form.getByLabel("Senha").fill("123");
+    const password = form.getByLabel("Senha", { exact: true });
+    await expect(password).toHaveAttribute("type", "password");
+    // o botão do olho mostra e esconde a senha
+    await form.getByRole("button", { name: "Mostrar senha" }).click();
+    await expect(password).toHaveAttribute("type", "text");
+    await form.getByRole("button", { name: "Ocultar senha" }).click();
+    await expect(password).toHaveAttribute("type", "password");
+    await password.fill("123");
     await form.getByRole("button", { name: "Criar conta e continuar" }).click();
     await expect(form.getByText("A senha precisa ter pelo menos 8 caracteres.")).toBeVisible();
     await expect(page).toHaveURL(/\/login\?perfil=marca/);
@@ -46,6 +54,6 @@ test.describe("entrada por perfil", () => {
   test("/comecar/<perfil> sem sessão leva à entrada já com o perfil", async ({ page }) => {
     await page.goto("/comecar/agencia");
     await expect(page).toHaveURL(/\/login\?perfil=agencia$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Conta de Agência" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Conta de Indústria" })).toBeVisible();
   });
 });

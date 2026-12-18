@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LiveHighlight } from "@/components/collectibles/LiveHighlight";
 import { FeedSkeleton } from "@/components/discover/home/feed/FeedSkeleton";
+import { AdRulesSocialCard } from "@/components/help/AdRulesSocialCard";
 import { HomeFeed } from "@/components/discover/home/feed/HomeFeed";
 import { getFollowContext } from "@/lib/heroes/follow-context";
 import { FEED_PARAM, FEED_TABS, feedHref, parseFeedParam, resolveFeedTab } from "@/lib/heroes/follows";
@@ -34,6 +35,12 @@ export default async function HomePage({ searchParams }: Props) {
       <Suspense fallback={null}>
         <LiveHighlight />
       </Suspense>
+      {/* Publicidade e CONAR (Fase 7, A16, D11): lembrete para a Indústria, a equipe e os Heros quando a área abrir */}
+      {follow.signedIn ? (
+        <Suspense fallback={null}>
+          <AdRulesSocialCard />
+        </Suspense>
+      ) : null}
       {showTabs ? (
         // navegação de documento (<a>): trocar só a query na mesma rota pelo roteador abortava o payload
         <nav aria-label={tf("tabsLabel")} className="px-gutter md:px-0" data-testid="feed-tabs" data-tab={tab}>

@@ -4,10 +4,12 @@ import { ArrowLeft, Copy, Megaphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button, useToast } from "@/components/ui";
+import { AD_RULES_HERO_PATH } from "@/lib/help/ad-rules";
 import { campaignReturnHref, campaignTags, type HeroCampaign } from "@/lib/hero-work/campaign";
 
 // Faixa "Para a campanha <título> · <marca>" no topo dos criadores (?campanha=, validado no servidor): o essencial do
-// briefing (marcas obrigatórias, cupom, link, o que não fazer), copiar as marcas e voltar para a campanha.
+// briefing (marcas obrigatórias, cupom, link, o que não fazer), copiar as marcas e voltar para a campanha. Fase 7 (A16):
+// a identificação de publicidade vem primeiro nas marcas e a regra do CONAR aparece com o link para o guia.
 export function CampaignBanner({ campaign, note }: { campaign: HeroCampaign; note?: string | null }) {
   const t = useTranslations("heroWork.campaign.banner");
   const { toast } = useToast();
@@ -65,6 +67,13 @@ export function CampaignBanner({ campaign, note }: { campaign: HeroCampaign; not
           </div>
         ) : null}
       </dl>
+      {/* Fase 7 (A16): a regra do CONAR de 2026 no momento de criar, com o guia completo a um toque */}
+      <p className="type-caption text-fg-muted" data-testid="campaign-banner-ad-rule">
+        {t("adRule")}{" "}
+        <Link href={AD_RULES_HERO_PATH} className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          {t("adRuleLink")}
+        </Link>
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="secondary" leadingIcon={<Copy />} className="min-h-11" onClick={() => void copyTags()} data-testid="campaign-copy-tags">
           {t("copy")}

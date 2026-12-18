@@ -45,14 +45,14 @@
     "missing": "{count, plural, one {# item left} other {# items left}}",
     "allDone": "All checked",
     "brand": {
-      "ad_label": "#ad or “advertising” visible",
+      "ad_label": "#publi or “publicidade” at the start, visible without tapping “more”",
       "brand_mention": "Brand @mentioned",
       "link_coupon": "Correct link and coupon (when there are any)",
       "no_health_claims": "No forbidden health claims",
       "follows_brief": "Follows the brief"
     },
     "talent": {
-      "ad_label": "I added #ad or “advertising” visibly",
+      "ad_label": "I put #publi or “publicidade” at the start, visible without tapping “more”",
       "brand_mention": "I tagged the brand",
       "follows_brief": "I followed the brief"
     },
