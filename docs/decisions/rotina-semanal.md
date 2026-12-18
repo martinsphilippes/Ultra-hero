@@ -112,6 +112,62 @@ Nenhuma tem horário, local, responsável ou participante: a equipe completa.
 Outra Indústria vê o botão "Usar o modelo de segunda a sexta", com os textos no idioma de quem cria. O botão só cria o
 que falta: cada rotina do modelo tem uma chave própria.
 
+## Sugestão aplicada (0155, decisão de 18/12/2026)
+
+A resposta às pendências da agenda foi: "dá uma sugestão e faz" e "a Belgos não interessa nessa situação; no app, a relação
+é sempre entre a Indústria e os Heros". A `supabase/migrations/0155_rotina_sugestao_groscove.sql` aplica a sugestão abaixo
+nas cinco rotinas do modelo. A equipe muda qualquer item na tela da rotina (Gestor+), como em qualquer rotina.
+
+| Dia | Reunião | Horário | Formato | Local | Responsável | Participantes | Lembrete |
+|---|---|---|---|---|---|---|---|
+| Segunda | Planejamento geral | 09:00–10:30 | Presencial | Escritório da Groscove | Presidência | A equipe | No dia, às 07:50 |
+| Terça | Execução individual | 09:00–09:15 | Remota | On-line | A definir | A equipe | No dia, às 07:50 |
+| Quarta | Financeiro e contratos | 09:00–10:00 | Remota | On-line | Presidência | Adm e Gestor | No dia, às 07:50 |
+| Quinta | Execução individual | 09:00–09:15 | Remota | On-line | A definir | A equipe | No dia, às 07:50 |
+| Sexta | Força-tarefa de materiais para marcas | 09:00–12:00 | Presencial | Escritório da Groscove | Presidência | A equipe | Na véspera, às 07:50 |
+
+Por quê:
+
+- **Todas às 9h, no fuso de Brasília.** Um horário só é fácil de lembrar, e o lembrete do cron (07:50) chega 1h10 antes.
+- **Segunda e sexta presenciais, agora confirmadas.** O roadmap já dava as duas como presenciais. São as reuniões que pedem
+  a equipe junta: planejar a semana e fechar os materiais. O "(previsto)" sai.
+- **Terça e quinta: 15 minutos, remotas, sem responsável fixo.** O dia é de execução individual. A reunião curta só
+  atualiza o andamento e destrava pendências. A equipe escolhe quem conduz.
+- **Quarta remota, com Adm e Gestor.** Financeiro e contratos tratam de valores: participa quem decide.
+- **A Presidência conduz segunda, quarta e sexta.** É quem decide a aprovação prévia (D2), inclusive a dos materiais que
+  saem na sexta (D4). Na migração, a Presidência é quem decide a aprovação prévia (`prior_approval_presidency_ids`, da
+  0148) e está ativo na equipe da Groscove. Sem essa pessoa, o responsável fica a definir.
+- **A equipe** é quem está ativo na Groscove, com Adm e Gestor primeiro, até 30 pessoas (o limite da rotina). O
+  responsável não se repete na lista.
+- **O lembrete da sexta chega na véspera.** Na quinta, a tempo de separar os materiais. O da segunda fica no dia, porque a
+  véspera seria domingo.
+- **Local.** "Escritório da Groscove" e "On-line" são textos para a equipe trocar pelo endereço e pelo link da chamada.
+- **A Belgos sai da pauta da segunda.** A pauta passou a ser "Revisar prioridades, definir entregas da semana, organizar
+  as tarefas e distribuí-las aos responsáveis." (também no modelo que outra Indústria aplica, nas três línguas). A Belgos
+  não participa das reuniões. A organização parceira continua só no plano: o "Levar ao plano" ainda aceita um responsável
+  dela (Fase 1).
+- **Quem cancela uma data** continua sendo o responsável da rotina e o Gestor+.
+
+Como a migração age:
+
+- Só mexe na rotina do modelo que ninguém mexeu: ativa, sem horário, local, responsável nem participantes, e com o formato
+  não confirmado. O que a equipe já definiu fica.
+- Refaz as datas da agenda (hoje + 8 semanas) pela `agenda_routine_sync`. Data mudada à parte não muda.
+- Não manda aviso, porque cada data já tem o lembrete do cron. A mudança fica no registro de auditoria
+  (`agenda_routine.suggest`).
+- A função `agenda_routine_groscove_suggest()` é interna (só o service role). Roda uma vez na migração; de novo, não muda
+  nada.
+
+Em produção, a 0151 e a 0155 entram na mesma publicação: a rotina já nasce com a sugestão.
+
+Testes:
+
+- `S155` em `supabase/tests/rls_scenarios.sql`: valores, pessoas, datas, pauta, auditoria, permissões, rotina já mexida,
+  data mudada à parte e Groscove sem Presidência.
+- A semana seguinte em `tests/e2e/rotina.spec.ts`. No banco local, a 0155 roda antes do seed, quando a Groscove ainda
+  não tem equipe: o E2E vê o responsável a definir, e as pessoas ficam com a S155.
+- A `S151` recria o modelo como a 0151 o deixa antes de testá-lo.
+
 ## Telas
 
 - **Aba "Rotina" na agenda** (`/agencia/agenda/rotina`):
@@ -151,13 +207,23 @@ O site sai antes da migração. Sem a 0151:
 
 Ordem quando autorizado: publicar o site e aplicar a 0146 (ainda não aplicada), a 0147, a 0148, a 0149, a 0150 e a 0151.
 
+A sugestão da Groscove (0155) entra depois da 0154, na mesma publicação. Ela não muda o contrato do site.
+
 ## O que depende da Groscove
 
-- Horário, local, responsável e participantes de cada reunião (B1, B5).
-- Confirmar a segunda (provavelmente presencial) e a sexta (presencial). Até lá, as duas aparecem como "previsto".
-- Se alguém da Belgos deve participar das reuniões. Hoje ela participa só pelo plano.
-- Preferência de lembrete: no dia, às 07:50, ou na véspera. Também se querem lembrete minutos antes.
-- Quem pode cancelar uma data. Hoje: o responsável da rotina e o Gestor+.
+Respondido em 18/12/2026 (ver "Sugestão aplicada"):
+
+- Horário, formato, responsável e participantes: a sugestão da 0155.
+- Segunda e sexta: presenciais, confirmadas.
+- Belgos: não participa das reuniões; segue só no plano.
+- Lembrete: no dia, às 07:50; o da sexta, na véspera.
+- Quem cancela uma data: segue o responsável da rotina e o Gestor+.
+
+Ainda com a Groscove:
+
+- Trocar "Escritório da Groscove" pelo endereço e "On-line" pelo link da chamada.
+- Escolher quem conduz terça e quinta, se quiserem alguém fixo.
+- Lembrete minutos antes (fica nas melhorias futuras).
 
 ## Melhorias futuras
 
@@ -165,4 +231,5 @@ Ordem quando autorizado: publicar o site e aplicar a 0146 (ainda não aplicada),
 - Ata assistida por IA: transcrição da reunião resumida em decisões e encaminhamentos sugeridos, que a equipe confirma.
 - Datas dos avisos no formato de cada idioma (hoje vão como AAAA-MM-DD, como os outros avisos).
 - Indicadores da rotina: reuniões com ata, encaminhamentos no prazo e pendências por semana e por pessoa.
-- Participante de fora da Indústria (ex.: Belgos) com acesso só à reunião em que foi chamado.
+- Participante de fora da Indústria com acesso só à reunião em que foi chamado. Por ora fica de fora: em 18/12/2026 a
+  Groscove decidiu que as reuniões são da equipe da Indústria.

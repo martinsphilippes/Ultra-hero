@@ -139,13 +139,21 @@ a 0152 e a 0153.
 
 ## O que depende da Groscove
 
-- **Quando ligar a regra para marcas e Heros** (D8: desligada até a Groscove decidir) e com quais domínios. Hoje são
-  `groscovegroup.com` e `groscoveultra.com`; confirmar se `groscovegroup.com` conta como "e-mail da Groscove Ultra".
+Decidido em 18/12/2026 ("segue o recomendado"), sem mudança no que foi feito:
+
+- **Marcas e Heros:** a regra segue desligada até existir o processo que cria os e-mails para eles. Ligar é uma chave na
+  tela Acessos, sem publicar nada.
+- **Domínios:** `groscoveultra.com` e `groscovegroup.com`.
+- **Contas que já existem fora do padrão:** só no relatório. Ninguém perde o acesso.
+- **Apple com e-mail escondido:** recusado onde a regra está ligada, com a orientação na tela. Onde está desligada,
+  entra normalmente.
+- **Quem muda a regra:** a Presidência e os ADMs, os mesmos que aprovam cadastros.
+
+Ainda com a Groscove:
+
 - **Como a pessoa ganha o e-mail.** A orientação diz "use o e-mail da Groscove Ultra que a Groscove liberou para você.
-  Ainda não tem? Fale com a Groscove". A Groscove precisa de um processo para criar esses e-mails para Heros e marcas.
-- **O que fazer com as contas que já existem fora do padrão** (hoje só relatório): trocar o e-mail, com prazo, ou manter.
-- **Apple com e-mail escondido**: recusar (como hoje, com a regra ligada) ou aceitar como exceção.
-- **Quem pode mudar a regra**: hoje a Presidência e os ADMs, os mesmos que aprovam cadastros.
+  Ainda não tem? Fale com a Groscove". Falta o processo para criar esses e-mails para Heros e marcas; com ele, a regra
+  pode ser ligada para os dois.
 
 ## Melhorias futuras
 

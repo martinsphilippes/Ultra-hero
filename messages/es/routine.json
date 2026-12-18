@@ -132,7 +132,7 @@
     "hint": "Cinco reuniones (planificación, ejecución, finanzas y materiales para marcas), sin horario ni lugar. Lunes y viernes entran como presenciales previstas, por confirmar.",
     "mon_planning": {
       "title": "Planificación general",
-      "focus": "Revisar prioridades, definir las entregas de la semana, organizar tareas y pasar las tareas a Belgos.",
+      "focus": "Revisar prioridades, definir las entregas de la semana, organizar las tareas y asignarlas a los responsables.",
       "output": "Planificación semanal y tareas asignadas."
     },
     "tue_execution": {

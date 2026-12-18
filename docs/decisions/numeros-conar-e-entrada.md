@@ -200,7 +200,13 @@ antes.
 
 ## O que depende da Groscove
 
-- **B10:** a lista de redes e os números de cada Hero. Também decidir se quem preenche continua sendo Gestor+ e ADM.
+Decidido em 18/12/2026 ("segue o recomendado"), sem mudança no que foi feito: as redes do template são as da D12
+(YouTube, Instagram, TikTok e Spotify, e as outras à mão, com data e origem); quem preenche continua sendo o Gestor+ e o
+ADM; o guia do CONAR segue visível para a equipe, a Indústria e os Heros (D11).
+
+Ainda com a Groscove (ações dela, sem código):
+
+- **B10:** os números de cada Hero.
 - **Chave do YouTube:** criar a chave da YouTube Data API v3 num projeto do Google Cloud e colocá-la na Vercel
   (`YOUTUBE_API_KEY`).
 - **Instagram:** um app da Meta, uma conta profissional da Groscove ligada a ele e as chaves `INSTAGRAM_GRAPH_TOKEN` e

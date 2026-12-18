@@ -132,7 +132,7 @@
     "hint": "Five meetings (planning, execution, finance and brand materials), with no time or place. Monday and Friday start as tentatively in person, to be confirmed.",
     "mon_planning": {
       "title": "General planning",
-      "focus": "Review priorities, set the week's deliveries, organize tasks and pass the tasks on to Belgos.",
+      "focus": "Review priorities, set the week's deliveries, organize the tasks and assign them to their owners.",
       "output": "Weekly plan and assigned tasks."
     },
     "tue_execution": {

@@ -2,12 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { loginWithPassword } from "./helpers/login";
 
-// Rotina semanal da agenda (Fase 4 do roadmap, 0151). A Groscove já tem o modelo de segunda a sexta (D10: sem horário
-// nem local; segunda e sexta presenciais só como previsão). A gestora cria uma rotina para hoje (horário, formato,
-// local, responsável e participante), registra a ata com dois encaminhamentos, leva um deles ao Plano de projetos, muda
-// e volta a data de hoje, cancela a da semana que vem (que aparece riscada na agenda) e, no fim, encerra a rotina. A
-// equipe (responsável da rotina) recebe os avisos, inclusive o lembrete do dia e o prazo do encaminhamento, e marca o
-// que fez; quem não é da Indústria não entra.
+// Rotina semanal da agenda (Fase 4 do roadmap, 0151). A Groscove já tem o modelo de segunda a sexta, com a sugestão da
+// 0155 (todas às 9h; segunda e sexta presenciais no escritório, terça a quinta remotas). A gestora cria uma rotina para
+// hoje (horário, formato, local, responsável e participante), registra a ata com dois encaminhamentos, leva um deles ao
+// Plano de projetos, muda e volta a data de hoje, cancela a da semana que vem (que aparece riscada na agenda) e, no fim,
+// encerra a rotina. A equipe (responsável da rotina) recebe os avisos, inclusive o lembrete do dia e o prazo do
+// encaminhamento, e marca o que fez; quem não é da Indústria não entra.
 //
 // Roda no Supabase local (scripts/e2e-local/up.sh e run.sh), que tem a 0151 e as contas do seed de lá. Sem essas
 // contas o spec pula: o banco publicado só terá a 0151 depois da publicação autorizada.
@@ -101,18 +101,27 @@ test.describe("rotina semanal da agenda (0151)", () => {
     await expect(page).toHaveURL(/\/agencia\/agenda\/rotina$/);
     await expect(page.getByTestId("routine-week")).toBeVisible();
 
-    // D10: a semana que vem tem o modelo inteiro, sem horário nem local; segunda e sexta presenciais "previsto" (B5)
+    // A semana que vem tem o modelo inteiro com a sugestão da 0155 (decisão de 18/12/2026): todas às 9h, formatos
+    // confirmados, o lembrete da sexta na véspera e a pauta da segunda sem a Belgos. No banco local a migração roda antes do
+    // seed, sem a equipe: o responsável fica a definir (as pessoas estão na S155).
     await page.getByTestId("routine-week-next").click();
     await expect(page.getByTestId("routine-week-label")).toHaveAttribute("data-week", /^\d{4}-\d{2}-\d{2}$/);
     const monday = page.locator('[data-testid="routine-day"][data-weekday="1"]').getByTestId("routine-card").filter({ hasText: "Planejamento geral" });
-    await expect(monday.getByTestId("routine-card-time")).toHaveText("Horário a definir");
-    await expect(monday.getByTestId("routine-card-mode")).toHaveText("Presencial (previsto)");
-    await expect(monday).toContainText("Local a definir");
+    await expect(monday.getByTestId("routine-card-time")).toHaveText("09:00–10:30");
+    await expect(monday.getByTestId("routine-card-mode")).toHaveText("Presencial");
+    await expect(monday).toContainText("Escritório da Groscove");
     await expect(monday).toContainText("Responsável a definir");
+    await expect(monday).toContainText("Lembrete: no dia, de manhã");
+    await expect(monday).toContainText("organizar as tarefas e distribuí-las aos responsáveis");
+    await expect(monday).not.toContainText("Belgos");
     const wednesday = page.locator('[data-testid="routine-day"][data-weekday="3"]').getByTestId("routine-card").filter({ hasText: "Financeiro e contratos" });
-    await expect(wednesday.getByTestId("routine-card-mode")).toHaveText("Formato a definir");
+    await expect(wednesday.getByTestId("routine-card-time")).toHaveText("09:00–10:00");
+    await expect(wednesday.getByTestId("routine-card-mode")).toHaveText("Remota");
+    await expect(wednesday).toContainText("On-line");
     const friday = page.locator('[data-testid="routine-day"][data-weekday="5"]').getByTestId("routine-card").filter({ hasText: "Força-tarefa de materiais para marcas" });
-    await expect(friday.getByTestId("routine-card-mode")).toHaveText("Presencial (previsto)");
+    await expect(friday.getByTestId("routine-card-time")).toHaveText("09:00–12:00");
+    await expect(friday.getByTestId("routine-card-mode")).toHaveText("Presencial");
+    await expect(friday).toContainText("Lembrete: na véspera, de manhã");
     await expect(page.getByTestId("routine-day").filter({ has: page.getByText("Execução individual") })).toHaveCount(2);
     // o modelo inteiro já está na agenda: nada de botão para aplicá-lo de novo
     await expect(page.getByTestId("routine-template")).toHaveCount(0);

@@ -87,6 +87,8 @@ const LOCALES = ["pt-BR", "en", "es"] as const;
 type Messages = Record<string, unknown>;
 const msgs = (locale: string, ns: string): Messages => JSON.parse(readFileSync(path.join(process.cwd(), "messages", locale, `${ns}.json`), "utf8"));
 const SQL = readFileSync(path.join(process.cwd(), "supabase", "migrations", "0151_rotina_semanal.sql"), "utf8");
+// 0155: a sugestão de horários da Groscove (decisão de 18/12/2026), que também tira a Belgos da pauta da segunda
+const SUGGEST_SQL = readFileSync(path.join(process.cwd(), "supabase", "migrations", "0155_rotina_sugestao_groscove.sql"), "utf8");
 const TZ = "America/Sao_Paulo";
 
 function lookup(tree: Messages, key: string): unknown {
@@ -643,12 +645,20 @@ describe("rotina: o banco e o site falam da mesma coisa", () => {
     }
   });
 
-  it("D10: o modelo em pt-BR é o mesmo que a 0151 grava na Groscove, e cabe nos limites em todos os idiomas", () => {
+  it("D10: o modelo em pt-BR é o que a Groscove tem (0151, com a pauta da segunda da 0155), e cabe nos limites em todos os idiomas", () => {
     const seed = SQL.slice(SQL.indexOf("-- 13) a rotina da Groscove"), SQL.indexOf("-- 14) permissões"));
     const rows = [...seed.matchAll(/jsonb_build_object\('title', '([^']*)',\s*'focus', '([^']*)',\s*'expected_output', '([^']*)'\)/g)].map((m) => ({ title: m[1], focus: m[2], output: m[3] }));
     expect(rows).toHaveLength(ROUTINE_TEMPLATE_KEYS.length);
+    // a 0155 troca a pauta da segunda só quando ela é a da 0151 (o texto com a Belgos)
+    const oldFocus = SUGGEST_SQL.match(/v_old_focus constant text := '([^']*)'/)?.[1];
+    const newFocus = SUGGEST_SQL.match(/v_new_focus constant text := '([^']*)'/)?.[1];
+    expect(oldFocus).toBe(rows[0].focus);
+    expect(newFocus).toEqual(expect.any(String));
+    const groscove = rows.map((r, i) => (i === 0 ? { ...r, focus: newFocus } : r));
     const pt = msgs("pt-BR", "routine");
-    ROUTINE_TEMPLATE_KEYS.forEach((key, i) => expect(lookup(pt, `template.${key}`), key).toEqual(rows[i]));
+    ROUTINE_TEMPLATE_KEYS.forEach((key, i) => expect(lookup(pt, `template.${key}`), key).toEqual(groscove[i]));
+    // a pauta das reuniões não cita a Belgos em nenhum idioma (decisão de 18/12/2026: as reuniões são da equipe da Indústria)
+    for (const locale of LOCALES) expect(JSON.stringify(lookup(msgs(locale, "routine"), "template")), locale).not.toMatch(/belgos/i);
     // sem horário nem local inventados: só o formato das segundas e sextas, como previsto (B5)
     expect(SQL).toContain("case when i in (1, 5) then 'in_person' end, false, v_keys[i]");
     for (const locale of LOCALES) {
