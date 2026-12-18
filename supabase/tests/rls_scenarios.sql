@@ -22810,5 +22810,254 @@ select tests.ok('S151 ... e o encaminhamento voltou a pendente; o cron não mand
   (select x.status = 'pending' and x.done_at is null from public.creator_meeting_actions x where x.id = (select v::uuid from t_s151 where k = 'ag'))
   and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action_due' and n.params ->> 'action' like 'Arte do material%'));
 
+-- ================================================================ S152 · Importação do Plano de projetos (0152: A12)
+-- Planilha (.xlsx ou .csv) → prévia na tela → aplicar: cada linha vira projeto com as 30 microetapas e as metas do modelo
+-- padrão; nome igual (sem diferença de acento, maiúscula ou pontuação), nome repetido na planilha e número usado ficam de
+-- fora com o motivo; uma linha com problema não derruba as outras. O original fica guardado (reserva → Storage → aplicar)
+-- e o histórico mostra o que entrou. Só o Gestor+ da Groscove; a importação é calada projeto a projeto e, no fim, cada
+-- pessoa recebe um aviso com a contagem. Projeto novo também pela tela, um de cada vez. Os dados ficam para o rollback.
+\ir ../migrations/0152_importacao_plano.sql
+select tests.su();
+create temp table t_s152 (k text primary key, v text);
+grant all on t_s152 to anon, authenticated, service_role;
+
+-- 1) estrutura, permissões e regras sem dados
+select tests.ok('S152 estrutura: importação só pelas funções (RLS, sem acesso do app); projeto guarda a importação e a linha; nada novo para o visitante (S14 segue 18); núcleo, numeração e limpeza só no banco',
+  (select relrowsecurity from pg_class where oid = 'public.group_project_imports'::regclass)
+  and not has_table_privilege('authenticated', 'public.group_project_imports', 'select')
+  and not has_table_privilege('anon', 'public.group_project_imports', 'select')
+  and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'group_projects'
+         and column_name in ('import_id', 'import_row')) = 2
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18
+  and not has_function_privilege('authenticated', 'public.group_project_create_core(jsonb, uuid, int)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_next_number(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_import_orphans(int)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_import_orphans_purge(text[])', 'execute')
+  and has_function_privilege('service_role', 'public.group_project_import_orphans(int)', 'execute')
+  and has_function_privilege('authenticated', 'public.group_project_create(jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.group_project_import_reserve(jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.group_project_import_apply(uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.group_project_import_apply(uuid, jsonb)', 'execute')
+  and (select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.group_project_import_apply(uuid, jsonb)'::regprocedure)
+  and public.inbox_kind_work_pushes('group_project_imported') and public.inbox_kind_work_pushes('group_project_assigned')
+  and (select string_agg(cmd, ',' order by cmd) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'agency\_docs\_plan\_import\_%') = 'INSERT,SELECT');
+select tests.ok('S152 regra do nome: sem acento, minúscula, pontuação e espaços viram um espaço só',
+  public.group_project_name_key('  E-commerce China × Brasil — via  Paraguai! ') = 'e commerce china brasil via paraguai'
+  and public.group_project_name_key('Ação Já') = public.group_project_name_key('acao   ja.')
+  and public.group_project_name_key(null) = '' and public.group_project_name_key('—') = ''
+  -- as mesmas amostras do teste unitário (planNameKey, no navegador): letras especiais e símbolos
+  and public.group_project_name_key('Straße Œuvre Łódź Ærø') = 'strasse oeuvre lodz aero'
+  and public.group_project_name_key('Nº 12 ½') = 'n 12 1 2');
+select tests.ok('S152 modelo padrão da 0137: 5 metas e 30 microetapas (as do 4WAY e do Bob Funk)',
+  jsonb_array_length(public.group_project_template() -> 'goals') = 5 and jsonb_array_length(public.group_project_template() -> 'steps') = 30
+  and public.group_project_template() -> 'steps' ->> 0 = 'Definir objetivo final'
+  and public.group_project_template() -> 'steps' ->> 29 = 'Definir continuidade ou encerramento'
+  and public.group_project_template() -> 'goals' ->> 4 = 'Projeto formalmente concluído e documentado.');
+
+-- 2) dados: na Groscove, Gestor (importa), outro Gestor, Colab (responsável), Colab Dois (apoio); a organização parceira
+-- com uma pessoa; alguém de fora
+insert into auth.users (id, email) values
+  ('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test'), ('c1520000-0000-4000-8000-000000000002', 'gestor2@s152.test'),
+  ('c1520000-0000-4000-8000-000000000003', 'Colab@S152.test'), ('c1520000-0000-4000-8000-000000000004', 'colab2@s152.test'),
+  ('c1520000-0000-4000-8000-000000000005', 'pessoa@parceira-s152.test'), ('c1520000-0000-4000-8000-000000000006', 'fora@s152.test');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  (public.groscove_agency_id(), 'c1520000-0000-4000-8000-000000000001', 'manager', 'Gestor Groscove S152'),
+  (public.groscove_agency_id(), 'c1520000-0000-4000-8000-000000000002', 'manager', 'Gestor Dois S152'),
+  (public.groscove_agency_id(), 'c1520000-0000-4000-8000-000000000003', 'staff', 'Colab S152'),
+  (public.groscove_agency_id(), 'c1520000-0000-4000-8000-000000000004', 'staff', 'Colab Dois S152');
+insert into public.group_project_partners (id, agency_id, name) values ('c1520000-0000-4000-8000-0000000000b1', public.groscove_agency_id(), 'Parceira S152');
+insert into public.group_project_partner_members (partner_id, user_id, display_name) values
+  ('c1520000-0000-4000-8000-0000000000b1', 'c1520000-0000-4000-8000-000000000005', 'Pessoa Parceira S152');
+insert into t_s152 values ('g', public.groscove_agency_id()::text),
+  ('max0', (select coalesce(max(p.number), 0)::text from public.group_projects p where p.agency_id = public.groscove_agency_id()));
+select tests.ok('S152 numeração: o próximo é o maior + 1', public.group_project_next_number(public.groscove_agency_id()) = (select v::int + 1 from t_s152 where k = 'max0'));
+
+-- 3) quem pode: só o Gestor+ da Groscove
+select tests.login('c1520000-0000-4000-8000-000000000003', 'colab@s152.test');
+select tests.expect_error('S152 colab não cria projeto', $q$select public.group_project_create('{"name": "Colab S152", "priority": "urgent"}')$q$, 'forbidden');
+select tests.expect_error('S152 colab não reserva importação',
+  $q$select public.group_project_import_reserve('{"mime_type": "text/csv", "size_bytes": 10, "name": "a.csv"}')$q$, 'forbidden');
+select tests.expect_error('S152 colab não vê o histórico', $q$select public.group_project_imports_list()$q$, 'forbidden');
+select tests.expect_error('S152 colab não vê o contexto da prévia (e-mails da equipe)', $q$select public.group_project_import_context()$q$, 'forbidden');
+select tests.login('c1520000-0000-4000-8000-000000000005', 'pessoa@parceira-s152.test');
+select tests.expect_error('S152 a parceira não cria projeto', $q$select public.group_project_create('{"name": "Parceira S152", "priority": "urgent"}')$q$, 'forbidden');
+select tests.login('c1520000-0000-4000-8000-000000000006', 'fora@s152.test');
+select tests.expect_error('S152 quem é de fora não importa',
+  $q$select public.group_project_import_reserve('{"mime_type": "text/csv", "size_bytes": 10, "name": "a.csv"}')$q$, 'forbidden');
+
+-- 4) um projeto pela tela: modelo padrão, número seguinte, os outros campos pela regra da ficha (e o aviso dela)
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+insert into t_s152 values ('new', public.group_project_create(jsonb_build_object('name', '  Projeto Novo S152 ', 'priority', 'urgent',
+  'owner_id', 'c1520000-0000-4000-8000-000000000003', 'due_on', '2027-03-01', 'value_cents', 150000, 'category', 'Evento'))::text);
+select tests.su();
+select tests.ok('S152 criar: número seguinte, nome limpo, modelo padrão (30 microetapas e 5 metas), campos da ficha e sem importação',
+  (select p.number = (select v::int + 1 from t_s152 where k = 'max0') and p.name = 'Projeto Novo S152' and p.priority = 'urgent'
+          and p.owner_id = 'c1520000-0000-4000-8000-000000000003' and p.due_on = '2027-03-01' and p.value_cents = 150000 and p.category = 'Evento'
+          and p.status = 'active' and p.import_id is null and p.import_row is null and p.updated_by = 'c1520000-0000-4000-8000-000000000001'
+          and p.stage_goals = array(select x from jsonb_array_elements_text(public.group_project_template() -> 'goals') with ordinality e(x, o) order by o)
+          and (select count(*) = 30 and bool_and(s.status = 'todo' and s.title = public.group_project_template() -> 'steps' ->> ((s.stage - 1) * 6 + s.position - 1))
+               from public.group_project_steps s where s.project_id = p.id)
+   from public.group_projects p where p.id = ((select v::jsonb from t_s152 where k = 'new') ->> 'id')::uuid)
+  and ((select v::jsonb from t_s152 where k = 'new') ->> 'number')::int = (select v::int + 1 from t_s152 where k = 'max0'));
+select tests.ok('S152 criar pela tela avisa o responsável (fora da importação, o aviso da ficha continua) e fica na auditoria',
+  (select count(*) = 1 from public.inbox_notifications n where n.user_id = 'c1520000-0000-4000-8000-000000000003' and n.kind = 'group_project_assigned'
+     and n.entity_id = ((select v::jsonb from t_s152 where k = 'new') ->> 'id')::uuid and n.params ->> 'role' = 'owner')
+  and exists (select 1 from public.admin_audit a where a.action = 'group_project.create' and a.resource_id = (select v::jsonb from t_s152 where k = 'new') ->> 'id'));
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+select tests.expect_error('S152 nome igual (outra caixa, sem acento, com pontuação) não se repete',
+  $q$select public.group_project_create('{"name": "projeto novo s152!", "priority": "important"}')$q$, 'duplicate_name');
+select tests.expect_error('S152 número já usado', format($q$select public.group_project_create('{"name": "Outro S152", "priority": "important", "number": %s}')$q$,
+  (select v from t_s152 where k = 'max0')), 'number_taken');
+select tests.expect_error('S152 prioridade fora das 4', $q$select public.group_project_create('{"name": "Outro S152", "priority": "alta"}')$q$, 'invalid_input');
+select tests.expect_error('S152 nome curto', $q$select public.group_project_create('{"name": "X", "priority": "urgent"}')$q$, 'invalid_input');
+select tests.expect_error('S152 responsável de fora da Groscove: a regra da ficha recusa e nada fica',
+  $q$select public.group_project_create('{"name": "Dono de Fora S152", "priority": "urgent", "owner_id": "c1520000-0000-4000-8000-000000000006"}')$q$, 'invalid_input');
+insert into t_s152 values ('free', public.group_project_create('{"name": "Número Livre S152", "priority": "structural", "number": 700}')::text);
+select tests.su();
+select tests.ok('S152 ... nada ficou do projeto recusado', not exists (select 1 from public.group_projects p where p.name = 'Dono de Fora S152'));
+select tests.ok('S152 número livre escolhido; depois dele, o próximo é 701',
+  ((select v::jsonb from t_s152 where k = 'free') ->> 'number')::int = 700
+  and (select public.group_project_next_number(public.groscove_agency_id()) = 701));
+
+-- 5) importação: reserva, Storage e as recusas antes de aplicar
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+select tests.expect_error('S152 reserva: só .xlsx ou .csv', $q$select public.group_project_import_reserve('{"mime_type": "application/pdf", "size_bytes": 10, "name": "a.pdf"}')$q$, 'invalid_file_type');
+select tests.expect_error('S152 reserva: até 5 MB', $q$select public.group_project_import_reserve('{"mime_type": "text/csv", "size_bytes": 6000000, "name": "a.csv"}')$q$, 'file_too_large');
+insert into t_s152 values ('i1', public.group_project_import_reserve(jsonb_build_object('mime_type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'size_bytes', 4096, 'name', 'Projetos do Will.xlsx'))::text);
+select tests.ok('S152 a reserva escolhe o caminho privado <agência>/plan-imports/<importação>.xlsx e o Storage aceita o envio dela',
+  ((select v::jsonb from t_s152 where k = 'i1') ->> 'path') = public.groscove_agency_id()::text || '/plan-imports/' || ((select v::jsonb from t_s152 where k = 'i1') ->> 'id') || '.xlsx'
+  and public.group_project_import_upload_allowed((select v::jsonb ->> 'path' from t_s152 where k = 'i1'))
+  and public.group_project_import_readable((select v::jsonb ->> 'path' from t_s152 where k = 'i1')));
+insert into storage.objects (bucket_id, name, owner_id, metadata)
+values ('agency-docs', (select v::jsonb ->> 'path' from t_s152 where k = 'i1'), auth.uid()::text, '{"mimetype":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","size":4096}');
+select tests.expect_error('S152 nem pelo Storage num caminho que não foi reservado',
+  format($q$insert into storage.objects (bucket_id, name, owner_id, metadata) values ('agency-docs', %L, auth.uid()::text, '{}')$q$,
+    public.groscove_agency_id()::text || '/plan-imports/c1520000-0000-4000-8000-0000000000e1.xlsx'), '42501');
+insert into t_s152 values ('i2', public.group_project_import_reserve('{"mime_type": "text/csv", "size_bytes": 10, "name": "sem arquivo.csv"}')::text);
+select tests.expect_error('S152 aplicar antes de enviar o arquivo: arquivo faltando',
+  format($q$select public.group_project_import_apply(%L, '{"sha256": "%s", "projects": []}')$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i2'), repeat('a', 64)), 'file_missing');
+select tests.expect_error('S152 aplicar com o resumo do arquivo fora do formato',
+  format($q$select public.group_project_import_apply(%L, '{"sha256": "abc", "projects": []}')$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i1')), 'invalid_input');
+select tests.login('c1520000-0000-4000-8000-000000000002', 'gestor2@s152.test');
+select tests.ok('S152 outro Gestor não envia nem lê a reserva de quem reservou',
+  not public.group_project_import_upload_allowed((select v::jsonb ->> 'path' from t_s152 where k = 'i1'))
+  and not public.group_project_import_readable((select v::jsonb ->> 'path' from t_s152 where k = 'i1'))
+  and (select count(*) from storage.objects where name = (select v::jsonb ->> 'path' from t_s152 where k = 'i1')) = 0);
+select tests.expect_error('S152 ... nem aplica a importação dela',
+  format($q$select public.group_project_import_apply(%L, '{"sha256": "%s", "projects": []}')$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i1'), repeat('a', 64)), 'not_found');
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+insert into t_s152 values ('i3', public.group_project_import_reserve('{"mime_type": "text/csv", "size_bytes": 10, "name": "velha.csv"}')::text);
+select tests.su();
+insert into storage.objects (bucket_id, name, owner_id, metadata)
+values ('agency-docs', (select v::jsonb ->> 'path' from t_s152 where k = 'i3'), 'c1520000-0000-4000-8000-000000000001', '{"mimetype":"text/csv","size":10}');
+update public.group_project_imports set created_at = now() - interval '2 hours' where id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i3');
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+select tests.expect_error('S152 reserva de mais de 1 hora não se aplica (envie de novo)',
+  format($q$select public.group_project_import_apply(%L, '{"sha256": "%s", "projects": []}')$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i3'), repeat('a', 64)), 'import_expired');
+
+-- 6) aplicar: o que entra e o que fica de fora, com o motivo
+insert into t_s152 values ('r1', public.group_project_import_apply((select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i1'), jsonb_build_object(
+  'sha256', repeat('b', 64), 'sheet', 'Projetos', 'rows_total', 8,
+  'settings', jsonb_build_object('header_row', 1, 'mapping', jsonb_build_object('name', 'Projeto', 'priority', 'Prioridade')),
+  'projects', jsonb_build_array(
+    jsonb_build_object('row', 2, 'data', jsonb_build_object('name', 'Importado Um S152', 'priority', 'important', 'category', 'Evento', 'score', 4.5,
+      'objective', 'Objetivo do Will', 'notes', 'Dependências: contrato', 'owner_id', 'c1520000-0000-4000-8000-000000000003',
+      'support_ids', jsonb_build_array('c1520000-0000-4000-8000-000000000004'), 'partner_id', 'c1520000-0000-4000-8000-0000000000b1',
+      'partner_owner_id', 'c1520000-0000-4000-8000-000000000005', 'value_cents', 990000, 'due_on', '2027-01-31', 'status', 'active')),
+    jsonb_build_object('row', 3, 'data', jsonb_build_object('name', 'importado um s152', 'priority', 'urgent')),
+    jsonb_build_object('row', 4, 'data', jsonb_build_object('name', 'PROJETO NOVO S152', 'priority', 'urgent')),
+    jsonb_build_object('row', 5, 'data', jsonb_build_object('name', 'Número Ocupado S152', 'priority', 'urgent', 'number', 700)),
+    jsonb_build_object('row', 6, 'data', jsonb_build_object('name', 'Dono Inválido S152', 'priority', 'urgent', 'owner_id', 'c1520000-0000-4000-8000-000000000006')),
+    jsonb_build_object('row', 7, 'data', jsonb_build_object('name', 'Importado Dois S152', 'priority', 'circumstantial', 'number', 650,
+      'owner_id', 'c1520000-0000-4000-8000-000000000003')),
+    jsonb_build_object('row', 8, 'data', jsonb_build_object('name', 'Importado Três S152', 'priority', 'structural')))))::text);
+select tests.ok('S152 resultado linha a linha: entra (no próximo número livre ou no escolhido), repetida na planilha, já existe (com o número), número usado, inválida (e as outras seguem)',
+  (select array_agg(x ->> 'outcome' order by (x ->> 'row')::int) from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x)
+    = array['created', 'repeated', 'exists', 'number_taken', 'invalid', 'created', 'created']
+  and (select x ->> 'number' from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x where (x ->> 'row')::int = 4)
+    = ((select v::jsonb from t_s152 where k = 'new') ->> 'number')
+  and (select (x ->> 'number')::int from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x where (x ->> 'row')::int = 5) = 700
+  and (select x ->> 'code' from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x where (x ->> 'row')::int = 6) = 'invalid_input'
+  and (select (x ->> 'number')::int from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x where (x ->> 'row')::int = 7) = 650
+  and (select (x ->> 'number')::int from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x where (x ->> 'row')::int = 2) = 701
+  and (select (x ->> 'number')::int from jsonb_array_elements((select v::jsonb -> 'result' from t_s152 where k = 'r1')) x where (x ->> 'row')::int = 8) = 702
+  and ((select v::jsonb from t_s152 where k = 'r1') ->> 'created')::int = 3 and ((select v::jsonb from t_s152 where k = 'r1') ->> 'skipped')::int = 4);
+select tests.su();
+select tests.ok('S152 os projetos importados guardam a importação e a linha, têm o modelo padrão e os campos da planilha pela regra da ficha',
+  (select count(*) = 3 and bool_and(p.import_id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i1'))
+          and array_agg(p.import_row order by p.import_row) = array[2, 7, 8]
+          and bool_and((select count(*) = 30 from public.group_project_steps s where s.project_id = p.id))
+   from public.group_projects p where p.name like 'Importado % S152')
+  and (select p.priority = 'important' and p.category = 'Evento' and p.score = 4.50 and p.objective = 'Objetivo do Will' and p.notes = 'Dependências: contrato'
+          and p.owner_id = 'c1520000-0000-4000-8000-000000000003' and p.support_ids = array['c1520000-0000-4000-8000-000000000004']::uuid[]
+          and p.partner_id = 'c1520000-0000-4000-8000-0000000000b1' and p.partner_owner_id = 'c1520000-0000-4000-8000-000000000005'
+          and p.value_cents = 990000 and p.due_on = '2027-01-31' and p.status = 'active'
+   from public.group_projects p where p.name = 'Importado Um S152')
+  and not exists (select 1 from public.group_projects p where p.name in ('Dono Inválido S152', 'importado um s152', 'Número Ocupado S152'))
+  and coalesce(current_setting('app.group_project_quiet', true), '') = '');
+select tests.ok('S152 calada projeto a projeto: nenhum "você é responsável" dos importados; no fim, um aviso por pessoa com a contagem (e nada para quem importou)',
+  not exists (select 1 from public.inbox_notifications n where n.kind in ('group_project_assigned', 'group_project_updated')
+              and n.entity_id in (select p.id from public.group_projects p where p.name like 'Importado % S152'))
+  and (select n.params ->> 'count' = '2' and n.params ->> 'file' = 'Projetos do Will.xlsx' and n.link = '/agencia/plano-de-projetos'
+       from public.inbox_notifications n where n.user_id = 'c1520000-0000-4000-8000-000000000003' and n.kind = 'group_project_imported')
+  and (select n.params ->> 'count' = '1' from public.inbox_notifications n where n.user_id = 'c1520000-0000-4000-8000-000000000004' and n.kind = 'group_project_imported')
+  and (select n.params ->> 'count' = '1' and n.link = '/projetos/plano'
+       from public.inbox_notifications n where n.user_id = 'c1520000-0000-4000-8000-000000000005' and n.kind = 'group_project_imported')
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1520000-0000-4000-8000-000000000001' and n.kind = 'group_project_imported'));
+select tests.ok('S152 a importação fica registrada: feita, com resumo do arquivo, aba, colunas, contagens e o resultado; auditoria',
+  (select i.status = 'done' and i.sha256 = repeat('b', 64) and i.sheet = 'Projetos' and i.rows_total = 8 and i.created_count = 3 and i.skipped_count = 4
+          and i.settings -> 'mapping' ->> 'name' = 'Projeto' and jsonb_array_length(i.result) = 7 and i.applied_at is not null
+   from public.group_project_imports i where i.id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i1'))
+  and exists (select 1 from public.admin_audit a where a.action = 'group_project.import' and a.resource_id = (select v::jsonb ->> 'id' from t_s152 where k = 'i1')));
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+select tests.expect_error('S152 a mesma importação não se aplica duas vezes',
+  format($q$select public.group_project_import_apply(%L, '{"sha256": "%s", "projects": []}')$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i1'), repeat('a', 64)), 'not_found');
+-- fora da importação, a ficha volta a avisar
+select tests.su();
+insert into t_s152 values ('p3', (select p.id::text from public.group_projects p where p.name = 'Importado Três S152'));
+select tests.login('c1520000-0000-4000-8000-000000000001', 'gestor@s152.test');
+select public.group_project_save((select v::uuid from t_s152 where k = 'p3'), '{"owner_id": "c1520000-0000-4000-8000-000000000004"}');
+select tests.su();
+select tests.ok('S152 depois da importação, a ficha avisa de novo quem vira responsável',
+  exists (select 1 from public.inbox_notifications n where n.user_id = 'c1520000-0000-4000-8000-000000000004' and n.kind = 'group_project_assigned'
+          and n.entity_id = (select p.id from public.group_projects p where p.name = 'Importado Três S152')));
+
+-- 7) histórico, original e contexto da prévia
+select tests.login('c1520000-0000-4000-8000-000000000002', 'gestor2@s152.test');
+select tests.ok('S152 outro Gestor vê o histórico (quem importou, o que entrou e o que ficou de fora) e baixa o original pela mesma regra',
+  (select x ->> 'created_by_name' = 'Gestor Groscove S152' and (x ->> 'created_count')::int = 3 and jsonb_array_length(x -> 'projects') = 3
+          and jsonb_array_length(x -> 'result') = 7 and x ->> 'name' = 'Projetos do Will.xlsx'
+   from jsonb_array_elements(public.group_project_imports_list()) x where x ->> 'id' = (select v::jsonb ->> 'id' from t_s152 where k = 'i1'))
+  and public.group_project_import_open((select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i1')) ->> 'path' = (select v::jsonb ->> 'path' from t_s152 where k = 'i1')
+  and public.group_project_import_readable((select v::jsonb ->> 'path' from t_s152 where k = 'i1'))
+  and (select count(*) from storage.objects where name = (select v::jsonb ->> 'path' from t_s152 where k = 'i1')) = 1);
+select tests.expect_error('S152 importação não feita não se abre', format($q$select public.group_project_import_open(%L)$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i2')), 'not_found');
+select tests.ok('S152 contexto da prévia: equipe e parceira com e-mail em minúscula, projetos e o resumo do arquivo já importado',
+  (select count(*) = 1 from jsonb_array_elements(public.group_project_import_context() -> 'members') m
+    where m ->> 'id' = 'c1520000-0000-4000-8000-000000000003' and m ->> 'email' = 'colab@s152.test' and m ->> 'name' = 'Colab S152')
+  and (select count(*) = 1 from jsonb_array_elements(public.group_project_import_context() -> 'partners') p, jsonb_array_elements(p -> 'members') m
+    where p ->> 'name' = 'Parceira S152' and m ->> 'name' = 'Pessoa Parceira S152' and m ->> 'email' = 'pessoa@parceira-s152.test')
+  and (select count(*) = 1 from jsonb_array_elements(public.group_project_import_context() -> 'projects') p where p ->> 'name' = 'Importado Um S152')
+  and (select count(*) = 1 from jsonb_array_elements(public.group_project_import_context() -> 'imports') i where i ->> 'sha256' = repeat('b', 64)));
+select tests.login('c1520000-0000-4000-8000-000000000003', 'colab@s152.test');
+select tests.ok('S152 colab não lê o original pelo Storage',
+  not public.group_project_import_readable((select v::jsonb ->> 'path' from t_s152 where k = 'i1'))
+  and (select count(*) from storage.objects where name = (select v::jsonb ->> 'path' from t_s152 where k = 'i1')) = 0);
+select tests.expect_error('S152 nem pela função', format($q$select public.group_project_import_open(%L)$q$, (select v::jsonb ->> 'id' from t_s152 where k = 'i1')), 'forbidden');
+
+-- 8) limpeza: reservas não aplicadas há mais de 24 h saem; a feita fica
+select tests.su();
+update public.group_project_imports set created_at = now() - interval '25 hours' where id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i2');
+select tests.ok('S152 limpeza: a reserva esquecida entra na lista do cron; a importação feita, não',
+  (select v::jsonb ->> 'path' from t_s152 where k = 'i2') in (select public.group_project_import_orphans(1000))
+  and (select v::jsonb ->> 'path' from t_s152 where k = 'i1') not in (select public.group_project_import_orphans(1000)));
+insert into t_s152 values ('purged', public.group_project_import_orphans_purge(array[(select v::jsonb ->> 'path' from t_s152 where k = 'i2'),
+  (select v::jsonb ->> 'path' from t_s152 where k = 'i1')])::text);
+select tests.ok('S152 ... e sai das linhas depois que o Storage apagou; a feita fica mesmo se o caminho dela vier junto',
+  (select v from t_s152 where k = 'purged') = '1'
+  and not exists (select 1 from public.group_project_imports i where i.id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i2'))
+  and exists (select 1 from public.group_project_imports i where i.id = (select (v::jsonb ->> 'id')::uuid from t_s152 where k = 'i1')));
+
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

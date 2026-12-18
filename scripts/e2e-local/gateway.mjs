@@ -193,19 +193,25 @@ async function readableObject(claims, bucket, name) {
   return rows[0] ?? null;
 }
 
-async function serveFile(req, res, bucket, name, metadata) {
+async function serveFile(req, res, bucket, name, metadata, downloadAs = null) {
   let bytes;
   try {
     bytes = await readFile(filePath(bucket, name));
   } catch {
     return send(req, res, 404, storageError(404, "not_found", "Object not found"));
   }
-  res.writeHead(200, {
+  const headers = {
     "content-type": metadata?.mimetype ?? "application/octet-stream",
     "content-length": bytes.length,
     "cache-control": "no-store",
     ...cors(req),
-  });
+  };
+  // como a Storage API: ?download (vazio = nome do objeto) manda baixar com o nome pedido
+  if (downloadAs !== null) {
+    const fileName = downloadAs || name.split("/").pop();
+    headers["content-disposition"] = `attachment; filename="${fileName.replace(/[^\x20-\x7e]|"/g, "_")}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+  }
+  res.writeHead(200, headers);
   res.end(bytes);
 }
 
@@ -225,7 +231,7 @@ async function serveSigned(req, res, url, bucket, name) {
   if (!payload || payload.url !== `${bucket}/${name}`) return send(req, res, 400, storageError(400, "InvalidSignature", "Invalid signature"));
   const [row] = await sql`select metadata from storage.objects where bucket_id = ${bucket} and name = ${name}`;
   if (!row) return send(req, res, 404, storageError(404, "not_found", "Object not found"));
-  return serveFile(req, res, bucket, name, row.metadata);
+  return serveFile(req, res, bucket, name, row.metadata, url.searchParams.get("download"));
 }
 
 async function removeMany(req, res, claims, bucket) {

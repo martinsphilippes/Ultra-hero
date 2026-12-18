@@ -210,11 +210,20 @@ export function parseJsonImport(text: string, fallbackSource = ""): ParseResult 
   return { ok: true, file: { format: "json", source: str(obj.source).trim() || fallbackSource, year, rows, meta } };
 }
 
-/** CSV (RFC 4180: aspas, aspas dobradas, quebra de linha dentro de aspas). Separador "," ou ";" (o da 1ª linha). */
-export function parseCsvRecords(text: string): string[][] {
+/**
+ * CSV (RFC 4180: aspas, aspas dobradas, quebra de linha dentro de aspas). Separador "," ou ";" (o da 1ª linha).
+ * Opções (importação do plano, 0152): `keepEmpty` mantém as linhas em branco (a "linha N" bate com a da planilha) e `tabs`
+ * aceita também o TAB como separador (texto copiado do Excel). Sem opções, o comportamento é o de sempre.
+ */
+export function parseCsvRecords(text: string, opts: { keepEmpty?: boolean; tabs?: boolean } = {}): string[][] {
   const src = text.replace(/^﻿/, "");
   const firstLine = src.split(/\r?\n/, 1)[0] ?? "";
-  const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
+  const count = (re: RegExp) => firstLine.match(re)?.length ?? 0;
+  const semi = count(/;/g);
+  const comma = count(/,/g);
+  const tab = opts.tabs ? count(/\t/g) : 0;
+  const sep = tab > semi && tab > comma ? "\t" : semi > comma ? ";" : ",";
+  const keep = (r: string[]) => opts.keepEmpty === true || r.some((c) => c.trim() !== "");
   const out: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -238,12 +247,13 @@ export function parseCsvRecords(text: string): string[][] {
       if (ch === "\r" && src[i + 1] === "\n") i++;
       row.push(field);
       field = "";
-      if (row.some((c) => c.trim() !== "")) out.push(row);
+      if (keep(row)) out.push(row);
       row = [];
     } else field += ch;
   }
   row.push(field);
-  if (row.some((c) => c.trim() !== "")) out.push(row);
+  // a última linha vazia (o arquivo termina com quebra de linha) não conta nem com keepEmpty
+  if (row.some((c) => c.trim() !== "") || (opts.keepEmpty === true && row.length > 1)) out.push(row);
   return out;
 }
 

@@ -4,7 +4,7 @@ import { collectYouTubeMetrics } from "@/lib/media/youtube-collect";
 import { drainPushOutbox } from "@/lib/push/dispatch";
 import { escalatePriorApprovals } from "@/lib/push/scans";
 import { runCronJob } from "../_lib/cron";
-import { cleanupAgencyDocOrphans, cleanupPlanOrphans, cleanupRoomOrphans } from "../_lib/agency-docs";
+import { cleanupAgencyDocOrphans, cleanupPlanImportOrphans, cleanupPlanOrphans, cleanupRoomOrphans } from "../_lib/agency-docs";
 
 // Gestão (0069), diário: alerta de creator sem contato há N dias (1×/semana) e de tarefa vencida (1×/dia),
 // limpeza de avisos antigos e de documentos pendentes, e o envio das notificações push que isso gerou.
@@ -153,6 +153,12 @@ async function handler(request: Request) {
       Object.assign(out, await cleanupPlanOrphans(admin));
     } catch (error) {
       out.plan_orphans_error = error instanceof Error ? error.message : String(error);
+    }
+    // 0152: planilhas da importação do plano reservadas e nunca aplicadas
+    try {
+      Object.assign(out, await cleanupPlanImportOrphans(admin));
+    } catch (error) {
+      out.plan_import_orphans_error = error instanceof Error ? error.message : String(error);
     }
     try {
       out.email = dueSoon.error ? "not_migrated" : await drainEmailOutbox(admin, getOriginFromRequest(request), 20_000);

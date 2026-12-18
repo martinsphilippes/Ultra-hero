@@ -118,6 +118,8 @@ export const INBOX_KINDS = [
   "routine_reminder",
   "routine_action",
   "routine_action_due",
+  // Importação do plano de projetos (0152): um aviso por pessoa e importação, com a contagem
+  "group_project_imported",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -171,6 +173,8 @@ export const WORK_PUSH_KINDS: readonly InboxKind[] = [
   "routine_reminder",
   "routine_action",
   "routine_action_due",
+  // 0152: projetos importados (um aviso por pessoa e importação)
+  "group_project_imported",
 ];
 
 export function inboxKindWorkPushes(kind: string): boolean {
@@ -260,6 +264,8 @@ export const INBOX_TOKENS = [
   // 0151: rotina semanal (dia da semana, horário, hoje/amanhã, formato e se é só previsto, local, prazo e situação do
   // encaminhamento)
   "weekday", "time", "when", "mode", "tentative", "location", "due", "state",
+  // 0152: nome da planilha importada
+  "file",
 ] as const;
 
 /** Valores para o texto do aviso: todos os tokens conhecidos (vazios por padrão) + os parâmetros que o aviso traz. */
