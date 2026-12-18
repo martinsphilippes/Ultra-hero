@@ -97,7 +97,7 @@ export function FollowButton({ creatorId, heroName, initialFollowing, signedIn, 
       apply({ type: "toggle" });
       const result = await toggleHeroFavorite({ creatorId, favorite: next, path });
       if (!result.ok) {
-        toast({ title: result.error === "hero_unavailable" ? t("unavailable") : t("error"), variant: "error" });
+        toast({ title: result.error === "hero_unavailable" ? t("unavailable") : result.error === "own_page" ? t("ownPage") : t("error"), variant: "error" });
         return;
       }
       setConfirmedFollow(creatorId, next);

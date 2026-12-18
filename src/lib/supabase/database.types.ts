@@ -8693,6 +8693,8 @@ export type Database = {
           audience: NonNullable<Json>;
           avg_reach: number | null;
           avg_views: number | null;
+          collect_error: string | null;
+          collected_at: string | null;
           created_at: string;
           declared_by: string | null;
           declared_side: string;
@@ -8700,7 +8702,10 @@ export type Database = {
           followers: number | null;
           handle: string;
           id: string;
+          metric_source: string;
+          monthly_listeners: number | null;
           network: string;
+          origin: string | null;
           source: string;
           talent_id: string;
           updated_at: string;
@@ -8713,6 +8718,8 @@ export type Database = {
           audience?: NonNullable<Json>;
           avg_reach?: number | null;
           avg_views?: number | null;
+          collect_error?: string | null;
+          collected_at?: string | null;
           created_at?: string;
           declared_by?: string | null;
           declared_side: string;
@@ -8720,7 +8727,10 @@ export type Database = {
           followers?: number | null;
           handle: string;
           id?: string;
+          metric_source?: string;
+          monthly_listeners?: number | null;
           network: string;
+          origin?: string | null;
           source?: string;
           talent_id: string;
           updated_at?: string;
@@ -8732,6 +8742,8 @@ export type Database = {
           audience?: NonNullable<Json>;
           avg_reach?: number | null;
           avg_views?: number | null;
+          collect_error?: string | null;
+          collected_at?: string | null;
           created_at?: string;
           declared_by?: string | null;
           declared_side?: string;
@@ -8739,7 +8751,10 @@ export type Database = {
           followers?: number | null;
           handle?: string;
           id?: string;
+          metric_source?: string;
+          monthly_listeners?: number | null;
           network?: string;
+          origin?: string | null;
           source?: string;
           talent_id?: string;
           updated_at?: string;
@@ -13516,6 +13531,23 @@ isOneToOne: false
       talent_social_save: {
         Args: { p_data: Json; p_id: string | null; p_talent: string };
         Returns: string;
+      };
+      talent_social_collect_queue: {
+        Args: { p_limit?: number; p_network: string };
+        Returns: { handle: string; id: string; url: string | null }[];
+      };
+      talent_social_collected: { Args: { p_rows: Json }; Returns: number };
+      hero_public_numbers: {
+        Args: { p_creator: string };
+        Returns: {
+          as_of: string;
+          followers: number | null;
+          handle: string;
+          metric_source: string;
+          monthly_listeners: number | null;
+          network: string;
+          url: string | null;
+        }[];
       };
       agency_talent_set_catalog: {
         Args: { p_talent: string; p_visible: boolean };

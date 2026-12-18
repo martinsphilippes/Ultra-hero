@@ -319,6 +319,7 @@
     "too_many_segments": "Elige como máximo 5 segmentos.",
     "too_many_networks": "Se alcanzó el límite de redes.",
     "duplicate_network": "Esta red con este perfil ya está registrada.",
+    "origin_required": "Indica de dónde salió el número (ej.: perfil público, panel de la red, Spotify for Artists).",
     "consent_required": "Requiere el consentimiento de uso comercial.",
     "invalid_file_type": "Tipo de archivo no aceptado.",
     "file_too_large": "Archivo de más de 20 MB.",

@@ -32,8 +32,12 @@ export async function toggleHeroFavorite(input: { creatorId: string; favorite: b
     const { creatorId, favorite, path } = parsed.data;
     if (favorite) {
       const { error } = await supabase.from("hero_favorites").upsert({ user_id: user.id, creator_id: creatorId }, { onConflict: "user_id,creator_id", ignoreDuplicates: true });
-      // 42501: Hero fora do ar (política hero_favorites_insert_own)
-      if (error) return error.code === "42501" ? { ok: false, error: "hero_unavailable" } : fail(error.message);
+      // 42501 (política hero_favorites_insert_own): a própria página (A7, 0154) ou Hero fora do ar
+      if (error?.code === "42501") {
+        const { data: own } = await supabase.from("creator_profiles").select("id").eq("id", creatorId).eq("user_id", user.id).maybeSingle();
+        return { ok: false, error: own ? "own_page" : "hero_unavailable" };
+      }
+      if (error) return fail(error.message);
       await trackEvent("favorite.add", { item_type: "hero", item_id: creatorId });
     } else {
       const { error } = await supabase.from("hero_favorites").delete().eq("user_id", user.id).eq("creator_id", creatorId);

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { LOGIN_HOME, safeNext } from "@/lib/auth/safe-next";
+import { safeLoginNext } from "@/lib/auth/safe-next";
 import { onNativeMessage, postToNative } from "@/lib/native-app/client";
 import { createClient } from "@/lib/supabase/client";
 import { AuthAlert } from "./AuthAlert";
@@ -50,7 +50,7 @@ export function AppleButton({ next, size = "md" }: AppleButtonProps) {
             supabase.from("profiles").update({ display_name: fullName }).eq("id", data.user.id),
           ]);
         }
-        window.location.assign(safeNext(next, LOGIN_HOME));
+        window.location.assign(safeLoginNext(next));
       }),
     [next],
   );

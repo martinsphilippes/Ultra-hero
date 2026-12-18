@@ -10,6 +10,7 @@ import { TILE_GRID } from "@/components/discover/grid";
 import { InlineError } from "@/components/discover/InlineError";
 import { HeroBio } from "@/components/discover/personalities/HeroBio";
 import { HeroPageViewTracker } from "@/components/discover/personalities/HeroPageViewTracker";
+import { HeroPublicNumbers } from "@/components/discover/personalities/HeroPublicNumbers";
 import { LibraryHighlights } from "@/components/discover/personalities/LibraryHighlights";
 import { FollowButton } from "@/components/heroes/FollowButton";
 import { AvatarQuickEdit } from "@/components/creator/AvatarQuickEdit";
@@ -26,6 +27,7 @@ import { hubHref, loadCreator, loadCreatorHub } from "@/lib/catalog/creator-hub"
 import { effectiveRightsStatus, showsFictionalBadge } from "@/lib/catalog/rights";
 import { getFollowContext } from "@/lib/heroes/follow-context";
 import { loadFollowerCount } from "@/lib/heroes/follow-queries";
+import { loadHeroPublicNumbers } from "@/lib/heroes/public-numbers-server";
 import { loadCreatorBrandChips, loadSmartTagsFor } from "@/lib/brands/queries";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -51,7 +53,13 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
   const tab = first(raw.tab);
   if (tab !== undefined) permanentRedirect(hubHref(slug, tab === "produtos" || tab === "programas" ? tab : undefined));
 
-  const [creator, t, tl, locale] = await Promise.all([loadCreator(slug), getTranslations("discover.personalities.profile"), getTranslations("discover.personalities.libraries"), getLocale()]);
+  const [creator, t, tl, tf, locale] = await Promise.all([
+    loadCreator(slug),
+    getTranslations("discover.personalities.profile"),
+    getTranslations("discover.personalities.libraries"),
+    getTranslations("follows.button"),
+    getLocale(),
+  ]);
   if (!creator) notFound();
 
   // RB-05: só "autorizado" com titular documentado e dentro da validade aparece como autorizado. O selo "Perfil
@@ -64,12 +72,14 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
   const rightsNote = creator.rights_note?.trim() || null;
   const showRightsNote = rights === "authorized" || fictional || rightsNote !== null;
   const supabase = await createClient();
-  const [hub, follow, followers, brands] = await Promise.all([
+  const [hub, follow, followers, brands, publicNumbers] = await Promise.all([
     loadCreatorHub(creator),
     getFollowContext(),
     loadFollowerCount(supabase, creator.id),
     // marcas do Hero (0062); sem a 0062, nenhuma
     loadCreatorBrandChips(supabase, creator.id),
+    // números públicos das redes (0154, A15): só o que a equipe confirmou ou a API oficial leu
+    loadHeroPublicNumbers(creator.id),
   ]);
   const hasError = hub.errors.contents || hub.errors.programs || hub.errors.products;
 
@@ -134,8 +144,15 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
         </div>
         {/* Marcas do Hero (0062): logos em chips com o tipo de relação; rolagem lateral quando são muitas */}
         <BrandStrip brands={brands} heroName={creator.name} />
-        {/* Seguir (hero_favorites, 0054) com a contagem pública de seguidores (0056) */}
-        {follow.available ? (
+        {/* Seguir (hero_favorites, 0054) com a contagem pública de seguidores (0056). A7: a dona ou o dono da página não
+            segue a si mesmo (o banco recusa, 0154): vê só a contagem. */}
+        {follow.available && ownsPage ? (
+          followers === null ? null : (
+            <p className="type-caption type-numeric text-fg-muted" data-testid="hero-followers">
+              {followers === 1 ? tf("followersOne") : tf("followersOther", { n: followers })}
+            </p>
+          )
+        ) : follow.available ? (
           <div data-testid="hero-follow">
             <FollowButton
               creatorId={creator.id}
@@ -151,6 +168,7 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
         {/* denunciar e bloquear (0071, diretriz 1.2 da App Store) */}
         <ReportBlockActions creatorId={creator.id} heroName={creator.name} signedIn={follow.signedIn} path={`/personalities/${creator.slug}`} />
         <HeroBio headline={creator.headline} bio={creator.bio} />
+        <HeroPublicNumbers numbers={publicNumbers} />
         {/* perfil do chef: especialidades e credenciais aprovadas pelo admin (P7) */}
         <ChefHighlights creatorId={creator.id} />
         {/* Colecionáveis do Hero ao vivo/agendados (0057); sem item, nada */}

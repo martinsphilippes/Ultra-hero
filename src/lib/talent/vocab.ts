@@ -3,6 +3,21 @@
 export const NETWORKS = ["groscove_ultra", "instagram", "tiktok", "youtube", "x", "facebook", "kwai", "twitch", "linkedin", "pinterest", "threads", "other"] as const;
 export type Network = (typeof NETWORKS)[number];
 
+/** Redes das contas do Casting (0154: + Spotify só aqui; entregas, campanhas, patrocínios e chamadas seguem com NETWORKS). */
+export const SOCIAL_NETWORKS = ["groscove_ultra", "instagram", "tiktok", "youtube", "spotify", "x", "facebook", "kwai", "twitch", "linkedin", "pinterest", "threads", "other"] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
+/** D12: as redes dos números públicos da página do Hero, na ordem em que aparecem. */
+export const PUBLIC_NUMBER_NETWORKS = ["youtube", "instagram", "tiktok", "spotify"] as const satisfies readonly SocialNetwork[];
+export type PublicNumberNetwork = (typeof PUBLIC_NUMBER_NETWORKS)[number];
+
+/** D12: redes com leitura automática por API oficial gratuita (TikTok e Spotify ficam à mão). */
+export const API_NETWORKS = ["youtube", "instagram"] as const satisfies readonly SocialNetwork[];
+
+/** 0154: motivos de a leitura automática não trazer o número. */
+export const COLLECT_ERRORS = ["not_found", "not_available", "hidden"] as const;
+export type CollectError = (typeof COLLECT_ERRORS)[number];
+
 export const AGE_BANDS = ["13-17", "18-24", "25-34", "35-44", "45-54", "55+"] as const;
 export type AgeBand = (typeof AGE_BANDS)[number];
 

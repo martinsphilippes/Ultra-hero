@@ -1,6 +1,6 @@
 import type { KitStats, PortfolioItem } from "./kit-auto";
 import type { Audience } from "./schemas";
-import { AGE_BANDS, GENDER_KEYS, isKitField, STALE_METRIC_DAYS, type KitField, type Network } from "./vocab";
+import { AGE_BANDS, GENDER_KEYS, isKitField, STALE_METRIC_DAYS, type CollectError, type KitField, type SocialNetwork } from "./vocab";
 
 // Media kit (lógica pura, testada): a prévia do editor e a página pública /kit usam o mesmo formato,
 // o de public.media_kit_resolve (0065). Nunca há valor (cachê, preço) aqui.
@@ -9,7 +9,7 @@ export type DeclaredSide = "talent" | "agency" | "integration";
 
 /** Rede como o kit a devolve: só as métricas marcadas aparecem (chave ausente = não marcada). */
 export type KitNetwork = {
-  network: Network;
+  network: SocialNetwork;
   handle: string;
   url?: string | null;
   source: "declared" | "integration";
@@ -44,7 +44,7 @@ export type ResolvedKit = {
 
 /** Rede completa (como o banco guarda), antes do filtro de campos. */
 export type SocialRow = {
-  network: Network;
+  network: SocialNetwork;
   handle: string;
   url: string | null;
   followers: number | null;
@@ -56,6 +56,13 @@ export type SocialRow = {
   as_of: string;
   declared_side: DeclaredSide;
   updated_at: string;
+  /** 0154 (ausentes antes da migração): ouvintes mensais do Spotify, origem digitada pela equipe, de onde veio o
+   *  número atual, a última leitura automática e o motivo quando a API não trouxe o número. */
+  monthly_listeners?: number | null;
+  origin?: string | null;
+  metric_source?: "manual" | "api";
+  collected_at?: string | null;
+  collect_error?: CollectError | null;
 };
 
 export type KitSource = {

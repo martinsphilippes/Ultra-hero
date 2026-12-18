@@ -319,6 +319,7 @@
     "too_many_segments": "Choose at most 5 segments.",
     "too_many_networks": "Network limit reached.",
     "duplicate_network": "This network with this handle is already registered.",
+    "origin_required": "Say where the number came from (e.g. public profile, the network's dashboard, Spotify for Artists).",
     "consent_required": "Requires commercial use consent.",
     "invalid_file_type": "File type not accepted.",
     "file_too_large": "File over 20 MB.",

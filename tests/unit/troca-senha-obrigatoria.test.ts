@@ -129,7 +129,7 @@ describe("tela Crie sua senha", () => {
     state.appMetadata = { access: "approved", must_change_password: true };
     state.refreshedMetadata = { access: "approved", must_change_password: false };
     const r = await run(forcedPasswordChangeAction(idle, form({ password: "NovaSenha#2026", confirmPassword: "NovaSenha#2026" })));
-    expect(r).toEqual({ redirect: "/personalities" });
+    expect(r).toEqual({ redirect: "/entrada" });
     expect(state.updateUserCalls).toEqual([{ password: "NovaSenha#2026" }]);
     expect(state.adminUpdates).toEqual([[USER_ID, { app_metadata: { must_change_password: false } }]]);
     expect(state.signOutScopes).toEqual(["others"]);

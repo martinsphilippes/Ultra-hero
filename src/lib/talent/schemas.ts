@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { emailSchema, httpsUrl } from "@/lib/agency/schemas";
 import { CASTING_COUNTRIES } from "./country";
-import { AGE_BANDS, AVAILABILITIES, COMMERCIAL_STATUSES, GENDER_KEYS, KIT_FIELDS, NETWORKS, UFS, US_STATES } from "./vocab";
+import { AGE_BANDS, AVAILABILITIES, COMMERCIAL_STATUSES, GENDER_KEYS, KIT_FIELDS, SOCIAL_NETWORKS, UFS, US_STATES } from "./vocab";
 
 // Formas dos formulários do casting e do media kit (os checks e as RPCs da 0065 são a regra).
 
@@ -49,20 +49,42 @@ export const handleSchema = z
   .transform((h) => h.replace(/^@/, ""))
   .pipe(z.string().min(1).max(60).regex(/^\S+$/));
 
-export const socialSchema = z.object({
-  talentId: z.uuid(),
-  id: z.uuid().nullable(),
-  network: z.enum(NETWORKS),
-  handle: handleSchema,
-  url: z.union([z.literal(""), httpsUrl]),
-  followers: metric,
-  avgViews: metric,
-  avgReach: metric,
-  /** Pontos-base (2,35% = 235). */
-  engagementBp: z.number().int().min(0).max(10000).nullable(),
-  asOf: z.string().refine((v) => asOfInRange(v), { message: "as_of" }),
-  audience: audienceSchema,
-});
+/** 0154: de onde veio o número digitado ("Perfil público", "Spotify for Artists"...): 2 a 140 caracteres, uma linha. */
+export const ORIGIN_MAX = 140;
+export const originSchema = z
+  .string()
+  .trim()
+  .max(ORIGIN_MAX)
+  .refine((v) => v === "" || v.length >= 2, { message: "origin_short" })
+  // eslint-disable-next-line no-control-regex
+  .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), { message: "origin_control" });
+
+/** D12: a equipe (portal da Indústria) informa a origem sempre que grava um número; o Hero pode deixar em branco. */
+export function originMissing(portal: "agency" | "office", input: { followers: number | null; monthlyListeners?: number | null; origin?: string }): boolean {
+  return portal === "agency" && (input.followers !== null || (input.monthlyListeners ?? null) !== null) && (input.origin ?? "").trim() === "";
+}
+
+export const socialSchema = z
+  .object({
+    talentId: z.uuid(),
+    id: z.uuid().nullable(),
+    // 0154: + Spotify (só nas contas do Casting)
+    network: z.enum(SOCIAL_NETWORKS),
+    handle: handleSchema,
+    url: z.union([z.literal(""), httpsUrl]),
+    followers: metric,
+    avgViews: metric,
+    avgReach: metric,
+    /** Pontos-base (2,35% = 235). */
+    engagementBp: z.number().int().min(0).max(10000).nullable(),
+    asOf: z.string().refine((v) => asOfInRange(v), { message: "as_of" }),
+    audience: audienceSchema,
+    /** 0154: ouvintes mensais (só Spotify) */
+    monthlyListeners: metric.optional().default(null),
+    /** 0154: origem do número digitado ("" = sem origem) */
+    origin: originSchema.optional().default(""),
+  })
+  .refine((d) => d.monthlyListeners === null || d.network === "spotify", { message: "listeners_spotify_only", path: ["monthlyListeners"] });
 export type SocialInput = z.input<typeof socialSchema>;
 
 export const kitSchema = z.object({

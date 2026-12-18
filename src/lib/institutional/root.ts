@@ -9,7 +9,7 @@
 // - "Pular e explorar" grava um cookie (EXPLORE_COOKIE): depois disso, o logo/"Início" ("/") leva ao app em vez
 //   de devolver o visitante à apresentação a cada clique. Não é dado pessoal nem rastreio; só uma preferência.
 // - O fluxo de autenticação não muda: os botões levam ao /login (cadastro rápido) e ao /login?mode=password.
-import { LOGIN_HOME } from "@/lib/auth/safe-next";
+import { HERO_TAB, LOGIN_HOME } from "@/lib/auth/safe-next";
 
 export const INSTITUTIONAL_PATH = "/conheca";
 /** "Conheça o Groscove Ultra": a apresentação completa (a antiga /conheca), para quem já está no app. */
@@ -41,10 +41,11 @@ export const NATIVE_VISITOR_ENTRY = ABOUT_ENABLED ? ABOUT_PATH : "/login";
 
 /** Para onde "/" leva cada visitante. */
 export function rootDestination(visitor: RootVisitor): string {
+  // D7: com sessão, a entrada (Portal de quem tem portal, aba Hero dos demais)
   if (visitor.signedIn) return LOGIN_HOME;
   if (visitor.nativeApp) return NATIVE_VISITOR_ENTRY;
-  if (visitor.explored) return LOGIN_HOME;
+  if (visitor.explored) return HERO_TAB;
   if (TEASER_ENABLED) return INSTITUTIONAL_PATH;
   // teaser oculto: o visitante vê a apresentação clássica (/sobre) ou, se ela também estiver fechada, o app
-  return ABOUT_ENABLED ? ABOUT_PATH : LOGIN_HOME;
+  return ABOUT_ENABLED ? ABOUT_PATH : HERO_TAB;
 }

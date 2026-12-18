@@ -6,13 +6,14 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { Badge, Button, DatePicker, Dialog, FormField, Input, NumberInput, Select, useToast } from "@/components/ui";
 import { deleteSocialAction, saveSocialAction } from "@/lib/talent/actions";
 import { formatBp, formatCount } from "@/lib/talent/media-kit";
-import { asOfInRange, audienceSchema, parseCount, percentToBp, type Audience } from "@/lib/talent/schemas";
-import { AGE_BANDS, GENDER_KEYS, NETWORKS, UFS, type Network } from "@/lib/talent/vocab";
+import { followersLabelKey } from "@/lib/talent/public-numbers";
+import { asOfInRange, audienceSchema, ORIGIN_MAX, originMissing, originSchema, parseCount, percentToBp, type Audience } from "@/lib/talent/schemas";
+import { AGE_BANDS, GENDER_KEYS, NETWORKS, SOCIAL_NETWORKS, UFS, type CollectError, type SocialNetwork } from "@/lib/talent/vocab";
 import { MetricSource } from "./MetricSource";
 
 export type SocialItem = {
   id: string;
-  network: Network;
+  network: SocialNetwork;
   handle: string;
   url: string | null;
   followers: number | null;
@@ -24,16 +25,33 @@ export type SocialItem = {
   as_of: string;
   declared_side: "talent" | "agency" | "integration";
   updated_at: string;
+  /** 0154 (ausentes antes da migração) */
+  monthly_listeners?: number | null;
+  origin?: string | null;
+  metric_source?: "manual" | "api";
+  collected_at?: string | null;
+  collect_error?: CollectError | null;
 };
 
-type Props = { portal: "agency" | "office"; talentId: string; accounts: SocialItem[]; canEdit: boolean };
+type Props = {
+  portal: "agency" | "office";
+  talentId: string;
+  accounts: SocialItem[];
+  canEdit: boolean;
+  /** false enquanto a 0154 não chegou ao banco: sem Spotify, ouvintes mensais e origem */
+  numbersReady?: boolean;
+  /** redes com leitura automática ligada no servidor (YouTube, Instagram) */
+  autoRead?: readonly string[];
+};
 
 type Draft = {
   id: string | null;
-  network: Network;
+  network: SocialNetwork;
   handle: string;
   url: string;
   followers: string;
+  monthlyListeners: string;
+  origin: string;
   avgViews: string;
   avgReach: string;
   engagement: string;
@@ -59,6 +77,8 @@ function toDraft(item: SocialItem | null): Draft {
     handle: item?.handle ?? "",
     url: item?.url ?? "",
     followers: item?.followers?.toString() ?? "",
+    monthlyListeners: item?.monthly_listeners?.toString() ?? "",
+    origin: item?.origin ?? "",
     avgViews: item?.avg_views?.toString() ?? "",
     avgReach: item?.avg_reach?.toString() ?? "",
     engagement: item?.engagement_bp === null || item?.engagement_bp === undefined ? "" : bpText(item.engagement_bp),
@@ -101,8 +121,10 @@ function draftAudience(d: Draft): Audience | null {
 }
 
 // Redes declaradas (critério 2 e 3 da etapa B): cada número é "declarado" com a data do dado; vazio é
-// "não informado" (nunca zero). Integração automática fica para depois (a tela diz "em breve").
-export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
+// "não informado" (nunca zero). 0154 (D12): Spotify com ouvintes mensais; a equipe informa a origem do número que digita;
+// YouTube e Instagram podem vir da leitura automática pela API oficial (a tela diz quais estão ligadas e o motivo quando
+// a API não trouxe o número).
+export function SocialEditor({ portal, talentId, accounts, canEdit, numbersReady = true, autoRead = [] }: Props) {
   const t = useTranslations("mediaKit.social");
   const tn = useTranslations("mediaKit.networks");
   const tv = useTranslations("mediaKit.view");
@@ -123,13 +145,17 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
     if (!draft) return;
     setError(null);
     const followers = parseCount(draft.followers);
+    const monthlyListeners = numbersReady && draft.network === "spotify" ? parseCount(draft.monthlyListeners) : null;
+    const origin = numbersReady ? draft.origin.trim() : "";
     const avgViews = parseCount(draft.avgViews);
     const avgReach = parseCount(draft.avgReach);
     const engagementBp = percentToBp(draft.engagement);
     const audience = draftAudience(draft);
-    if (followers === undefined || avgViews === undefined || avgReach === undefined || engagementBp === undefined) return setError(t("invalidNumber"));
+    if (followers === undefined || monthlyListeners === undefined || avgViews === undefined || avgReach === undefined || engagementBp === undefined) return setError(t("invalidNumber"));
     if (!asOfInRange(draft.asOf)) return setError(t("invalidAsOf"));
     if (!audience) return setError(t("invalidAudience"));
+    if (numbersReady && originMissing(portal, { followers, monthlyListeners, origin })) return setError(t("originRequired"));
+    if (!originSchema.safeParse(origin).success) return setError(t("originInvalid"));
     start(async () => {
       const result = await saveSocialAction(portal, {
         talentId,
@@ -143,6 +169,8 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
         engagementBp,
         asOf: draft.asOf,
         audience,
+        monthlyListeners,
+        origin,
       });
       if (!result.ok) return setError(result.error);
       toast({ title: result.message, variant: "success" });
@@ -168,7 +196,14 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
           </Button>
         ) : null}
       </div>
-      <p className="rounded-xl border border-dashed border-border px-3 py-2 type-caption text-fg-muted">{t("integrationSoon")}</p>
+      <p className="rounded-xl border border-dashed border-border px-3 py-2 type-caption text-fg-muted" data-testid="social-auto-read">
+        {!numbersReady
+          ? t("integrationSoon")
+          : autoRead.length > 0
+            ? t("autoReadOn", { networks: new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(autoRead.map((n) => tn(n))) })
+            : t("autoReadOff")}
+        {portal === "office" ? ` ${t("officePublic")}` : ""}
+      </p>
 
       {accounts.length === 0 ? (
         <p className="rounded-2xl border border-border bg-surface p-4 type-body-sm text-fg-muted">{t("empty")}</p>
@@ -186,7 +221,8 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
                 {(
                   [
-                    ["followers", formatCount(a.followers, locale)],
+                    [followersLabelKey(a.network), formatCount(a.followers, locale)],
+                    ...(a.network === "spotify" ? ([["monthlyListeners", formatCount(a.monthly_listeners ?? null, locale)]] as const) : []),
                     ["views", formatCount(a.avg_views, locale)],
                     ["reach", formatCount(a.avg_reach, locale)],
                     ["engagement", a.engagement_bp === null ? null : formatBp(a.engagement_bp, locale)],
@@ -198,7 +234,13 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
                   </div>
                 ))}
               </dl>
-              <MetricSource asOf={a.as_of} side={a.declared_side} declaredAt={a.updated_at} />
+              <MetricSource asOf={a.as_of} side={a.declared_side} declaredAt={a.updated_at} metricSource={a.metric_source} />
+              {a.origin ? <p className="type-caption text-fg-muted" data-testid="social-origin">{t("originShown", { origin: a.origin })}</p> : null}
+              {a.collect_error ? (
+                <p className="type-caption text-warning" data-testid="social-collect-error">
+                  {t(`collectError.${a.collect_error}`)}
+                </p>
+              ) : null}
               {canEdit && a.source === "declared" ? (
                 <div className="flex gap-2">
                   <Button type="button" size="sm" variant="secondary" leadingIcon={<Pencil />} onClick={() => setDraft(toDraft(a))} disabled={pending}>
@@ -234,8 +276,8 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
           <form id={formId} onSubmit={submit} className="flex flex-col gap-4" noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label={t("network")} required>
-                <Select value={draft.network} onChange={(e) => set("network", e.target.value as Network)} disabled={pending}>
-                  {NETWORKS.map((n) => (
+                <Select value={draft.network} onChange={(e) => set("network", e.target.value as SocialNetwork)} disabled={pending}>
+                  {(numbersReady ? SOCIAL_NETWORKS : NETWORKS).map((n) => (
                     <option key={n} value={n}>
                       {tn(n)}
                     </option>
@@ -250,9 +292,14 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
               <Input type="url" inputMode="url" value={draft.url} onChange={(e) => set("url", e.target.value)} disabled={pending} />
             </FormField>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <FormField label={tv("followers")}>
+              <FormField label={tv(followersLabelKey(draft.network))}>
                 <NumberInput value={draft.followers} max={1_000_000_000} onValueChange={(text) => set("followers", text)} disabled={pending} />
               </FormField>
+              {numbersReady && draft.network === "spotify" ? (
+                <FormField label={tv("monthlyListeners")}>
+                  <NumberInput value={draft.monthlyListeners} max={1_000_000_000} onValueChange={(text) => set("monthlyListeners", text)} disabled={pending} />
+                </FormField>
+              ) : null}
               <FormField label={tv("views")}>
                 <NumberInput value={draft.avgViews} max={1_000_000_000} onValueChange={(text) => set("avgViews", text)} disabled={pending} />
               </FormField>
@@ -263,9 +310,16 @@ export function SocialEditor({ portal, talentId, accounts, canEdit }: Props) {
                 <Input inputMode="decimal" value={draft.engagement} onChange={(e) => set("engagement", e.target.value)} disabled={pending} />
               </FormField>
             </div>
-            <FormField label={t("asOf")} hint={t("asOfHint")} required>
-              <DatePicker value={draft.asOf} max={today()} onChange={(value) => set("asOf", value)} disabled={pending} className="w-fit" />
-            </FormField>
+            <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+              <FormField label={t("asOf")} hint={t("asOfHint")} required>
+                <DatePicker value={draft.asOf} max={today()} onChange={(value) => set("asOf", value)} disabled={pending} className="w-fit" />
+              </FormField>
+              {numbersReady ? (
+                <FormField label={t("origin")} hint={portal === "agency" ? t("originHintAgency") : t("originHintOffice")}>
+                  <Input value={draft.origin} maxLength={ORIGIN_MAX} autoComplete="off" onChange={(e) => set("origin", e.target.value)} disabled={pending} data-testid="social-origin-input" />
+                </FormField>
+              ) : null}
+            </div>
             <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-3">
               <legend className="px-1 text-sm font-semibold text-fg">{t("audienceTitle")}</legend>
               <p className="type-caption text-fg-muted">{t("audienceHint")}</p>

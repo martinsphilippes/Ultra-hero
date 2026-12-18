@@ -13,13 +13,15 @@ export type FollowContext = {
   /** No app das lojas: push de posts de Heros já ligado com aparelho registrado. */
   pushReady: boolean;
   nativeApp: boolean;
+  /** A7 (0154): páginas de Hero da própria pessoa — ninguém segue a si mesmo (o botão some; o banco recusa). */
+  own: ReadonlySet<string>;
 };
 
 // Contexto do botão Seguir para a requisição (memoizado): quem está logado, quem segue e o push.
 export const getFollowContext = cache(async (): Promise<FollowContext> => {
   const [user, nativeApp] = await Promise.all([getUser(), getNativeApp()]);
   const supabase = await createClient();
-  const [follows, pushReady] = await Promise.all([
+  const [follows, pushReady, own] = await Promise.all([
     loadMyFollows(supabase, user?.id ?? null),
     user && nativeApp
       ? Promise.all([
@@ -27,6 +29,13 @@ export const getFollowContext = cache(async (): Promise<FollowContext> => {
           supabase.from("push_tokens").select("token", { count: "exact", head: true }).eq("user_id", user.id),
         ]).then(([prefs, tokens]) => Boolean(prefs.data?.channel_push && prefs.data?.hero_posts && (tokens.count ?? 0) > 0))
       : Promise.resolve(false),
+    user
+      ? supabase
+          .from("creator_profiles")
+          .select("id")
+          .eq("user_id", user.id)
+          .then(({ data }) => (data ?? []).map((r) => r.id))
+      : Promise.resolve([] as string[]),
   ]);
-  return { signedIn: Boolean(user), available: follows.available, following: new Set(follows.ids), pushReady, nativeApp: Boolean(nativeApp) };
+  return { signedIn: Boolean(user), available: follows.available, following: new Set(follows.ids), pushReady, nativeApp: Boolean(nativeApp), own: new Set(own) };
 });

@@ -43,6 +43,9 @@ export async function saveSocialAction(portal: Portal, input: SocialInput): Prom
         engagement_bp: d.engagementBp,
         as_of: d.asOf,
         audience: d.audience,
+        // 0154 (antes dela a RPC ignora as duas chaves)
+        monthly_listeners: d.monthlyListeners,
+        origin: d.origin,
       },
     });
     if (error) return fail(portal, error);
