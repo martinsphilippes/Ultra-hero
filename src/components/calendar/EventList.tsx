@@ -6,6 +6,7 @@ import { PlatformBadges, useCollectionLabel } from "@/components/platform-calend
 import { Badge, EmptyState } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
+import { isRoutineEventKey } from "@/lib/agenda-routine/model";
 import { eventDays, zonedDayKey } from "@/lib/calendar/grid";
 import type { CalendarEvent } from "@/lib/calendar/queries";
 import { EventActions } from "./EventEditor";
@@ -45,6 +46,7 @@ export function EventList({ events, timeZone, portal, emptyTitle, emptyHint, fla
   const t = useTranslations("commercial.agenda");
   const tk = useTranslations("commercial.eventKinds");
   const tg = useTranslations("groscoveCalendar");
+  const tr = useTranslations("routine");
   const collectionLabel = useCollectionLabel();
   const locale = useLocale() as Locale;
   if (events.length === 0) {
@@ -101,6 +103,9 @@ export function EventList({ events, timeZone, portal, emptyTitle, emptyHint, fla
   // título se estende por cima do cartão; ações e conteúdo extra ficam por cima dele com relative z-10)
   const renderOwn = (e: CalendarEvent) => {
     const href = portal === "agency" ? null : (ownHrefs?.[e.id] ?? null);
+    // 0151: data da rotina semanal (só a Indústria vê) abre a reunião; sem horário fica "a definir"; pode estar cancelada
+    const routine = portal === "agency" && isRoutineEventKey(e.sourceKey);
+    const cancelled = routine && e.status === "cancelled";
     return (
       <li
         key={e.id}
@@ -108,9 +113,11 @@ export function EventList({ events, timeZone, portal, emptyTitle, emptyHint, fla
         data-testid="event-item"
         data-kind={e.kind}
         data-linked={href ? "true" : undefined}
+        data-routine={routine ? "true" : undefined}
+        data-status={cancelled ? "cancelled" : undefined}
       >
         <span className="w-24 shrink-0 font-mono text-sm text-fg-muted">
-          {e.allDay ? t("allDay") : `${timeOf(e.startsAt)}${e.endsAt !== e.startsAt ? `–${timeOf(e.endsAt)}` : ""}`}
+          {e.allDay ? (routine ? tr("card.timeTbd") : t("allDay")) : `${timeOf(e.startsAt)}${e.endsAt !== e.startsAt ? `–${timeOf(e.endsAt)}` : ""}`}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -119,6 +126,14 @@ export function EventList({ events, timeZone, portal, emptyTitle, emptyHint, fla
             </Badge>
             {href ? (
               <Link href={href} data-testid="event-open" aria-label={t("openLabel", { title: e.title })} className="min-h-6 text-sm font-semibold text-fg underline-offset-2 outline-none after:absolute after:inset-0 after:content-[''] hover:underline">
+                {e.title}
+              </Link>
+            ) : routine ? (
+              <Link
+                href={`/agencia/agenda/rotina/${e.id}`}
+                data-testid="event-routine-title"
+                className={`text-sm font-semibold text-fg underline-offset-2 hover:underline ${cancelled ? "line-through decoration-2 opacity-70" : ""}`}
+              >
                 {e.title}
               </Link>
             ) : portal === "agency" && e.dealId ? (
@@ -141,6 +156,11 @@ export function EventList({ events, timeZone, portal, emptyTitle, emptyHint, fla
             ) : (
               <span className="text-sm font-semibold text-fg">{e.title}</span>
             )}
+            {cancelled ? (
+              <Badge size="sm" variant="neutral">
+                {tr("state.cancelled")}
+              </Badge>
+            ) : null}
           </span>
           {e.subtitle ? <span className="type-caption text-fg-muted">{e.subtitle}</span> : null}
           {e.description ? <span className="whitespace-pre-wrap type-body-sm text-fg-muted">{e.description}</span> : null}
@@ -152,7 +172,7 @@ export function EventList({ events, timeZone, portal, emptyTitle, emptyHint, fla
           ) : null}
           {portal === "agency" ? (
             <span className="type-caption text-fg-subtle">
-              {e.source === "system" ? t("system") : t("manual")}
+              {routine ? tr("title") : e.source === "system" ? t("system") : t("manual")}
               {e.visibleToBrand ? ` · ${t("visibleBrand")}` : ""}
               {e.visibleToTalent ? ` · ${t("visibleTalent")}` : ""}
             </span>

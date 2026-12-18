@@ -32,13 +32,18 @@ export type CalendarEvent = {
   platform?: PlatformInfo | null;
   /** 0098: evento longo da plataforma aparece na grade só no início e no fim. */
   edgesOnly?: boolean;
+  /** 0067: chave do evento de sistema (ex.: "routine:<rotina>:<data>" na 0151); manual = null. */
+  sourceKey?: string | null;
+  /** 0098/0151: na agenda da Indústria só a data da rotina pode estar "cancelled"; o resto é "published". */
+  status?: string;
 };
 
-const SELECT = "id, kind, title, subtitle, description, starts_at, ends_at, all_day, location, brand_id, deal_id, talent_id, deliverable_id, sponsorship_id, source, visible_to_brand, visible_to_talent, updated_at";
+const SELECT = "id, kind, title, subtitle, description, starts_at, ends_at, all_day, location, brand_id, deal_id, talent_id, deliverable_id, sponsorship_id, source, source_key, status, visible_to_brand, visible_to_talent, updated_at";
 
 type Row = {
   id: string; kind: string; title: string; subtitle: string; description: string; starts_at: string; ends_at: string; all_day: boolean; location: string;
-  brand_id: string | null; deal_id: string | null; talent_id: string | null; deliverable_id: string | null; sponsorship_id?: string | null; source: string; visible_to_brand: boolean; visible_to_talent: boolean; updated_at: string;
+  brand_id: string | null; deal_id: string | null; talent_id: string | null; deliverable_id: string | null; sponsorship_id?: string | null; source: string; source_key?: string | null; status?: string; visible_to_brand: boolean; visible_to_talent: boolean;
+  updated_at: string;
 };
 
 function toEvent(r: Row): CalendarEvent {
@@ -61,6 +66,8 @@ function toEvent(r: Row): CalendarEvent {
     visibleToBrand: r.visible_to_brand,
     visibleToTalent: r.visible_to_talent,
     updatedAt: r.updated_at,
+    sourceKey: r.source_key ?? null,
+    status: r.status ?? "published",
   };
 }
 
@@ -112,7 +119,8 @@ export async function myFeedState(): Promise<{ active: boolean; rotatedAt: strin
 export async function upcomingCount(days = 14, filters: { agencyId?: string } = {}): Promise<number | null> {
   const supabase = await createClient();
   const now = new Date();
-  let query = supabase.from("calendar_events").select("id", { count: "exact", head: true }).eq("scope", "agency").gte("starts_at", now.toISOString()).lt("starts_at", new Date(now.getTime() + days * 86_400_000).toISOString());
+  // 0151: a data cancelada da rotina continua na agenda (riscada), mas não conta como próximo compromisso
+  let query = supabase.from("calendar_events").select("id", { count: "exact", head: true }).eq("scope", "agency").neq("status", "cancelled").gte("starts_at", now.toISOString()).lt("starts_at", new Date(now.getTime() + days * 86_400_000).toISOString());
   if (filters.agencyId) query = query.eq("agency_id", filters.agencyId);
   const { count, error } = await query;
   if (error) return null;

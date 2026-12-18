@@ -346,6 +346,26 @@
     "deal_negotiation": {
       "title": "{status, select, proposal {Nova proposta na negociação} counter {Nova contraproposta na negociação} accept {Acordo na negociação} decline {Proposta recusada na negociação} other {Comentário na negociação}}",
       "body": "{status, select, proposal {{name} registrou uma proposta {side, select, brand {da marca} other {da indústria}} em “{deal}”.} counter {{name} registrou uma contraproposta {side, select, brand {da marca} other {da indústria}} em “{deal}”.} accept {{side, select, brand {A marca} other {A indústria}} aceitou a proposta em “{deal}” (registro de {name}).} decline {{side, select, brand {A marca} other {A indústria}} recusou a proposta em “{deal}” (registro de {name}).} other {{name} comentou na negociação de “{deal}”.}}"
+    },
+    "routine_added": {
+      "title": "Você está na rotina “{title}”",
+      "body": "{weekday, select, mon {Toda segunda} tue {Toda terça} wed {Toda quarta} thu {Toda quinta} fri {Toda sexta} sat {Todo sábado} sun {Todo domingo} other {Toda semana}}, {time, select, none {horário a definir} other {às {time}}}. Veja pauta, participantes, formato e local na rotina da agenda."
+    },
+    "routine_changed": {
+      "title": "{count, plural, one {{scope, select, occurrence {{what, select, cancelled {Reunião cancelada} uncancelled {Reunião mantida} restored {Reunião voltou ao padrão da rotina} other {Reunião alterada}}} other {{what, select, removed {Você saiu de uma rotina} paused {Rotina pausada} resumed {Rotina retomada} archived {Rotina encerrada} other {Rotina alterada}}}}} other {# mudanças em “{title}”}}",
+      "body": "“{title}”{scope, select, occurrence { de {date}} other {}}: {what, select, schedule {{scope, select, occurrence {novo horário.} other {agora {weekday, select, mon {toda segunda} tue {toda terça} wed {toda quarta} thu {toda quinta} fri {toda sexta} sat {todo sábado} sun {todo domingo} other {toda semana}}, {time, select, none {horário a definir} other {às {time}}}.}}} place {novo local.} mode {o formato mudou.} several {{scope, select, occurrence {horário, local ou formato mudaram.} other {dia, horário, local ou formato mudaram.}}} removed {você não participa mais.} paused {as próximas reuniões saíram da agenda até a rotina ser retomada.} resumed {as reuniões voltaram para a agenda.} archived {não acontece mais; o histórico fica.} cancelled {não vai acontecer nessa data.} uncancelled {o cancelamento foi desfeito.} restored {segue de novo o horário, o local e o formato da rotina.} other {veja o que mudou.}}"
+    },
+    "routine_reminder": {
+      "title": "{when, select, tomorrow {Amanhã: {title}} other {Hoje: {title}}}",
+      "body": "{time, select, none {Horário a definir} other {Às {time}}}{mode, select, in_person { · presencial} remote { · remota} hybrid { · híbrida} other {}}{tentative, select, yes { (previsto)} other {}}{location, select, none {} other { · {location}}}. Pauta e ata na rotina da agenda."
+    },
+    "routine_action": {
+      "title": "Encaminhamento da reunião ficou com você",
+      "body": "“{action}”, da reunião “{title}” de {date}{due, select, none {.} other {, com prazo {due}.}}"
+    },
+    "routine_action_due": {
+      "title": "{state, select, overdue {Encaminhamento atrasado} other {Encaminhamento vence hoje}}",
+      "body": "“{action}”, da reunião “{title}” de {date}: {state, select, overdue {venceu em {due}.} other {vence hoje.}}"
     }
   }
 }

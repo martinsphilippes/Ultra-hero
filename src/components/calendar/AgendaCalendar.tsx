@@ -218,7 +218,7 @@ export function AgendaCalendar({ events, timeZone, portal, year, month, today, b
                               "flex min-w-0 items-center gap-1 text-[0.6875rem] leading-tight text-fg",
                               i === 2 && "hidden lg:flex",
                               e.platform && "rounded-sm bg-accent-soft px-0.5 font-medium",
-                              e.platform?.status === "cancelled" && "line-through opacity-70",
+                              (e.platform?.status === "cancelled" || e.status === "cancelled") && "line-through opacity-70",
                             )}
                           >
                             <span className={cn("size-1.5 shrink-0 rounded-full", dotOf(e))} />

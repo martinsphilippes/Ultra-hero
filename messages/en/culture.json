@@ -2,7 +2,8 @@
   "tabs": {
     "label": "Calendar and culture",
     "agenda": "Calendar",
-    "culture": "Culture"
+    "culture": "Culture",
+    "routine": "Routine"
   },
   "page": {
     "title": "Real-Time Culture",

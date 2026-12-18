@@ -111,6 +111,13 @@ export const INBOX_KINDS = [
   "group_project_due",
   // Aba Negociação do negócio (0150): proposta, contraproposta, aceite, recusa ou comentário registrado
   "deal_negotiation",
+  // Rotina semanal da agenda (0151): entrou na rotina, rotina ou reunião mudou, lembrete da reunião, encaminhamento
+  // novo e encaminhamento vencendo/atrasado
+  "routine_added",
+  "routine_changed",
+  "routine_reminder",
+  "routine_action",
+  "routine_action_due",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -138,8 +145,8 @@ export function inboxKindPushes(kind: string, link: string): boolean {
 }
 
 // Avisos de trabalho que também viram push (0148, public.inbox_kind_work_pushes): aprovação prévia, plano de projetos,
-// cadastro na fila, tarefas e rodadas de negociação. Saem com o canal Push e "avisos de trabalho" ligados; o que já
-// é push do Portal do Hero continua pelo tipo "office".
+// cadastro na fila, tarefas, rodadas de negociação e (0151) rotina semanal. Saem com o canal Push e "avisos de
+// trabalho" ligados; o que já é push do Portal do Hero continua pelo tipo "office".
 export const WORK_PUSH_KINDS: readonly InboxKind[] = [
   "group_project_assigned",
   "group_project_partner_added",
@@ -158,6 +165,12 @@ export const WORK_PUSH_KINDS: readonly InboxKind[] = [
   "brand_call_negotiation",
   "sponsorship_negotiation",
   "deal_negotiation",
+  // 0151: rotina semanal da agenda
+  "routine_added",
+  "routine_changed",
+  "routine_reminder",
+  "routine_action",
+  "routine_action_due",
 ];
 
 export function inboxKindWorkPushes(kind: string): boolean {
@@ -244,6 +257,9 @@ export const INBOX_TOKENS = [
   "scope", "change", "what",
   // 0150: lado da negociação (Indústria ou marca)
   "side",
+  // 0151: rotina semanal (dia da semana, horário, hoje/amanhã, formato e se é só previsto, local, prazo e situação do
+  // encaminhamento)
+  "weekday", "time", "when", "mode", "tentative", "location", "due", "state",
 ] as const;
 
 /** Valores para o texto do aviso: todos os tokens conhecidos (vazios por padrão) + os parâmetros que o aviso traz. */

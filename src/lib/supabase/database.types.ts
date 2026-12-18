@@ -11637,6 +11637,11 @@ export type Database = {
           updated_at: string;
           visible_to_brand: boolean;
           visible_to_talent: boolean;
+          // 0151: data de uma rotina semanal da agenda
+          routine_id: string | null;
+          routine_on: string | null;
+          routine_custom: boolean;
+          meeting_mode: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -11678,6 +11683,10 @@ export type Database = {
           updated_at?: string;
           visible_to_brand?: boolean;
           visible_to_talent?: boolean;
+          routine_id?: string | null;
+          routine_on?: string | null;
+          routine_custom?: boolean;
+          meeting_mode?: string | null;
         };
         Update: {
           agency_id?: string | null;
@@ -11718,6 +11727,10 @@ export type Database = {
           updated_at?: string;
           visible_to_brand?: boolean;
           visible_to_talent?: boolean;
+          routine_id?: string | null;
+          routine_on?: string | null;
+          routine_custom?: boolean;
+          meeting_mode?: string | null;
         };
         Relationships: [
           {
@@ -12775,6 +12788,17 @@ isOneToOne: false
       prior_approval_settings_save: { Args: { p_agency: string; p_data: Json }; Returns: Json };
       prior_approval_escalate_scan: { Args: Record<PropertyKey, never>; Returns: number };
       group_project_due_scan: { Args: Record<PropertyKey, never>; Returns: number };
+      // 0151: rotina semanal da agenda da Indústria (rotinas, datas, ata, encaminhamentos e plano)
+      agenda_routine_template_apply: { Args: { p_agency: string; p_items: Json }; Returns: number };
+      agenda_routine_save: { Args: { p_agency: string; p_id: string | null; p_data: Json }; Returns: string };
+      agenda_routine_set_status: { Args: { p_id: string; p_status: string }; Returns: undefined };
+      agenda_routine_occurrence_save: { Args: { p_event: string; p_data: Json }; Returns: undefined };
+      agenda_routine_minutes_save: { Args: { p_event: string; p_data: Json }; Returns: string };
+      agenda_routine_action_set: { Args: { p_action: string; p_status: string }; Returns: undefined };
+      agenda_routine_action_to_plan: { Args: { p_action: string; p_step: string; p_data: Json | null; p_note?: string | null }; Returns: Json };
+      agenda_routine_week: { Args: { p_agency: string; p_week?: string | null }; Returns: Json };
+      agenda_routine_occurrence_get: { Args: { p_event: string }; Returns: Json };
+      agenda_routine_scan: { Args: Record<PropertyKey, never>; Returns: Json };
       creator_universe_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
       creator_action_answers: { Args: { p_action: string }; Returns: Json };
       creator_idea_update: { Args: { p_id: string; p_status: string; p_note: string }; Returns: undefined };

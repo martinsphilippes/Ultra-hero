@@ -22219,5 +22219,596 @@ select tests.su();
 select tests.ok('S150 nada enviado depois da recusa da marca',
   (select count(*) from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s150 where k = 'd6') and r.amount_cents = 172000) = 0);
 
+-- ================================================================ S151 · Rotina semanal da Indústria (0151: A9, seção 3 e D10)
+-- Compromissos recorrentes por dia da semana, com responsável, participantes, formato (previsto ou confirmado), local e
+-- lembrete. As datas entram na agenda que já existe (calendar_events) e uma data muda ou é cancelada sem mexer na rotina.
+-- A ata é a da 0138 (tipo "routine", sem Hero) e o encaminhamento vira microetapa do plano (Groscove + Belgos) e segue a
+-- situação dela. Avisos no sino e no push de trabalho; o cron manda os lembretes e os prazos. Os dados ficam para o
+-- rollback do fim.
+\ir ../migrations/0151_rotina_semanal.sql
+select tests.su();
+create temp table t_s151 (k text primary key, v text);
+grant all on t_s151 to anon, authenticated, service_role;
+
+-- 1) estrutura, permissões e regras sem dados
+select tests.ok('S151 estrutura: tabela nova só pelas funções (RLS, sem acesso do app); colunas novas na agenda e na ata da 0138; nada novo para o visitante (S14 segue 18); internas só no banco',
+  (select relrowsecurity from pg_class where oid = 'public.agenda_routines'::regclass)
+  and not has_table_privilege('authenticated', 'public.agenda_routines', 'select')
+  and not has_table_privilege('anon', 'public.agenda_routines', 'select')
+  and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'calendar_events'
+         and column_name in ('routine_id', 'routine_on', 'routine_custom', 'meeting_mode')) = 4
+  and (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'creator_meeting_actions'
+         and column_name in ('plan_step_id', 'planned_at', 'planned_by')) = 3
+  and (select is_nullable = 'YES' from information_schema.columns where table_schema = 'public' and table_name = 'creator_meetings' and column_name = 'talent_id')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18
+  and not has_function_privilege('authenticated', 'public.agenda_routine_sync(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.agenda_routine_scan()', 'execute')
+  and has_function_privilege('service_role', 'public.agenda_routine_scan()', 'execute')
+  and not has_function_privilege('authenticated', 'public.agenda_routine_notice(uuid, text, uuid, uuid, jsonb, text, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.agenda_routine_template_insert(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.agenda_routine_action_json(uuid, date)', 'execute')
+  and not has_function_privilege('authenticated', 'public.agenda_routine_plan_step_follow()', 'execute')
+  and not has_function_privilege('anon', 'public.agenda_routine_week(uuid, date)', 'execute')
+  and has_function_privilege('authenticated', 'public.agenda_routine_week(uuid, date)', 'execute')
+  and has_function_privilege('authenticated', 'public.agenda_routine_save(uuid, uuid, jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.agenda_routine_minutes_save(uuid, jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.agenda_routine_action_to_plan(uuid, uuid, jsonb, text)', 'execute')
+  and (select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.agenda_routine_save(uuid, uuid, jsonb)'::regprocedure)
+  and public.inbox_kind_work_pushes('routine_reminder') and public.inbox_kind_work_pushes('routine_changed')
+  and public.inbox_kind_work_pushes('routine_action_due') and public.inbox_kind_work_pushes('deal_negotiation')
+  and not public.inbox_kind_work_pushes('member_joined'));
+select tests.ok('S151 regra: horário "HH:MM" ou vazio (horário a definir); dia da semana ISO',
+  public.agenda_routine_time('09:30') = '09:30'::time and public.agenda_routine_time('') is null and public.agenda_routine_time(null) is null
+  and public.agenda_routine_weekday_key(1) = 'mon' and public.agenda_routine_weekday_key(7) = 'sun');
+select tests.expect_error('S151 horário fora do formato: invalid_input', $q$select public.agenda_routine_time('9h')$q$, 'invalid_input');
+select tests.expect_error('S151 horário que não existe: invalid_input', $q$select public.agenda_routine_time('24:00')$q$, 'invalid_input');
+
+-- 2) D10: o modelo de segunda a sexta da Groscove, sem horário nem local
+select tests.ok('S151 D10: a Groscove nasce com a rotina de segunda a sexta como modelo, sem horário, local nem pessoas; presencial previsto (não confirmado) na segunda e na sexta',
+  (select count(*) = 5 and array_agg(r.weekday order by r.weekday) = array[1, 2, 3, 4, 5]::smallint[]
+          and bool_and(r.start_time is null and r.duration_min is null and r.location = '' and r.owner_id is null and cardinality(r.participant_ids) = 0
+                       and r.status = 'active' and not r.mode_confirmed and r.reminder = 'same_day')
+          and bool_and(case when r.weekday in (1, 5) then r.mode = 'in_person' else r.mode is null end)
+          and array_agg(r.template_key order by r.weekday) = array['mon_planning', 'tue_execution', 'wed_finance', 'thu_execution', 'fri_materials']
+          and min(r.title) filter (where r.weekday = 3) = 'Financeiro e contratos'
+          and min(r.title) filter (where r.weekday = 5) = 'Força-tarefa de materiais para marcas'
+   from public.agenda_routines r where r.agency_id = public.groscove_agency_id()));
+select tests.ok('S151 D10: as datas do modelo entram na agenda da Groscove como dia inteiro (horário a definir), 8 semanas à frente, sem negócio, Hero nem marca',
+  (select count(*) = 40 and bool_and(e.all_day and e.source = 'system' and e.kind = 'meeting' and e.status = 'published' and e.scope = 'agency'
+            and e.source_key = 'routine:' || e.routine_id || ':' || to_char(e.routine_on, 'YYYY-MM-DD') and not e.routine_custom
+            and extract(isodow from e.routine_on)::int = r.weekday
+            and e.routine_on between (now() at time zone public.agenda_routine_tz(e.agency_id))::date and (now() at time zone public.agenda_routine_tz(e.agency_id))::date + 55
+            and e.deal_id is null and e.talent_id is null and e.brand_id is null and not e.visible_to_brand and not e.visible_to_talent
+            and e.description = r.focus and e.meeting_mode is not distinct from r.mode)
+   from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id where r.agency_id = public.groscove_agency_id()));
+
+-- 3) dados: Indústria S151 (Adm, Gestor, Colab — responsável da rotina —, Colab Dois e quem vai sair), alguém de fora,
+-- e na Groscove um Gestor, um Colab e uma pessoa da Belgos (organização parceira do plano)
+insert into auth.users (id, email) values
+  ('c1510000-0000-4000-8000-000000000001', 'adm@s151.test'), ('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test'),
+  ('c1510000-0000-4000-8000-000000000003', 'colab@s151.test'), ('c1510000-0000-4000-8000-000000000004', 'colab2@s151.test'),
+  ('c1510000-0000-4000-8000-000000000005', 'saiu@s151.test'), ('c1510000-0000-4000-8000-000000000006', 'fora@s151.test'),
+  ('c1510000-0000-4000-8000-000000000007', 'ggestor@s151.test'), ('c1510000-0000-4000-8000-000000000008', 'gcolab@s151.test'),
+  ('c1510000-0000-4000-8000-000000000009', 'belgos@s151.test');
+insert into public.agencies (id, slug, name) values ('c1510000-0000-4000-8000-0000000000a1', 's151', 'Indústria S151');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  ('c1510000-0000-4000-8000-0000000000a1', 'c1510000-0000-4000-8000-000000000001', 'admin', 'Adm S151'),
+  ('c1510000-0000-4000-8000-0000000000a1', 'c1510000-0000-4000-8000-000000000002', 'manager', 'Gestor S151'),
+  ('c1510000-0000-4000-8000-0000000000a1', 'c1510000-0000-4000-8000-000000000003', 'staff', 'Colab S151'),
+  ('c1510000-0000-4000-8000-0000000000a1', 'c1510000-0000-4000-8000-000000000004', 'staff', 'Colab Dois S151'),
+  ('c1510000-0000-4000-8000-0000000000a1', 'c1510000-0000-4000-8000-000000000005', 'staff', 'Saiu S151'),
+  (public.groscove_agency_id(), 'c1510000-0000-4000-8000-000000000007', 'manager', 'Gestor Groscove S151'),
+  (public.groscove_agency_id(), 'c1510000-0000-4000-8000-000000000008', 'staff', 'Colab Groscove S151');
+insert into public.group_project_partner_members (partner_id, user_id, display_name)
+select p.id, 'c1510000-0000-4000-8000-000000000009', 'Pessoa Belgos S151' from public.group_project_partners p
+ where p.agency_id = public.groscove_agency_id() and p.name = 'Belgos';
+-- Colab e Colab Dois têm aparelho com push ligado (o push de trabalho vai para eles; Saiu não tem aparelho)
+insert into public.notification_preferences (user_id, channel_push) values
+  ('c1510000-0000-4000-8000-000000000003', true), ('c1510000-0000-4000-8000-000000000004', true)
+on conflict (user_id) do update set channel_push = true;
+insert into public.push_tokens (token, user_id, platform) values
+  ('ExponentPushToken[s151colab0001]', 'c1510000-0000-4000-8000-000000000003', 'ios'),
+  ('ExponentPushToken[s151colab0002]', 'c1510000-0000-4000-8000-000000000004', 'android');
+-- datas no fuso da Indústria (o mesmo das funções); a microetapa do plano que recebe o encaminhamento
+insert into t_s151 values
+  ('a', 'c1510000-0000-4000-8000-0000000000a1'), ('g', public.groscove_agency_id()::text),
+  ('today', (now() at time zone public.agenda_routine_tz('c1510000-0000-4000-8000-0000000000a1'))::date::text),
+  ('gtoday', (now() at time zone public.agenda_routine_tz(public.groscove_agency_id()))::date::text),
+  ('belgos', (select p.id::text from public.group_project_partners p where p.agency_id = public.groscove_agency_id() and p.name = 'Belgos')),
+  ('p25', (select p.id::text from public.group_projects p where p.agency_id = public.groscove_agency_id() and p.number = 25)),
+  ('step', (select s.id::text from public.group_project_steps s join public.group_projects p on p.id = s.project_id
+             where p.agency_id = public.groscove_agency_id() and p.number = 25 and s.stage = 5 and s.position = 6));
+insert into t_s151 values ('dow', extract(isodow from (select v::date from t_s151 where k = 'today'))::int::text),
+  ('dow_tomorrow', extract(isodow from (select v::date + 1 from t_s151 where k = 'today'))::int::text),
+  ('dow_other', case when extract(isodow from (select v::date from t_s151 where k = 'today'))::int = 7 then '6' else '7' end),
+  ('gdow', extract(isodow from (select v::date from t_s151 where k = 'gtoday'))::int::text);
+
+-- 4) quem vê e quem muda
+select tests.login('c1510000-0000-4000-8000-000000000006', 'fora@s151.test');
+select tests.expect_error('S151 quem não é da Indústria não vê a rotina', $q$select public.agenda_routine_week('c1510000-0000-4000-8000-0000000000a1')$q$, 'forbidden');
+select tests.expect_error('S151 quem não é da Indústria não cria rotina',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Fora", "weekday": 1}')$q$, 'forbidden');
+select tests.expect_error('S151 quem não é da Indústria não aplica o modelo',
+  $q$select public.agenda_routine_template_apply('c1510000-0000-4000-8000-0000000000a1', '[]')$q$, 'forbidden');
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select tests.ok('S151 colaborador vê a semana (ainda vazia) sem poder mudar; a semana começa na segunda, no fuso da Indústria',
+  (select not (j ->> 'can_edit')::boolean and not (j ->> 'plan')::boolean and j -> 'routines' = '[]'::jsonb and j -> 'work' = '[]'::jsonb
+          and (j ->> 'week')::date = (select v::date from t_s151 where k = 'today') - ((select v::int from t_s151 where k = 'dow') - 1)
+          and j ->> 'today' = (select v from t_s151 where k = 'today') and j ->> 'timezone' = 'America/Sao_Paulo' and jsonb_array_length(j -> 'members') = 5
+   from public.agenda_routine_week('c1510000-0000-4000-8000-0000000000a1') j));
+select tests.expect_error('S151 colaborador não cria rotina (Gestor+)',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Minha", "weekday": 1}')$q$, 'forbidden');
+select tests.expect_error('S151 colaborador não aplica o modelo (Gestor+)',
+  $q$select public.agenda_routine_template_apply('c1510000-0000-4000-8000-0000000000a1', '[]')$q$, 'forbidden');
+select tests.expect_error('S151 a tabela da rotina não abre para o app', $q$select count(*) from public.agenda_routines$q$, '42501');
+select tests.expect_error('S151 a agenda não aceita escrita direta do app', $q$update public.calendar_events set title = 'Hack' where routine_id is not null$q$, '42501');
+
+-- 5) o modelo em outra Indústria: textos do site, no idioma de quem aplica; aplicar de novo não duplica
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 modelo com menos de 5 dias: invalid_input',
+  $q$select public.agenda_routine_template_apply('c1510000-0000-4000-8000-0000000000a1', '[{"title": "Só um"}]')$q$, 'invalid_input');
+select tests.ok('S151 o Gestor aplica o modelo de segunda a sexta; aplicar de novo não cria nada',
+  public.agenda_routine_template_apply('c1510000-0000-4000-8000-0000000000a1', '[{"title": "General planning", "focus": "Priorities", "expected_output": "Plan"},
+     {"title": "Individual work"}, {"title": "Finance and contracts"}, {"title": "Individual work"}, {"title": "Brand materials"}]') = 5
+  and public.agenda_routine_template_apply('c1510000-0000-4000-8000-0000000000a1', '[{"title": "X1"}, {"title": "X2"}, {"title": "X3"}, {"title": "X4"}, {"title": "X5"}]') = 0);
+select tests.su();
+select tests.ok('S151 modelo aplicado: 5 rotinas sem horário e as datas na agenda; nenhum aviso (ninguém escalado ainda); auditoria',
+  (select count(*) from public.agenda_routines r where r.agency_id = 'c1510000-0000-4000-8000-0000000000a1' and r.template_key is not null and r.start_time is null) = 5
+  and (select count(*) from public.agenda_routines r where r.agency_id = 'c1510000-0000-4000-8000-0000000000a1' and r.title like 'X_') = 0
+  and (select count(*) from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id where r.agency_id = 'c1510000-0000-4000-8000-0000000000a1') = 40
+  and not exists (select 1 from public.inbox_notifications n where n.kind like 'routine%' and n.agency_id = 'c1510000-0000-4000-8000-0000000000a1')
+  and exists (select 1 from public.admin_audit a where a.action = 'agenda_routine.template' and a.resource_id = 'c1510000-0000-4000-8000-0000000000a1'));
+
+-- 6) criar a rotina: validações e o que ela gera
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 título curto: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "x", "weekday": 1}')$q$, 'invalid_input');
+select tests.expect_error('S151 sem dia da semana: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina"}')$q$, 'invalid_input');
+select tests.expect_error('S151 dia da semana fora de 1–7: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 8}')$q$, 'invalid_input');
+select tests.expect_error('S151 duração abaixo de 15 minutos: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "start_time": "09:00", "duration_min": 10}')$q$, 'invalid_input');
+select tests.expect_error('S151 formato desconhecido: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "mode": "phone"}')$q$, 'invalid_input');
+select tests.expect_error('S151 confirmação do formato que não é sim/não: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "mode": "remote", "mode_confirmed": "sim"}')$q$, 'invalid_input');
+select tests.expect_error('S151 lembrete desconhecido: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "reminder": "weekly"}')$q$, 'invalid_input');
+select tests.expect_error('S151 responsável fora da equipe: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "owner_id": "c1510000-0000-4000-8000-000000000006"}')$q$, 'invalid_input');
+select tests.expect_error('S151 participante de outra Indústria: invalid_input',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "participant_ids": ["c1510000-0000-4000-8000-000000000007"]}')$q$, 'invalid_input');
+select tests.expect_error('S151 CPF no local: sensitive_data',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Rotina", "weekday": 1, "location": "CPF 529.982.247-25"}')$q$, 'sensitive_data');
+select tests.ok('S151 o Gestor cria a rotina de hoje: 9h por 45 min, remota confirmada, local, responsável, participantes e lembrete no dia',
+  public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Reunião de pauta S151', 'focus', 'Pauta da semana',
+    'expected_output', 'Tarefas com dono', 'weekday', (select v::int from t_s151 where k = 'dow'), 'start_time', '09:00', 'duration_min', 45,
+    'mode', 'remote', 'mode_confirmed', true, 'location', 'Sala Um S151', 'owner_id', 'c1510000-0000-4000-8000-000000000003',
+    'participant_ids', jsonb_build_array('c1510000-0000-4000-8000-000000000002', 'c1510000-0000-4000-8000-000000000004', 'c1510000-0000-4000-8000-000000000005'),
+    'reminder', 'same_day')) is not null);
+select tests.su();
+insert into t_s151 select 'r1', id::text from public.agenda_routines where title = 'Reunião de pauta S151';
+insert into t_s151 select 'e0', id::text from public.calendar_events where routine_id = (select v::uuid from t_s151 where k = 'r1') and routine_on = (select v::date from t_s151 where k = 'today');
+insert into t_s151 select 'e1', id::text from public.calendar_events where routine_id = (select v::uuid from t_s151 where k = 'r1') and routine_on = (select v::date + 7 from t_s151 where k = 'today');
+insert into t_s151 select 'e2', id::text from public.calendar_events where routine_id = (select v::uuid from t_s151 where k = 'r1') and routine_on = (select v::date + 14 from t_s151 where k = 'today');
+select tests.ok('S151 a rotina gera 8 datas na agenda (a primeira hoje), às 9h por 45 minutos no fuso da Indústria, remotas, com o local',
+  (select count(*) = 8 and bool_and(not e.all_day and (e.starts_at at time zone 'America/Sao_Paulo')::time = '09:00' and e.ends_at - e.starts_at = interval '45 minutes'
+            and e.meeting_mode = 'remote' and e.location = 'Sala Um S151' and e.title = 'Reunião de pauta S151' and e.description = 'Pauta da semana'
+            and e.status = 'published' and e.timezone = 'America/Sao_Paulo')
+          and min(e.routine_on) = (select v::date from t_s151 where k = 'today')
+   from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')));
+select tests.ok('S151 quem entrou na rotina é avisado no sino (e no push de trabalho, quem tem aparelho), com dia e horário; quem criou não',
+  (select count(*) from public.inbox_notifications n where n.kind = 'routine_added' and n.entity_type = 'agenda_routine'
+     and n.entity_id = (select v::uuid from t_s151 where k = 'r1') and n.link = '/agencia/agenda/rotina' and n.agency_id = 'c1510000-0000-4000-8000-0000000000a1'
+     and n.params ->> 'title' = 'Reunião de pauta S151' and n.params ->> 'time' = '09:00' and n.params ->> 'count' = '1'
+     and n.params ->> 'weekday' = public.agenda_routine_weekday_key((select v::int from t_s151 where k = 'dow'))) = 3
+  and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_added' and n.user_id = 'c1510000-0000-4000-8000-000000000002')
+  and (select count(*) from public.push_outbox p join public.inbox_notifications n on n.id = (p.payload ->> 'notification_id')::uuid
+        where n.kind = 'routine_added' and p.kind = 'work' and n.entity_id = (select v::uuid from t_s151 where k = 'r1')) = 2
+  and exists (select 1 from public.admin_audit a where a.action = 'agenda_routine.save' and a.resource_id = (select v from t_s151 where k = 'r1')));
+select tests.login('c1510000-0000-4000-8000-000000000004', 'colab2@s151.test');
+select tests.ok('S151 a equipe vê as datas da rotina na agenda (regra da 0067: evento da Indústria sem negócio nem Hero)',
+  (select count(*) from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')) = 8);
+select tests.login('c1510000-0000-4000-8000-000000000006', 'fora@s151.test');
+select tests.ok('S151 quem é de fora não vê as datas',
+  (select count(*) from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')) = 0);
+
+-- 7) mudar a rotina: as datas acompanham e quem participa é avisado do que mudou (o aviso não lido sobe e soma)
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', (select v::uuid from t_s151 where k = 'r1'), '{"start_time": "10:00", "location": "Sala Dois S151"}');
+select tests.su();
+select tests.ok('S151 mudar horário e local: as datas futuras acompanham (a duração fica); o aviso diz que mudou mais de uma coisa',
+  (select bool_and((e.starts_at at time zone 'America/Sao_Paulo')::time = '10:00' and e.location = 'Sala Dois S151' and e.ends_at - e.starts_at = interval '45 minutes')
+   from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1'))
+  and (select count(*) from public.inbox_notifications n where n.kind = 'routine_changed' and n.entity_id = (select v::uuid from t_s151 where k = 'r1')
+         and n.params ->> 'what' = 'several' and n.params ->> 'time' = '10:00' and n.params ->> 'count' = '1') = 3);
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', (select v::uuid from t_s151 where k = 'r1'), '{"mode": "hybrid", "mode_confirmed": false}');
+select tests.su();
+select tests.ok('S151 outra mudança antes de ler: o mesmo aviso sobe e conta 2 (um só no sino e um só push)',
+  (select count(*) = 1 and min(n.params ->> 'count') = '2' and min(n.params ->> 'what') = 'mode'
+   from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000003'
+     and n.entity_id = (select v::uuid from t_s151 where k = 'r1'))
+  and (select count(*) from public.push_outbox p join public.inbox_notifications n on n.id = (p.payload ->> 'notification_id')::uuid
+        where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000003') = 1
+  and (select bool_and(e.meeting_mode = 'hybrid') from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')));
+update public.inbox_notifications set read_at = now() where user_id = 'c1510000-0000-4000-8000-000000000003' and kind = 'routine_changed';
+-- quem sai da Indústria deixa de ser avisado; quem sai da rotina é avisado
+update public.agency_members set revoked_at = now() where agency_id = 'c1510000-0000-4000-8000-0000000000a1' and user_id = 'c1510000-0000-4000-8000-000000000005';
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', (select v::uuid from t_s151 where k = 'r1'),
+  jsonb_build_object('participant_ids', jsonb_build_array('c1510000-0000-4000-8000-000000000002'), 'weekday', (select v::int from t_s151 where k = 'dow_other')));
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', (select v::uuid from t_s151 where k = 'r1'),
+  jsonb_build_object('weekday', (select v::int from t_s151 where k = 'dow')));
+select tests.su();
+select tests.ok('S151 quem saiu da rotina é avisado (removed); quem leu recebe um aviso novo; quem saiu da Indústria não recebe mais nada',
+  exists (select 1 from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000004'
+            and n.params ->> 'what' = 'removed' and n.read_at is null)
+  and (select count(*) from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000003') = 2
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1510000-0000-4000-8000-000000000005' and n.kind = 'routine_changed') = 1
+  and (select (n.params ->> 'count')::int from public.inbox_notifications n where n.user_id = 'c1510000-0000-4000-8000-000000000005' and n.kind = 'routine_changed') = 2
+  and (select array_agg(x order by x) from unnest(public.agenda_routine_people((select v::uuid from t_s151 where k = 'r1'))) x)
+        = array['c1510000-0000-4000-8000-000000000002', 'c1510000-0000-4000-8000-000000000003']::uuid[]);
+select tests.ok('S151 o dia da semana foi e voltou: as datas da rotina são as do dia certo (as do outro dia saíram; as de hoje foram recriadas)',
+  (select count(*) = 8 and bool_and(extract(isodow from e.routine_on)::int = (select v::int from t_s151 where k = 'dow'))
+   from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1'))
+  and not exists (select 1 from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e0')));
+-- as datas foram recriadas: guarda os ids novos
+delete from t_s151 where k in ('e0', 'e1', 'e2');
+insert into t_s151 select 'e0', id::text from public.calendar_events where routine_id = (select v::uuid from t_s151 where k = 'r1') and routine_on = (select v::date from t_s151 where k = 'today');
+insert into t_s151 select 'e1', id::text from public.calendar_events where routine_id = (select v::uuid from t_s151 where k = 'r1') and routine_on = (select v::date + 7 from t_s151 where k = 'today');
+insert into t_s151 select 'e2', id::text from public.calendar_events where routine_id = (select v::uuid from t_s151 where k = 'r1') and routine_on = (select v::date + 14 from t_s151 where k = 'today');
+-- uma data que já passou (a rotina existia antes): o histórico não muda
+with ins as (
+  insert into public.calendar_events (agency_id, kind, title, description, starts_at, ends_at, all_day, location, source, source_key,
+    visible_to_brand, visible_to_talent, timezone, routine_id, routine_on, meeting_mode)
+  select r.agency_id, 'meeting', r.title, r.focus, ((select v::date - 7 from t_s151 where k = 'today') + time '10:00') at time zone 'America/Sao_Paulo',
+         ((select v::date - 7 from t_s151 where k = 'today') + time '10:45') at time zone 'America/Sao_Paulo', false, r.location, 'system',
+         'routine:' || r.id || ':' || to_char((select v::date - 7 from t_s151 where k = 'today'), 'YYYY-MM-DD'), false, false, 'America/Sao_Paulo',
+         r.id, (select v::date - 7 from t_s151 where k = 'today'), r.mode
+    from public.agenda_routines r where r.id = (select v::uuid from t_s151 where k = 'r1')
+  returning id)
+insert into t_s151 select 'ep', id::text from ins;
+
+-- 8) uma data: mudar à parte, cancelar, desfazer e voltar ao padrão
+select tests.login('c1510000-0000-4000-8000-000000000004', 'colab2@s151.test');
+select tests.expect_error('S151 colaborador que não é o responsável não muda a data',
+  format($q$select public.agenda_routine_occurrence_save(%L, '{"location": "X"}')$q$, (select v from t_s151 where k = 'e1')), 'forbidden');
+select tests.login('c1510000-0000-4000-8000-000000000006', 'fora@s151.test');
+select tests.expect_error('S151 quem é de fora nem acha a data',
+  format($q$select public.agenda_routine_occurrence_save(%L, '{"location": "X"}')$q$, (select v from t_s151 where k = 'e1')), 'not_found');
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select tests.expect_error('S151 data que já passou não muda',
+  format($q$select public.agenda_routine_occurrence_save(%L, '{"location": "X"}')$q$, (select v from t_s151 where k = 'ep')), 'invalid_state');
+select public.agenda_routine_occurrence_save((select v::uuid from t_s151 where k = 'e1'), '{"start_time": "15:00", "duration_min": 30, "location": "Online"}');
+select tests.su();
+select tests.ok('S151 o responsável muda só a data da semana que vem (15h, 30 min, online): ela fica à parte; o Gestor é avisado da data',
+  (select e.routine_custom and (e.starts_at at time zone 'America/Sao_Paulo')::time = '15:00' and e.ends_at - e.starts_at = interval '30 minutes'
+          and e.location = 'Online' and e.meeting_mode = 'hybrid' and not e.all_day
+   from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e1'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000002'
+                and n.entity_type = 'event' and n.entity_id = (select v::uuid from t_s151 where k = 'e1') and n.params ->> 'scope' = 'occurrence'
+                and n.params ->> 'what' = 'several' and n.params ->> 'date' = to_char((select v::date + 7 from t_s151 where k = 'today'), 'YYYY-MM-DD')
+                and n.link = '/agencia/agenda/rotina/' || (select v from t_s151 where k = 'e1')));
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', (select v::uuid from t_s151 where k = 'r1'), '{"start_time": "11:00", "title": "Pauta S151"}');
+select tests.su();
+select tests.ok('S151 a rotina vai para 11h: a data mudada à parte fica como está (só o título acompanha); as outras vão para 11h',
+  (select (e.starts_at at time zone 'America/Sao_Paulo')::time = '15:00' and e.title = 'Pauta S151' and e.location = 'Online'
+   from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e1'))
+  and (select bool_and((e.starts_at at time zone 'America/Sao_Paulo')::time = '11:00' and e.title = 'Pauta S151' and e.location = 'Sala Dois S151')
+       from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')
+         and e.id <> (select v::uuid from t_s151 where k = 'e1') and e.id <> (select v::uuid from t_s151 where k = 'ep'))
+  and (select (e.starts_at at time zone 'America/Sao_Paulo')::time = '10:00' and e.title = 'Reunião de pauta S151'
+       from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'ep')));
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 motivo do cancelamento com dado bancário: sensitive_data',
+  format($q$select public.agenda_routine_occurrence_save(%L, '{"cancel": true, "reason": "agência 1234 conta 56789-0"}')$q$, (select v from t_s151 where k = 'e2')), 'sensitive_data');
+select public.agenda_routine_occurrence_save((select v::uuid from t_s151 where k = 'e2'), '{"cancel": true, "reason": "Feriado"}');
+select tests.su();
+insert into public.calendar_feeds (user_id, token_hash) values ('c1510000-0000-4000-8000-000000000003', encode(extensions.digest(repeat('ab', 32), 'sha256'), 'hex'));
+select tests.ok('S151 o Gestor cancela uma data: continua na agenda como cancelada (o .ics manda o estado); a rotina segue igual',
+  (select e.status = 'cancelled' and e.cancel_reason = 'Feriado' and e.cancelled_at is not null and not e.routine_custom
+   from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e2'))
+  and exists (select 1 from jsonb_array_elements(public.calendar_feed_resolve(repeat('ab', 32)) -> 'events') ev
+                where ev ->> 'id' = (select v from t_s151 where k = 'e2') and ev ->> 'status' = 'cancelled')
+  and exists (select 1 from jsonb_array_elements(public.calendar_feed_resolve(repeat('ab', 32)) -> 'events') ev
+                where ev ->> 'id' = (select v from t_s151 where k = 'e0') and ev ->> 'status' = 'published')
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000003'
+                and n.entity_id = (select v::uuid from t_s151 where k = 'e2') and n.params ->> 'what' = 'cancelled')
+  and (select status from public.agenda_routines where id = (select v::uuid from t_s151 where k = 'r1')) = 'active');
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select tests.expect_error('S151 data cancelada não muda horário (primeiro desfaz o cancelamento)',
+  format($q$select public.agenda_routine_occurrence_save(%L, '{"location": "Y"}')$q$, (select v from t_s151 where k = 'e2')), 'invalid_state');
+select tests.expect_error('S151 data cancelada não tem ata', format($q$select public.agenda_routine_minutes_save(%L, '{"decisions": "x"}')$q$, (select v from t_s151 where k = 'e2')), 'invalid_state');
+select public.agenda_routine_occurrence_save((select v::uuid from t_s151 where k = 'e2'), '{"cancel": false}');
+select public.agenda_routine_occurrence_save((select v::uuid from t_s151 where k = 'e1'), '{"reset": true}');
+select tests.su();
+select tests.ok('S151 desfazer o cancelamento e voltar ao padrão: as duas datas seguem a rotina de novo (11h, sala, 45 min); quem participa fica sabendo',
+  (select e.status = 'published' and e.cancel_reason = '' and e.cancelled_at is null and not e.routine_custom
+   from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e2'))
+  and (select not e.routine_custom and (e.starts_at at time zone 'America/Sao_Paulo')::time = '11:00' and e.ends_at - e.starts_at = interval '45 minutes'
+          and e.location = 'Sala Dois S151' from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e1'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000002'
+                and n.entity_id = (select v::uuid from t_s151 where k = 'e2') and n.params ->> 'what' = 'uncancelled')
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000002'
+                and n.entity_id = (select v::uuid from t_s151 where k = 'e1') and n.params ->> 'what' = 'restored'));
+
+-- 9) ata: decisões e encaminhamentos (qualquer pessoa da equipe, do dia da reunião em diante)
+select tests.login('c1510000-0000-4000-8000-000000000004', 'colab2@s151.test');
+select tests.expect_error('S151 ata antes do dia da reunião: not_yet',
+  format($q$select public.agenda_routine_minutes_save(%L, '{"decisions": "x"}')$q$, (select v from t_s151 where k = 'e1')), 'not_yet');
+select tests.expect_error('S151 encaminhamento para quem é de fora: invalid_input',
+  format($q$select public.agenda_routine_minutes_save(%L, '{"actions": [{"title": "Mandar", "owner_id": "c1510000-0000-4000-8000-000000000006"}]}')$q$, (select v from t_s151 where k = 'e0')), 'invalid_input');
+select tests.expect_error('S151 CPF na decisão: sensitive_data',
+  format($q$select public.agenda_routine_minutes_save(%L, '{"decisions": "Pagar o CPF 529.982.247-25"}')$q$, (select v from t_s151 where k = 'e0')), 'sensitive_data');
+select tests.expect_error('S151 mais de 20 encaminhamentos: invalid_input',
+  format($q$select public.agenda_routine_minutes_save(%L, jsonb_build_object('actions', (select jsonb_agg(jsonb_build_object('title', 'Item ' || g)) from generate_series(1, 21) g)))$q$,
+    (select v from t_s151 where k = 'e0')), 'invalid_input');
+select tests.expect_error('S151 encaminhamento de outra ata: invalid_input',
+  format($q$select public.agenda_routine_minutes_save(%L, '{"actions": [{"id": "c1510000-0000-4000-8000-0000000000ff", "title": "Outro"}]}')$q$, (select v from t_s151 where k = 'e0')), 'invalid_input');
+select tests.ok('S151 qualquer pessoa da equipe registra a ata do dia: decisões e encaminhamentos com responsável e prazo',
+  public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 'e0'), jsonb_build_object('decisions', 'Aprovado o cronograma',
+    'actions', jsonb_build_array(
+      jsonb_build_object('title', 'Enviar o cronograma', 'owner_id', 'c1510000-0000-4000-8000-000000000003', 'due_on', (select v::date + 3 from t_s151 where k = 'today')),
+      jsonb_build_object('title', 'Revisar contrato', 'owner_id', 'c1510000-0000-4000-8000-000000000002', 'due_on', (select v::date - 1 from t_s151 where k = 'today')),
+      jsonb_build_object('title', 'Ideia solta')))) is not null);
+select tests.su();
+insert into t_s151 select 'm0', id::text from public.creator_meetings where calendar_event_id = (select v::uuid from t_s151 where k = 'e0') and kind = 'routine';
+insert into t_s151 select 'a1', id::text from public.creator_meeting_actions where meeting_id = (select v::uuid from t_s151 where k = 'm0') and position = 1;
+insert into t_s151 select 'a2', id::text from public.creator_meeting_actions where meeting_id = (select v::uuid from t_s151 where k = 'm0') and position = 2;
+insert into t_s151 select 'a3', id::text from public.creator_meeting_actions where meeting_id = (select v::uuid from t_s151 where k = 'm0') and position = 3;
+select tests.ok('S151 a ata é a da 0138 (tipo rotina, sem Hero, concluída); quem ficou com encaminhamento é avisado uma vez (com a tarefa e o prazo); quem registrou não',
+  (select m.kind = 'routine' and m.talent_id is null and m.status = 'final' and m.notes ->> 'decisions' = 'Aprovado o cronograma'
+          and m.agency_id = 'c1510000-0000-4000-8000-0000000000a1' and m.created_by = 'c1510000-0000-4000-8000-000000000004'
+   from public.creator_meetings m where m.id = (select v::uuid from t_s151 where k = 'm0'))
+  and (select count(*) from public.creator_meeting_actions x where x.meeting_id = (select v::uuid from t_s151 where k = 'm0') and x.owner_kind = 'team') = 3
+  and (select count(*) from public.inbox_notifications n where n.kind = 'routine_action' and n.entity_id = (select v::uuid from t_s151 where k = 'e0')) = 2
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action' and n.user_id = 'c1510000-0000-4000-8000-000000000003'
+                and n.params ->> 'action' = 'Enviar o cronograma' and n.params ->> 'due' = to_char((select v::date + 3 from t_s151 where k = 'today'), 'YYYY-MM-DD')
+                and n.dedupe_key = 'rt_act:' || (select v from t_s151 where k = 'a1') || ':c1510000-0000-4000-8000-000000000003'
+                and n.link = '/agencia/agenda/rotina/' || (select v from t_s151 where k = 'e0')));
+select tests.login('c1510000-0000-4000-8000-000000000004', 'colab2@s151.test');
+select tests.ok('S151 as telas da ata com o Hero (0138) não mostram a ata da rotina',
+  public.creator_meeting_actions_open('c1510000-0000-4000-8000-0000000000a1', false) = '[]'::jsonb);
+select tests.expect_error('S151 a ata da rotina não abre pela ata do Hero', format($q$select public.creator_meeting_get(%L)$q$, (select v from t_s151 where k = 'm0')), 'forbidden');
+select tests.expect_error('S151 o encaminhamento da rotina não muda pela ata do Hero',
+  format($q$select public.creator_meeting_action_set(%L, 'done')$q$, (select v from t_s151 where k = 'a1')), 'forbidden');
+-- reordena, troca o responsável de um (quem registra não se avisa), muda o título do outro e tira o terceiro
+select public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 'e0'), jsonb_build_object('actions', jsonb_build_array(
+  jsonb_build_object('id', (select v from t_s151 where k = 'a2'), 'title', 'Revisar o contrato da marca', 'owner_id', 'c1510000-0000-4000-8000-000000000002',
+    'due_on', (select v::date - 1 from t_s151 where k = 'today')),
+  jsonb_build_object('id', (select v from t_s151 where k = 'a1'), 'title', 'Enviar o cronograma', 'owner_id', 'c1510000-0000-4000-8000-000000000003',
+    'due_on', (select v::date + 3 from t_s151 where k = 'today')))));
+select tests.su();
+select tests.ok('S151 ata editada: nova ordem, título novo, o terceiro saiu, as decisões ficaram; ninguém é avisado de novo',
+  (select array_agg(x.id::text order by x.position) from public.creator_meeting_actions x where x.meeting_id = (select v::uuid from t_s151 where k = 'm0'))
+    = array[(select v from t_s151 where k = 'a2'), (select v from t_s151 where k = 'a1')]
+  and (select title from public.creator_meeting_actions where id = (select v::uuid from t_s151 where k = 'a2')) = 'Revisar o contrato da marca'
+  and (select notes ->> 'decisions' from public.creator_meetings where id = (select v::uuid from t_s151 where k = 'm0')) = 'Aprovado o cronograma'
+  and (select count(*) from public.inbox_notifications n where n.kind = 'routine_action' and n.entity_id = (select v::uuid from t_s151 where k = 'e0')) = 2);
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select public.agenda_routine_action_set((select v::uuid from t_s151 where k = 'a1'), 'done');
+select tests.expect_error('S151 situação desconhecida: invalid_input',
+  format($q$select public.agenda_routine_action_set(%L, 'later')$q$, (select v from t_s151 where k = 'a1')), 'invalid_input');
+-- a data da semana passada também recebe a ata: um encaminhamento que ficou para trás
+select public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 'ep'), jsonb_build_object('decisions', '',
+  'actions', jsonb_build_array(jsonb_build_object('title', 'Pendência antiga', 'owner_id', 'c1510000-0000-4000-8000-000000000003',
+    'due_on', (select v::date - 3 from t_s151 where k = 'today')))));
+select tests.login('c1510000-0000-4000-8000-000000000006', 'fora@s151.test');
+select tests.expect_error('S151 quem é de fora não marca encaminhamento', format($q$select public.agenda_routine_action_set(%L, 'done')$q$, (select v from t_s151 where k = 'a2')), 'not_found');
+select tests.expect_error('S151 quem é de fora não registra ata', format($q$select public.agenda_routine_minutes_save(%L, '{"decisions": "x"}')$q$, (select v from t_s151 where k = 'e0')), 'not_found');
+select tests.expect_error('S151 quem é de fora não abre a data', format($q$select public.agenda_routine_occurrence_get(%L)$q$, (select v from t_s151 where k = 'e0')), 'not_found');
+
+-- 10) a semana e a data, como a tela mostra
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select tests.ok('S151 a semana: as rotinas com as datas, a de hoje com a ata (decisões, 1 de 2 feitos), o trabalho que saiu das reuniões e o que ficou para trás',
+  (select (j -> 'counts' ->> 'planned')::int = 2 and (j -> 'counts' ->> 'done')::int = 1 and (j -> 'counts' ->> 'pending')::int = 1 and (j -> 'counts' ->> 'late')::int = 1
+          and jsonb_array_length(j -> 'routines') = 6
+          and (select count(*) from jsonb_array_elements(j -> 'routines') r, jsonb_array_elements(r -> 'occurrences') o
+               where o ->> 'id' = (select v from t_s151 where k = 'e0') and (o -> 'minutes' ->> 'decisions')::boolean
+                 and (o -> 'minutes' ->> 'actions_total')::int = 2 and (o -> 'minutes' ->> 'actions_done')::int = 1) = 1
+          and (select r -> 'owner' ->> 'name' = 'Colab S151' and jsonb_array_length(r -> 'participants') = 1 and r ->> 'start_time' = '11:00'
+                      and (r ->> 'duration_min')::int = 45 and r ->> 'mode' = 'hybrid' and not (r ->> 'mode_confirmed')::boolean
+                      and jsonb_array_length(r -> 'occurrences') = 1
+               from jsonb_array_elements(j -> 'routines') r where r ->> 'id' = (select v from t_s151 where k = 'r1'))
+          and (select count(*) from jsonb_array_elements(j -> 'work') w where w ->> 'title' = 'Revisar o contrato da marca' and (w ->> 'late')::boolean
+                 and w -> 'owner' ->> 'name' = 'Gestor S151' and w -> 'plan' = 'null'::jsonb) = 1
+          and (select count(*) from jsonb_array_elements(j -> 'backlog') b where b ->> 'title' = 'Pendência antiga' and (b ->> 'late')::boolean
+                 and b ->> 'routine' = 'Pauta S151') = 1
+   from public.agenda_routine_week('c1510000-0000-4000-8000-0000000000a1') j)
+  and (select jsonb_array_length(j -> 'work') = 1 and jsonb_array_length(j -> 'backlog') = 0
+       from public.agenda_routine_week('c1510000-0000-4000-8000-0000000000a1', (select v::date - 7 from t_s151 where k = 'today')) j));
+select tests.ok('S151 a data com a ata: decisões, encaminhamentos em ordem, quem pode o quê (a da semana que vem muda, mas ainda não tem ata) e a navegação entre as datas',
+  (select j ->> 'id' = (select v from t_s151 where k = 'e0') and j -> 'minutes' ->> 'decisions' = 'Aprovado o cronograma'
+          and jsonb_array_length(j -> 'minutes' -> 'actions') = 2 and j -> 'minutes' -> 'actions' -> 0 ->> 'title' = 'Revisar o contrato da marca'
+          and (j -> 'minutes' -> 'actions' -> 0 ->> 'late')::boolean and j -> 'minutes' -> 'actions' -> 1 ->> 'status' = 'done'
+          and (j ->> 'can_edit')::boolean and (j ->> 'can_record')::boolean and not (j ->> 'can_plan')::boolean
+          and j ->> 'prev_id' = (select v from t_s151 where k = 'ep') and j ->> 'next_id' = (select v from t_s151 where k = 'e1')
+          and j -> 'routine' -> 'owner' ->> 'id' = 'c1510000-0000-4000-8000-000000000003'
+          and j -> 'minutes' -> 'updated_by' ->> 'name' = 'Colab Dois S151' and jsonb_array_length(j -> 'members') = 4
+   from public.agenda_routine_occurrence_get((select v::uuid from t_s151 where k = 'e0')) j)
+  and (select (j ->> 'can_edit')::boolean and not (j ->> 'can_record')::boolean and j -> 'minutes' = 'null'::jsonb
+       from public.agenda_routine_occurrence_get((select v::uuid from t_s151 where k = 'e1')) j));
+select tests.login('c1510000-0000-4000-8000-000000000004', 'colab2@s151.test');
+select tests.ok('S151 colaborador que não é o responsável vê a data e registra a ata, sem mudar a data',
+  (select not (j ->> 'can_edit')::boolean and (j ->> 'can_record')::boolean from public.agenda_routine_occurrence_get((select v::uuid from t_s151 where k = 'e0')) j));
+
+-- 11) pausar, retomar e encerrar (Gestor+)
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select tests.expect_error('S151 colaborador não pausa a rotina', format($q$select public.agenda_routine_set_status(%L, 'paused')$q$, (select v from t_s151 where k = 'r1')), 'forbidden');
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 situação desconhecida da rotina: invalid_input', format($q$select public.agenda_routine_set_status(%L, 'deleted')$q$, (select v from t_s151 where k = 'r1')), 'invalid_input');
+select public.agenda_routine_set_status((select v::uuid from t_s151 where k = 'r1'), 'paused');
+select tests.su();
+select tests.ok('S151 rotina pausada: as datas futuras sem ata saem da agenda (a de hoje, com ata, e a passada ficam); quem participa é avisado',
+  (select count(*) from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')) = 2
+  and exists (select 1 from public.calendar_events e where e.id = (select v::uuid from t_s151 where k = 'e0'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_changed' and n.user_id = 'c1510000-0000-4000-8000-000000000003'
+                and n.entity_type = 'agenda_routine' and n.params ->> 'what' = 'paused'));
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 rotina pausada não muda data', format($q$select public.agenda_routine_occurrence_save(%L, '{"location": "W"}')$q$, (select v from t_s151 where k = 'e0')), 'invalid_state');
+select public.agenda_routine_set_status((select v::uuid from t_s151 where k = 'r1'), 'active');
+select tests.ok('S151 rotina retomada: as 8 datas voltam (a de hoje é a mesma, com a ata)',
+  (select count(*) from public.agenda_routine_occurrence_get((select v::uuid from t_s151 where k = 'e0')) j where j -> 'minutes' is not null) = 1
+  and (select count(*) from jsonb_array_elements(public.agenda_routine_week('c1510000-0000-4000-8000-0000000000a1') -> 'routines') r
+       where r ->> 'id' = (select v from t_s151 where k = 'r1') and r ->> 'status' = 'active') = 1);
+select tests.su();
+select tests.ok('S151 ... e são 9 datas ao todo (8 à frente + a passada)', (select count(*) from public.calendar_events e where e.routine_id = (select v::uuid from t_s151 where k = 'r1')) = 9);
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select public.agenda_routine_set_status((select v::uuid from t_s151 where k = 'r1'), 'archived');
+select tests.expect_error('S151 rotina encerrada não volta', format($q$select public.agenda_routine_set_status(%L, 'active')$q$, (select v from t_s151 where k = 'r1')), 'invalid_state');
+select tests.expect_error('S151 rotina encerrada não muda',
+  format($q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', %L, '{"title": "Volta"}')$q$, (select v from t_s151 where k = 'r1')), 'invalid_state');
+select tests.ok('S151 rotina encerrada sai da tela; o trabalho que saiu das reuniões dela continua na semana',
+  (select not exists (select 1 from jsonb_array_elements(j -> 'routines') r where r ->> 'id' = (select v from t_s151 where k = 'r1'))
+          and jsonb_array_length(j -> 'routines') = 5 and (j -> 'counts' ->> 'planned')::int = 2
+   from public.agenda_routine_week('c1510000-0000-4000-8000-0000000000a1') j));
+-- limite de rotinas por Indústria
+select tests.su();
+insert into public.agenda_routines (agency_id, title, weekday) select 'c1510000-0000-4000-8000-0000000000a1', 'Extra S151 ' || g, 6 from generate_series(1, 35) g;
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 até 40 rotinas (ativas ou pausadas) por Indústria: rate_limited',
+  $q$select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, '{"title": "Mais uma", "weekday": 1}')$q$, 'rate_limited');
+select tests.su();
+delete from public.agenda_routines where agency_id = 'c1510000-0000-4000-8000-0000000000a1' and title like 'Extra S151 %';
+
+-- 12) o cron diário: lembretes (no dia ou na véspera) e prazos dos encaminhamentos, um aviso de cada
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Diária S151',
+  'weekday', (select v::int from t_s151 where k = 'dow'), 'start_time', '08:00', 'mode', 'in_person', 'mode_confirmed', true,
+  'owner_id', 'c1510000-0000-4000-8000-000000000003', 'participant_ids', jsonb_build_array('c1510000-0000-4000-8000-000000000004'), 'reminder', 'same_day'));
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Véspera S151',
+  'weekday', (select v::int from t_s151 where k = 'dow_tomorrow'), 'mode', 'hybrid', 'owner_id', 'c1510000-0000-4000-8000-000000000004',
+  'reminder', 'day_before'));
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Cancelada S151',
+  'weekday', (select v::int from t_s151 where k = 'dow'), 'owner_id', 'c1510000-0000-4000-8000-000000000003', 'reminder', 'same_day'));
+select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Sem lembrete S151',
+  'weekday', (select v::int from t_s151 where k = 'dow'), 'owner_id', 'c1510000-0000-4000-8000-000000000003', 'reminder', 'off'));
+select tests.su();
+insert into t_s151 select 'ed', e.id::text from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+  where r.title = 'Diária S151' and e.routine_on = (select v::date from t_s151 where k = 'today');
+insert into t_s151 select 'ev', e.id::text from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+  where r.title = 'Véspera S151' and e.routine_on = (select v::date + 1 from t_s151 where k = 'today');
+insert into t_s151 select 'ec', e.id::text from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+  where r.title = 'Cancelada S151' and e.routine_on = (select v::date from t_s151 where k = 'today');
+insert into t_s151 select 'eo', e.id::text from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+  where r.title = 'Sem lembrete S151' and e.routine_on = (select v::date from t_s151 where k = 'today');
+select tests.login('c1510000-0000-4000-8000-000000000003', 'colab@s151.test');
+select public.agenda_routine_occurrence_save((select v::uuid from t_s151 where k = 'ec'), '{"cancel": true}');
+select public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 'ed'), jsonb_build_object('actions', jsonb_build_array(
+  jsonb_build_object('title', 'Vence hoje S151', 'owner_id', 'c1510000-0000-4000-8000-000000000004', 'due_on', (select v from t_s151 where k = 'today')))));
+select tests.su();
+insert into t_s151 values ('scan1', public.agenda_routine_scan()::text);
+select tests.ok('S151 cron: lembrete do dia para quem participa (horário, formato e local), da véspera para a de amanhã (formato ainda previsto); data cancelada e lembrete desligado não avisam',
+  (select count(*) from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ed')) = 2
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ed')
+                and n.user_id = 'c1510000-0000-4000-8000-000000000004' and n.params ->> 'when' = 'today' and n.params ->> 'time' = '08:00'
+                and n.params ->> 'mode' = 'in_person' and n.params ->> 'tentative' = 'no' and n.params ->> 'location' = 'none'
+                and n.params ->> 'title' = 'Diária S151' and n.link = '/agencia/agenda/rotina/' || (select v from t_s151 where k = 'ed'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ev')
+                and n.user_id = 'c1510000-0000-4000-8000-000000000004' and n.params ->> 'when' = 'tomorrow' and n.params ->> 'time' = 'none'
+                and n.params ->> 'mode' = 'hybrid' and n.params ->> 'tentative' = 'yes')
+  and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ec'))
+  and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'eo'))
+  and (select count(*) from public.push_outbox p join public.inbox_notifications n on n.id = (p.payload ->> 'notification_id')::uuid
+        where n.kind = 'routine_reminder' and n.entity_id in ((select v::uuid from t_s151 where k = 'ed'), (select v::uuid from t_s151 where k = 'ev'))) = 3);
+select tests.ok('S151 cron: o encaminhamento que vence hoje e os atrasados avisam quem é responsável; o concluído não',
+  exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action_due' and n.user_id = 'c1510000-0000-4000-8000-000000000004'
+            and n.params ->> 'state' = 'today' and n.params ->> 'action' = 'Vence hoje S151')
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action_due' and n.user_id = 'c1510000-0000-4000-8000-000000000002'
+                and n.params ->> 'state' = 'overdue' and n.params ->> 'action' = 'Revisar o contrato da marca'
+                and n.params ->> 'due' = to_char((select v::date - 1 from t_s151 where k = 'today'), 'YYYY-MM-DD'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action_due' and n.user_id = 'c1510000-0000-4000-8000-000000000003'
+                and n.params ->> 'state' = 'overdue' and n.params ->> 'action' = 'Pendência antiga')
+  and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action_due' and n.params ->> 'action' = 'Enviar o cronograma'));
+select tests.ok('S151 cron de novo no mesmo dia: nenhum aviso repetido',
+  (select (j ->> 'reminders')::int = 0 and (j ->> 'due')::int = 0 and (j ->> 'synced')::int >= 1 from public.agenda_routine_scan() j)
+  and ((select v::jsonb from t_s151 where k = 'scan1') ->> 'reminders')::int >= 3 and ((select v::jsonb from t_s151 where k = 'scan1') ->> 'due')::int >= 3);
+
+-- 13) Groscove: o encaminhamento vira microetapa do plano, com o responsável da Belgos, e segue a situação dela
+select tests.login('c1510000-0000-4000-8000-000000000007', 'ggestor@s151.test');
+select public.agenda_routine_save((select v::uuid from t_s151 where k = 'g'), null, jsonb_build_object('title', 'Alinhamento Groscove S151',
+  'weekday', (select v::int from t_s151 where k = 'gdow'), 'owner_id', 'c1510000-0000-4000-8000-000000000008',
+  'participant_ids', jsonb_build_array('c1510000-0000-4000-8000-000000000007')));
+select tests.su();
+insert into t_s151 select 'eg', e.id::text from public.calendar_events e join public.agenda_routines r on r.id = e.routine_id
+  where r.title = 'Alinhamento Groscove S151' and e.routine_on = (select v::date from t_s151 where k = 'gtoday');
+select tests.login('c1510000-0000-4000-8000-000000000008', 'gcolab@s151.test');
+select public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 'eg'), jsonb_build_object('decisions', 'Subir para a Belgos',
+  'actions', jsonb_build_array(jsonb_build_object('title', 'Arte do material', 'owner_id', 'c1510000-0000-4000-8000-000000000008',
+    'due_on', (select v::date + 5 from t_s151 where k = 'gtoday')))));
+select tests.su();
+insert into t_s151 select 'ag', x.id::text from public.creator_meeting_actions x join public.creator_meetings m on m.id = x.meeting_id
+  where m.calendar_event_id = (select v::uuid from t_s151 where k = 'eg');
+select tests.login('c1510000-0000-4000-8000-000000000008', 'gcolab@s151.test');
+select tests.ok('S151 colaborador da Groscove vê a data, sem poder levar ao plano', (select not (j ->> 'can_plan')::boolean
+  from public.agenda_routine_occurrence_get((select v::uuid from t_s151 where k = 'eg')) j));
+select tests.expect_error('S151 colaborador da Groscove não leva ao plano (regra do plano: Gestor+)',
+  format($q$select public.agenda_routine_action_to_plan(%L, %L, '{}', null)$q$, (select v from t_s151 where k = 'ag'), (select v from t_s151 where k = 'step')), 'forbidden');
+select tests.login('c1510000-0000-4000-8000-000000000002', 'gestor@s151.test');
+select tests.expect_error('S151 o plano é da Groscove: Gestor de outra Indústria não leva',
+  format($q$select public.agenda_routine_action_to_plan(%L, %L, '{}', null)$q$, (select v from t_s151 where k = 'a2'), (select v from t_s151 where k = 'step')), 'forbidden');
+select tests.login('c1510000-0000-4000-8000-000000000009', 'belgos@s151.test');
+select tests.expect_error('S151 a Belgos não vê a rotina da Groscove (só o plano)',
+  format($q$select public.agenda_routine_week(%L)$q$, (select v from t_s151 where k = 'g')), 'forbidden');
+select tests.expect_error('S151 a Belgos não abre a data da rotina', format($q$select public.agenda_routine_occurrence_get(%L)$q$, (select v from t_s151 where k = 'eg')), 'not_found');
+select tests.login('c1510000-0000-4000-8000-000000000007', 'ggestor@s151.test');
+select tests.ok('S151 o Gestor da Groscove pode levar ao plano',
+  (select (j ->> 'can_plan')::boolean from public.agenda_routine_occurrence_get((select v::uuid from t_s151 where k = 'eg')) j)
+  and (select (j ->> 'plan')::boolean from public.agenda_routine_week((select v::uuid from t_s151 where k = 'g')) j));
+select tests.expect_error('S151 microetapa de outro lugar: not_found',
+  format($q$select public.agenda_routine_action_to_plan(%L, 'c1510000-0000-4000-8000-0000000000fe', '{}', null)$q$, (select v from t_s151 where k = 'ag')), 'not_found');
+select tests.expect_error('S151 responsável da Belgos que não é da Belgos: invalid_input',
+  format($q$select public.agenda_routine_action_to_plan(%L, %L, jsonb_build_object('partner_id', %L, 'partner_owner_id', 'c1510000-0000-4000-8000-000000000003'), null)$q$,
+    (select v from t_s151 where k = 'ag'), (select v from t_s151 where k = 'step'), (select v from t_s151 where k = 'belgos')), 'invalid_input');
+select tests.ok('S151 o Gestor da Groscove leva o encaminhamento à microetapa, com a Belgos, a pessoa dela e um comentário de origem',
+  public.agenda_routine_action_to_plan((select v::uuid from t_s151 where k = 'ag'), (select v::uuid from t_s151 where k = 'step'),
+    jsonb_build_object('partner_id', (select v from t_s151 where k = 'belgos'), 'partner_owner_id', 'c1510000-0000-4000-8000-000000000009'),
+    'Veio da rotina: Alinhamento Groscove S151') = '{"project_number": 25, "stage": 5, "position": 6}'::jsonb);
+select tests.su();
+select tests.ok('S151 a microetapa ficou com o responsável e o prazo do encaminhamento e a Belgos; comentário registrado; quem ficou responsável foi avisado',
+  (select s.owner_id = 'c1510000-0000-4000-8000-000000000008' and s.due_on = (select v::date + 5 from t_s151 where k = 'gtoday')
+          and s.partner_id = (select v::uuid from t_s151 where k = 'belgos') and s.partner_owner_id = 'c1510000-0000-4000-8000-000000000009'
+   from public.group_project_steps s where s.id = (select v::uuid from t_s151 where k = 'step'))
+  and exists (select 1 from public.group_project_comments c where c.step_id = (select v::uuid from t_s151 where k = 'step')
+                and c.body = 'Veio da rotina: Alinhamento Groscove S151' and c.audience = 'all')
+  and (select x.plan_step_id = (select v::uuid from t_s151 where k = 'step') and x.planned_by = 'c1510000-0000-4000-8000-000000000007' and x.status = 'pending'
+       from public.creator_meeting_actions x where x.id = (select v::uuid from t_s151 where k = 'ag'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'group_project_assigned' and n.user_id = 'c1510000-0000-4000-8000-000000000008'
+                and n.params ->> 'role' = 'step_owner')
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'group_project_assigned' and n.user_id = 'c1510000-0000-4000-8000-000000000009'
+                and n.params ->> 'role' = 'step_partner_owner' and n.link = '/projetos/plano/25'));
+select tests.login('c1510000-0000-4000-8000-000000000008', 'gcolab@s151.test');
+select tests.expect_error('S151 o encaminhamento no plano segue a microetapa (não se marca pela ata): linked_to_plan',
+  format($q$select public.agenda_routine_action_set(%L, 'done')$q$, (select v from t_s151 where k = 'ag')), 'linked_to_plan');
+select tests.expect_error('S151 o que foi ao plano não sai da ata: linked_to_plan',
+  format($q$select public.agenda_routine_minutes_save(%L, '{"actions": []}')$q$, (select v from t_s151 where k = 'eg')), 'linked_to_plan');
+select public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 'eg'), jsonb_build_object('actions', jsonb_build_array(
+  jsonb_build_object('id', (select v from t_s151 where k = 'ag'), 'title', 'Arte do material para a marca', 'owner_id', null, 'due_on', null, 'status', 'done'))));
+select tests.su();
+select tests.ok('S151 a ata só muda o título do que foi ao plano: responsável, prazo e situação seguem a microetapa',
+  (select x.title = 'Arte do material para a marca' and x.owner_id = 'c1510000-0000-4000-8000-000000000008' and x.status = 'pending'
+          and x.due_on = (select v::date + 5 from t_s151 where k = 'gtoday')
+   from public.creator_meeting_actions x where x.id = (select v::uuid from t_s151 where k = 'ag')));
+select tests.login('c1510000-0000-4000-8000-000000000007', 'ggestor@s151.test');
+select public.group_project_step_set((select v::uuid from t_s151 where k = 'p25'), 5, 6, 'done', '');
+select tests.su();
+select tests.ok('S151 microetapa concluída no plano: o encaminhamento conclui junto', (select x.status = 'done' and x.done_at is not null
+  from public.creator_meeting_actions x where x.id = (select v::uuid from t_s151 where k = 'ag')));
+select tests.login('c1510000-0000-4000-8000-000000000007', 'ggestor@s151.test');
+select public.group_project_step_set((select v::uuid from t_s151 where k = 'p25'), 5, 6, 'doing', '');
+select tests.ok('S151 microetapa reaberta (em andamento): a semana da Groscove mostra o encaminhamento em andamento, com o projeto, a Belgos e a pessoa',
+  (select (select count(*) from jsonb_array_elements(j -> 'work') w where w ->> 'id' = (select v from t_s151 where k = 'ag') and w ->> 'status' = 'doing'
+            and (w -> 'plan' ->> 'project_number')::int = 25 and (w -> 'plan' ->> 'stage')::int = 5 and (w -> 'plan' ->> 'position')::int = 6
+            and w -> 'plan' ->> 'partner' = 'Belgos' and w -> 'plan' ->> 'partner_owner' = 'Pessoa Belgos S151'
+            and w -> 'owner' ->> 'name' = 'Colab Groscove S151' and w ->> 'title' = 'Arte do material para a marca') = 1
+   from public.agenda_routine_week((select v::uuid from t_s151 where k = 'g')) j));
+select tests.su();
+select tests.ok('S151 ... e o encaminhamento voltou a pendente; o cron não manda prazo do que está no plano (o plano tem os avisos dele)',
+  (select x.status = 'pending' and x.done_at is null from public.creator_meeting_actions x where x.id = (select v::uuid from t_s151 where k = 'ag'))
+  and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_action_due' and n.params ->> 'action' like 'Arte do material%'));
+
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

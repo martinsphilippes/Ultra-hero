@@ -152,8 +152,8 @@ export default async function AgencyAgendaPage({ searchParams }: Props) {
             </span>
           }
         />
-        {/* 0101: aba Cultura (Real-Time Culture) dentro da agenda */}
-        <AgendaTabs base="/agencia/agenda" active="agenda" />
+        {/* 0101: aba Cultura (Real-Time Culture) dentro da agenda; 0151: aba Rotina (reuniões fixas da equipe) */}
+        <AgendaTabs base="/agencia/agenda" active="agenda" routine />
         {/* atalhos da agência (vieram do Início, pedido do responsável 04/11): pipeline em destaque + atalhos compactos */}
         <QuickActions
           label={tq("shortcuts.label")}

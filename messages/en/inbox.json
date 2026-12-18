@@ -346,6 +346,26 @@
     "deal_negotiation": {
       "title": "{status, select, proposal {New proposal in the negotiation} counter {New counteroffer in the negotiation} accept {Agreement in the negotiation} decline {Proposal declined in the negotiation} other {Comment in the negotiation}}",
       "body": "{status, select, proposal {{name} recorded a proposal from {side, select, brand {the brand} other {the industry}} on “{deal}”.} counter {{name} recorded a counteroffer from {side, select, brand {the brand} other {the industry}} on “{deal}”.} accept {{side, select, brand {The brand} other {The industry}} accepted the proposal on “{deal}” (recorded by {name}).} decline {{side, select, brand {The brand} other {The industry}} declined the proposal on “{deal}” (recorded by {name}).} other {{name} commented on the negotiation of “{deal}”.}}"
+    },
+    "routine_added": {
+      "title": "You are in the routine “{title}”",
+      "body": "{weekday, select, mon {Every Monday} tue {Every Tuesday} wed {Every Wednesday} thu {Every Thursday} fri {Every Friday} sat {Every Saturday} sun {Every Sunday} other {Every week}}, {time, select, none {time to be defined} other {at {time}}}. See topics, participants, format and place in the weekly routine."
+    },
+    "routine_changed": {
+      "title": "{count, plural, one {{scope, select, occurrence {{what, select, cancelled {Meeting cancelled} uncancelled {Meeting back on} restored {Meeting back to the routine settings} other {Meeting changed}}} other {{what, select, removed {You left a routine} paused {Routine paused} resumed {Routine resumed} archived {Routine ended} other {Routine changed}}}}} other {# changes in “{title}”}}",
+      "body": "“{title}”{scope, select, occurrence { on {date}} other {}}: {what, select, schedule {{scope, select, occurrence {new time.} other {now {weekday, select, mon {every Monday} tue {every Tuesday} wed {every Wednesday} thu {every Thursday} fri {every Friday} sat {every Saturday} sun {every Sunday} other {every week}}, {time, select, none {time to be defined} other {at {time}}}.}}} place {new place.} mode {the format changed.} several {{scope, select, occurrence {time, place or format changed.} other {day, time, place or format changed.}}} removed {you no longer take part.} paused {upcoming meetings left the calendar until the routine resumes.} resumed {meetings are back on the calendar.} archived {it no longer happens; the history stays.} cancelled {it will not happen on this date.} uncancelled {the cancellation was undone.} restored {it follows the routine's time, place and format again.} other {see what changed.}}"
+    },
+    "routine_reminder": {
+      "title": "{when, select, tomorrow {Tomorrow: {title}} other {Today: {title}}}",
+      "body": "{time, select, none {Time to be defined} other {At {time}}}{mode, select, in_person { · in person} remote { · remote} hybrid { · hybrid} other {}}{tentative, select, yes { (tentative)} other {}}{location, select, none {} other { · {location}}}. Topics and minutes in the weekly routine."
+    },
+    "routine_action": {
+      "title": "A next step from a meeting is yours",
+      "body": "“{action}”, from the meeting “{title}” on {date}{due, select, none {.} other {, due {due}.}}"
+    },
+    "routine_action_due": {
+      "title": "{state, select, overdue {Next step overdue} other {Next step due today}}",
+      "body": "“{action}”, from the meeting “{title}” on {date}: {state, select, overdue {was due {due}.} other {due today.}}"
     }
   }
 }
