@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "title": "Weekly routine",
+    "occurrence": "Routine meeting"
+  },
+  "title": "Weekly routine",
+  "description": "The team's fixed meetings, day by day, with topics, minutes and next steps.",
+  "unavailable": "The weekly routine arrives with the next database update.",
+  "unavailableHint": "The calendar and appointments keep working as usual.",
+  "loadFailed": "We couldn't open the routine right now. Try again in a moment.",
+  "weekdays": {
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday",
+    "sun": "Sunday"
+  },
+  "week": {
+    "label": "Week of {start} to {end}",
+    "nav": "Weeks",
+    "prev": "Previous week",
+    "next": "Next week",
+    "current": "This week"
+  },
+  "counts": {
+    "label": "Next steps from this week's meetings",
+    "planned": "Planned",
+    "done": "Done",
+    "pending": "Pending",
+    "late": "Late"
+  },
+  "empty": {
+    "title": "No routine yet",
+    "hint": "Start with the Monday-to-Friday template (no time or place: the team decides) or create a routine.",
+    "hintStaff": "An industry manager sets up the routine; it shows here and in the calendar."
+  },
+  "day": {
+    "heading": "{weekday}, {date}",
+    "today": "Today"
+  },
+  "card": {
+    "timeTbd": "Time to be defined",
+    "time": "{start}–{end}",
+    "modeTbd": "Format to be defined",
+    "tentative": "{mode} (tentative)",
+    "locationTbd": "Place to be defined",
+    "owner": "Owner: {name}",
+    "ownerNone": "Owner to be defined",
+    "participants": "{count, plural, =0 {No participants} one {# participant} other {# participants}}",
+    "left": "{name} (left the team)",
+    "focus": "Topics",
+    "output": "Expected output",
+    "noOccurrence": "No meeting this week.",
+    "open": "Open the meeting",
+    "openLabel": "Open the meeting {title}",
+    "paused": "Paused",
+    "reminder": "Reminder: {value}"
+  },
+  "modes": {
+    "in_person": "In person",
+    "remote": "Remote",
+    "hybrid": "Hybrid"
+  },
+  "reminders": {
+    "same_day": "same day, in the morning",
+    "day_before": "the day before, in the morning",
+    "off": "off"
+  },
+  "state": {
+    "cancelled": "Cancelled",
+    "recorded": "Minutes recorded",
+    "today": "Today",
+    "upcoming": "Scheduled",
+    "missing": "No minutes",
+    "custom": "Changed for this date"
+  },
+  "minutesSummary": "{total, plural, =0 {No next steps} other {{done} of {total} next steps done}}",
+  "editor": {
+    "new": "New routine",
+    "edit": "Edit",
+    "editLabel": "Edit the routine {title}",
+    "titleNew": "New routine",
+    "titleEdit": "Edit the routine",
+    "hint": "Participants get a notice; changes of day, time, place or format notify them too.",
+    "name": "Meeting name",
+    "weekday": "Day of the week",
+    "time": "Time",
+    "timeTbd": "Time to be defined",
+    "duration": "Duration",
+    "mode": "Format",
+    "modeTbd": "To be defined",
+    "modeConfirmed": "Format confirmed",
+    "modeConfirmedHint": "Until confirmed, the calendar and the reminder show the format as tentative.",
+    "location": "Place or link",
+    "locationHint": "Address, room or call link. No personal data.",
+    "owner": "Owner",
+    "ownerNone": "To be defined",
+    "ownerHint": "Runs the meeting and can change or cancel a date.",
+    "participants": "Participants",
+    "participantsHint": "People from the industry team. They get the reminders and the change notices.",
+    "reminder": "Reminder",
+    "reminderHint": "Arrives in the morning, in the bell and by push (for those who turned push on).",
+    "focus": "Topics",
+    "output": "Expected output",
+    "save": "Save routine",
+    "create": "Create routine",
+    "back": "Back",
+    "errors": {
+      "title": "Use a name with 2 to 120 characters.",
+      "weekday": "Choose the day of the week.",
+      "duration": "Duration goes from 15 minutes to 12 hours.",
+      "participants": "Up to 30 participants.",
+      "too_long": "Some text is over the limit. Shorten the topics, the output or the place."
+    }
+  },
+  "status": {
+    "pause": "Pause",
+    "pauseLabel": "Pause the routine {title}",
+    "resume": "Resume",
+    "resumeLabel": "Resume the routine {title}",
+    "archive": "End",
+    "archiveLabel": "End the routine {title}",
+    "archiveTitle": "End the routine “{title}”?",
+    "archiveHint": "Upcoming dates leave the calendar and participants are notified. Minutes and next steps stay. It can't be reopened: to bring it back, create it again.",
+    "archiveConfirm": "End routine",
+    "back": "Back"
+  },
+  "template": {
+    "apply": "Use the Monday-to-Friday template",
+    "hint": "Five meetings (planning, execution, finance and brand materials), with no time or place. Monday and Friday start as tentatively in person, to be confirmed.",
+    "mon_planning": {
+      "title": "General planning",
+      "focus": "Review priorities, set the week's deliveries, organize tasks and pass the tasks on to Belgos.",
+      "output": "Weekly plan and assigned tasks."
+    },
+    "tue_execution": {
+      "title": "Individual execution",
+      "focus": "Solve specific tasks, follow up on pending items and align owners.",
+      "output": "Execution follow-up and status update."
+    },
+    "wed_finance": {
+      "title": "Finance and contracts",
+      "focus": "Accounts payable, accounts receivable, cash flow and contract matters.",
+      "output": "Financial review and contract next steps/pending items."
+    },
+    "thu_execution": {
+      "title": "Individual execution",
+      "focus": "Keep tasks moving, clear pending items and follow owners and deadlines.",
+      "output": "Progress update and blockers removed."
+    },
+    "fri_materials": {
+      "title": "Brand materials task force",
+      "focus": "Prepare, review, approve and send materials to brands; finish pending deliveries.",
+      "output": "Materials sent and deliveries recorded."
+    }
+  },
+  "work": {
+    "title": "Next steps this week",
+    "hint": "What came out of the minutes of this week's meetings.",
+    "empty": "No next steps from this week's meetings yet.",
+    "backlog": "Pending from previous weeks",
+    "backlogHint": "Next steps from past meetings that are not done yet.",
+    "from": "{routine} · {date}",
+    "due": "Due {date}",
+    "dueNone": "No due date",
+    "late": "Late · was due {date}",
+    "ownerNone": "No owner",
+    "status": {
+      "pending": "Pending",
+      "doing": "In progress",
+      "done": "Done"
+    },
+    "markDone": "Mark as done: {title}",
+    "reopen": "Reopen: {title}",
+    "inPlan": "In the plan: project {number} · {stage} · {step}",
+    "openMeeting": "Open the meeting of {date}"
+  },
+  "occurrence": {
+    "back": "Weekly routine",
+    "prev": "Previous meeting",
+    "next": "Next meeting",
+    "cancelledBanner": "Meeting cancelled on this date.",
+    "cancelledReason": "Reason: {reason}",
+    "customBanner": "This date was changed on its own; the routine stays the same in other weeks.",
+    "agenda": "Topics and output",
+    "noFocus": "No topics defined.",
+    "people": "Who takes part",
+    "ownerRole": "Owner",
+    "change": "Change this date",
+    "changeTitle": "Change the meeting of {date}",
+    "changeHint": "Only this date changes; participants are notified.",
+    "save": "Save change",
+    "cancel": "Cancel this date",
+    "cancelTitle": "Cancel the meeting of {date}?",
+    "cancelHint": "The date stays in the calendar as cancelled and participants are notified. It can be undone.",
+    "reason": "Reason (optional)",
+    "cancelConfirm": "Cancel meeting",
+    "uncancel": "Undo cancellation",
+    "reset": "Back to the routine settings",
+    "back2": "Back",
+    "readOnly": "The routine owner and the managers change or cancel a date."
+  },
+  "minutes": {
+    "title": "Meeting minutes",
+    "hint": "Decisions and next steps, during or after the meeting. Whoever gets a next step is notified.",
+    "future": "Minutes open on the day of the meeting ({date}).",
+    "cancelled": "Meeting cancelled: no minutes.",
+    "decisions": "Decisions",
+    "decisionsPlaceholder": "What was decided.",
+    "actions": "Next steps",
+    "actionTitle": "Next step {n}",
+    "actionOwner": "Owner",
+    "actionOwnerNone": "No owner",
+    "actionDue": "Due",
+    "actionDone": "Done",
+    "add": "Add next step",
+    "remove": "Remove next step {n}",
+    "max": "Up to {max} next steps per meeting.",
+    "none": "No next steps yet.",
+    "save": "Save minutes",
+    "updated": "Updated on {when} by {name}",
+    "linked": "In the plan: project {number} · {stage} · {step}",
+    "linkedHint": "Owner, due date and status follow the plan's micro-step.",
+    "toPlan": "Take to the plan",
+    "unsaved": "Save the minutes to take it to the plan.",
+    "errors": {
+      "action_title": "Each next step needs 2 to 200 characters.",
+      "too_many": "Up to 20 next steps per meeting.",
+      "too_long": "Decisions are over 4,000 characters."
+    }
+  },
+  "plan": {
+    "title": "Take to the Projects plan",
+    "hint": "The next step becomes the chosen micro-step, with the Groscove and partner organization owners, and follows its status from then on.",
+    "action": "Next step",
+    "project": "Project",
+    "projectPick": "Choose the project",
+    "projectOption": "{number}. {name}",
+    "step": "Micro-step",
+    "stepPick": "Choose the micro-step",
+    "stepsLoading": "Loading the micro-steps…",
+    "stageGroup": "{n}. {stage}",
+    "stepOption": "{stage}.{position} {title} ({status})",
+    "owner": "Groscove owner",
+    "ownerNone": "To be defined",
+    "partner": "Partner organization",
+    "partnerNone": "None",
+    "partnerOwner": "Organization owner",
+    "partnerOwnerNone": "The whole organization",
+    "due": "Due date",
+    "note": "Note in the plan (optional)",
+    "noteHint": "The origin (meeting, date and next step) goes into the micro-step comment on its own.",
+    "confirm": "Take to the plan",
+    "back": "Back",
+    "commentOrigin": "Next step from the meeting “{routine}” on {date}: {action}",
+    "noProjects": "No projects in the plan.",
+    "stepStatus": {
+      "todo": "to do",
+      "doing": "in progress",
+      "done": "done"
+    },
+    "pickFirst": "Choose the project and the micro-step."
+  },
+  "errors": {
+    "not_yet": "Minutes open on the day of the meeting.",
+    "linked_to_plan": "This next step is in the Projects plan: it follows the micro-step and can't leave the minutes.",
+    "rate_limited": "This industry already has 40 routines. End one before creating another.",
+    "sensitive_data": "Remove ID numbers and bank details from the text. That data follows the secure internal procedure.",
+    "invalid_state": "That doesn't apply now: the date has passed, was cancelled, or the routine is paused or ended."
+  },
+  "done": {
+    "created": "Routine created. Participants were notified.",
+    "saved": "Routine saved.",
+    "paused": "Routine paused.",
+    "resumed": "Routine resumed.",
+    "archived": "Routine ended.",
+    "template": "{count, plural, one {# routine created} other {# routines created}} from the template.",
+    "templateNone": "The template is already in the calendar.",
+    "occurrenceSaved": "Date changed. Participants were notified.",
+    "cancelled": "Meeting cancelled. Participants were notified.",
+    "uncancelled": "Cancellation undone.",
+    "restored": "The date is back to the routine settings.",
+    "minutesSaved": "Minutes saved.",
+    "actionDone": "Next step done.",
+    "actionReopened": "Next step reopened.",
+    "planned": "Next step taken to the plan."
+  }
+}

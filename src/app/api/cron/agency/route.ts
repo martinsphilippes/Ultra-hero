@@ -18,6 +18,8 @@ import { cleanupAgencyDocOrphans, cleanupPlanOrphans, cleanupRoomOrphans } from 
 // ao Hero (3 dias antes, no dia e vencido) para o Hero e para o Adm.
 // 0111: ciclos dos serviços recorrentes (recurrence_scan) e lembrete de insights do publipost (insights_reminder_scan).
 // 0148: prazo do plano de projetos (group_project_due_scan) e escalada da aprovação prévia (prior_approval_escalate_scan).
+// 0151: rotina semanal (agenda_routine_scan) — estende as datas na agenda, lembra a reunião (no dia ou na véspera) e avisa o
+// encaminhamento que vence hoje ou atrasou. Roda às 07:50 de Brasília: o lembrete "do dia" chega antes do expediente.
 // Cada passo que depende da 0069 pula com "not_migrated" enquanto a migração não chega ao banco.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -117,6 +119,14 @@ async function handler(request: Request) {
       out.plan_due_skipped = "not_migrated";
     } else {
       out.plan_due_notified = Number(planDue.data ?? 0);
+    }
+    // 0151: rotina semanal — datas das próximas 8 semanas, lembretes e prazos dos encaminhamentos
+    const routine = await admin.rpc("agenda_routine_scan");
+    if (routine.error) {
+      if (!NOT_MIGRATED.has(routine.error.code ?? "")) throw new Error(routine.error.message);
+      out.routine_skipped = "not_migrated";
+    } else {
+      out.routine = routine.data;
     }
     // 0148: aprovação prévia sem decisão da Presidência no prazo vai também aos ADMs (a Presidência é avisada)
     const escalated = await escalatePriorApprovals(admin);

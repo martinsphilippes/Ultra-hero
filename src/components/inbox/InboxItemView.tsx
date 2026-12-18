@@ -75,6 +75,12 @@ const ICON: Partial<Record<string, LucideIcon>> = {
   prior_approval_decided: ShieldCheck,
   // 0150: aba Negociação do negócio
   deal_negotiation: Handshake,
+  // 0151: rotina semanal da agenda
+  routine_added: CalendarDays,
+  routine_changed: CalendarDays,
+  routine_reminder: CalendarDays,
+  routine_action: ListChecks,
+  routine_action_due: ListChecks,
 };
 
 

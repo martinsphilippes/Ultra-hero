@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "title": "Rutina de la semana",
+    "occurrence": "Reunión de la rutina"
+  },
+  "title": "Rutina de la semana",
+  "description": "Las reuniones fijas del equipo, día a día, con temas, acta y próximos pasos.",
+  "unavailable": "La rutina semanal llega con la próxima actualización de la base de datos.",
+  "unavailableHint": "La agenda y los compromisos siguen funcionando como siempre.",
+  "loadFailed": "No pudimos abrir la rutina ahora. Inténtalo de nuevo en un momento.",
+  "weekdays": {
+    "mon": "Lunes",
+    "tue": "Martes",
+    "wed": "Miércoles",
+    "thu": "Jueves",
+    "fri": "Viernes",
+    "sat": "Sábado",
+    "sun": "Domingo"
+  },
+  "week": {
+    "label": "Semana del {start} al {end}",
+    "nav": "Semanas",
+    "prev": "Semana anterior",
+    "next": "Próxima semana",
+    "current": "Esta semana"
+  },
+  "counts": {
+    "label": "Próximos pasos de las reuniones de esta semana",
+    "planned": "Planificados",
+    "done": "Hechos",
+    "pending": "Pendientes",
+    "late": "Atrasados"
+  },
+  "empty": {
+    "title": "Todavía no hay rutina",
+    "hint": "Empieza con el modelo de lunes a viernes (sin horario ni lugar: el equipo los define) o crea una rutina.",
+    "hintStaff": "Un gestor de la industria arma la rutina; aparece aquí y en la agenda."
+  },
+  "day": {
+    "heading": "{weekday}, {date}",
+    "today": "Hoy"
+  },
+  "card": {
+    "timeTbd": "Horario por definir",
+    "time": "{start}–{end}",
+    "modeTbd": "Formato por definir",
+    "tentative": "{mode} (previsto)",
+    "locationTbd": "Lugar por definir",
+    "owner": "Responsable: {name}",
+    "ownerNone": "Responsable por definir",
+    "participants": "{count, plural, =0 {Sin participantes} one {# participante} other {# participantes}}",
+    "left": "{name} (salió del equipo)",
+    "focus": "Temas",
+    "output": "Resultado esperado",
+    "noOccurrence": "Sin reunión esta semana.",
+    "open": "Abrir la reunión",
+    "openLabel": "Abrir la reunión {title}",
+    "paused": "Pausada",
+    "reminder": "Recordatorio: {value}"
+  },
+  "modes": {
+    "in_person": "Presencial",
+    "remote": "Remota",
+    "hybrid": "Híbrida"
+  },
+  "reminders": {
+    "same_day": "el mismo día, por la mañana",
+    "day_before": "el día anterior, por la mañana",
+    "off": "apagado"
+  },
+  "state": {
+    "cancelled": "Cancelada",
+    "recorded": "Acta registrada",
+    "today": "Hoy",
+    "upcoming": "Agendada",
+    "missing": "Sin acta",
+    "custom": "Cambiada en esta fecha"
+  },
+  "minutesSummary": "{total, plural, =0 {Sin próximos pasos} other {{done} de {total} próximos pasos hechos}}",
+  "editor": {
+    "new": "Nueva rutina",
+    "edit": "Editar",
+    "editLabel": "Editar la rutina {title}",
+    "titleNew": "Nueva rutina",
+    "titleEdit": "Editar la rutina",
+    "hint": "Quien participa recibe un aviso; los cambios de día, horario, lugar o formato también avisan.",
+    "name": "Nombre de la reunión",
+    "weekday": "Día de la semana",
+    "time": "Horario",
+    "timeTbd": "Horario por definir",
+    "duration": "Duración",
+    "mode": "Formato",
+    "modeTbd": "Por definir",
+    "modeConfirmed": "Formato confirmado",
+    "modeConfirmedHint": "Sin confirmar, la agenda y el recordatorio muestran el formato como previsto.",
+    "location": "Lugar o enlace",
+    "locationHint": "Dirección, sala o enlace de la llamada. Sin datos personales.",
+    "owner": "Responsable",
+    "ownerNone": "Por definir",
+    "ownerHint": "Conduce la reunión y puede cambiar o cancelar una fecha.",
+    "participants": "Participantes",
+    "participantsHint": "Personas del equipo de la industria. Reciben los recordatorios y los avisos de cambio.",
+    "reminder": "Recordatorio",
+    "reminderHint": "Llega por la mañana, en la campana y por push (para quien activó el push).",
+    "focus": "Temas",
+    "output": "Resultado esperado",
+    "save": "Guardar rutina",
+    "create": "Crear rutina",
+    "back": "Volver",
+    "errors": {
+      "title": "Usa un nombre de 2 a 120 caracteres.",
+      "weekday": "Elige el día de la semana.",
+      "duration": "La duración va de 15 minutos a 12 horas.",
+      "participants": "Hasta 30 participantes.",
+      "too_long": "Algún texto pasó del límite. Acorta los temas, el resultado o el lugar."
+    }
+  },
+  "status": {
+    "pause": "Pausar",
+    "pauseLabel": "Pausar la rutina {title}",
+    "resume": "Reanudar",
+    "resumeLabel": "Reanudar la rutina {title}",
+    "archive": "Terminar",
+    "archiveLabel": "Terminar la rutina {title}",
+    "archiveTitle": "¿Terminar la rutina “{title}”?",
+    "archiveHint": "Las próximas fechas salen de la agenda y quien participa recibe un aviso. Las actas y los próximos pasos se quedan. No se puede reabrir: para volver, créala de nuevo.",
+    "archiveConfirm": "Terminar rutina",
+    "back": "Volver"
+  },
+  "template": {
+    "apply": "Usar el modelo de lunes a viernes",
+    "hint": "Cinco reuniones (planificación, ejecución, finanzas y materiales para marcas), sin horario ni lugar. Lunes y viernes entran como presenciales previstas, por confirmar.",
+    "mon_planning": {
+      "title": "Planificación general",
+      "focus": "Revisar prioridades, definir las entregas de la semana, organizar tareas y pasar las tareas a Belgos.",
+      "output": "Planificación semanal y tareas asignadas."
+    },
+    "tue_execution": {
+      "title": "Ejecución individual",
+      "focus": "Resolver tareas específicas, seguir pendientes y alinear a los responsables.",
+      "output": "Seguimiento de la ejecución y actualización de estado."
+    },
+    "wed_finance": {
+      "title": "Finanzas y contratos",
+      "focus": "Cuentas por pagar, cuentas por cobrar, flujo de caja y asuntos contractuales.",
+      "output": "Revisión financiera y próximos pasos/pendientes de contratos."
+    },
+    "thu_execution": {
+      "title": "Ejecución individual",
+      "focus": "Continuidad de las tareas, resolución de pendientes y seguimiento de responsables y plazos.",
+      "output": "Actualización del avance y eliminación de bloqueos."
+    },
+    "fri_materials": {
+      "title": "Fuerza de tarea de materiales para marcas",
+      "focus": "Preparar, revisar, aprobar y enviar materiales a las marcas; concluir entregas pendientes.",
+      "output": "Materiales enviados y entregas registradas."
+    }
+  },
+  "work": {
+    "title": "Próximos pasos de esta semana",
+    "hint": "Lo que salió de las actas de las reuniones de esta semana.",
+    "empty": "Todavía no salieron próximos pasos de las reuniones de esta semana.",
+    "backlog": "Pendientes de semanas anteriores",
+    "backlogHint": "Próximos pasos de reuniones pasadas que todavía no se hicieron.",
+    "from": "{routine} · {date}",
+    "due": "Plazo {date}",
+    "dueNone": "Sin plazo",
+    "late": "Atrasado · venció el {date}",
+    "ownerNone": "Sin responsable",
+    "status": {
+      "pending": "Pendiente",
+      "doing": "En curso",
+      "done": "Hecho"
+    },
+    "markDone": "Marcar como hecho: {title}",
+    "reopen": "Reabrir: {title}",
+    "inPlan": "En el plan: proyecto {number} · {stage} · {step}",
+    "openMeeting": "Abrir la reunión del {date}"
+  },
+  "occurrence": {
+    "back": "Rutina de la semana",
+    "prev": "Reunión anterior",
+    "next": "Próxima reunión",
+    "cancelledBanner": "Reunión cancelada en esta fecha.",
+    "cancelledReason": "Motivo: {reason}",
+    "customBanner": "Esta fecha se cambió aparte; en las otras semanas la rutina sigue igual.",
+    "agenda": "Temas y resultado",
+    "noFocus": "Sin temas definidos.",
+    "people": "Quién participa",
+    "ownerRole": "Responsable",
+    "change": "Cambiar esta fecha",
+    "changeTitle": "Cambiar la reunión del {date}",
+    "changeHint": "Solo cambia esta fecha; quien participa recibe un aviso.",
+    "save": "Guardar cambio",
+    "cancel": "Cancelar esta fecha",
+    "cancelTitle": "¿Cancelar la reunión del {date}?",
+    "cancelHint": "La fecha queda en la agenda como cancelada y quien participa recibe un aviso. Se puede deshacer.",
+    "reason": "Motivo (opcional)",
+    "cancelConfirm": "Cancelar reunión",
+    "uncancel": "Deshacer cancelación",
+    "reset": "Volver al patrón de la rutina",
+    "back2": "Volver",
+    "readOnly": "El responsable de la rutina y los gestores cambian o cancelan una fecha."
+  },
+  "minutes": {
+    "title": "Acta de la reunión",
+    "hint": "Decisiones y próximos pasos, durante o después de la reunión. Quien queda con un próximo paso recibe un aviso.",
+    "future": "El acta se abre el día de la reunión ({date}).",
+    "cancelled": "Reunión cancelada: no hay acta.",
+    "decisions": "Decisiones",
+    "decisionsPlaceholder": "Lo que se decidió.",
+    "actions": "Próximos pasos",
+    "actionTitle": "Próximo paso {n}",
+    "actionOwner": "Responsable",
+    "actionOwnerNone": "Sin responsable",
+    "actionDue": "Plazo",
+    "actionDone": "Hecho",
+    "add": "Agregar próximo paso",
+    "remove": "Quitar el próximo paso {n}",
+    "max": "Hasta {max} próximos pasos por reunión.",
+    "none": "Todavía no hay próximos pasos.",
+    "save": "Guardar acta",
+    "updated": "Actualizada el {when} por {name}",
+    "linked": "En el plan: proyecto {number} · {stage} · {step}",
+    "linkedHint": "Responsable, plazo y estado siguen la microetapa del plan.",
+    "toPlan": "Llevar al plan",
+    "unsaved": "Guarda el acta para llevarlo al plan.",
+    "errors": {
+      "action_title": "Cada próximo paso necesita de 2 a 200 caracteres.",
+      "too_many": "Hasta 20 próximos pasos por reunión.",
+      "too_long": "Las decisiones pasan de 4.000 caracteres."
+    }
+  },
+  "plan": {
+    "title": "Llevar al Plan de proyectos",
+    "hint": "El próximo paso se convierte en la microetapa elegida, con los responsables de Groscove y de la organización asociada, y pasa a seguir su estado.",
+    "action": "Próximo paso",
+    "project": "Proyecto",
+    "projectPick": "Elige el proyecto",
+    "projectOption": "{number}. {name}",
+    "step": "Microetapa",
+    "stepPick": "Elige la microetapa",
+    "stepsLoading": "Cargando las microetapas…",
+    "stageGroup": "{n}. {stage}",
+    "stepOption": "{stage}.{position} {title} ({status})",
+    "owner": "Responsable Groscove",
+    "ownerNone": "Por definir",
+    "partner": "Organización asociada",
+    "partnerNone": "Ninguna",
+    "partnerOwner": "Responsable de la organización",
+    "partnerOwnerNone": "Toda la organización",
+    "due": "Plazo",
+    "note": "Nota en el plan (opcional)",
+    "noteHint": "El origen (reunión, fecha y próximo paso) entra solo en el comentario de la microetapa.",
+    "confirm": "Llevar al plan",
+    "back": "Volver",
+    "commentOrigin": "Próximo paso de la reunión “{routine}” del {date}: {action}",
+    "noProjects": "No hay proyectos en el plan.",
+    "stepStatus": {
+      "todo": "por hacer",
+      "doing": "en curso",
+      "done": "concluida"
+    },
+    "pickFirst": "Elige el proyecto y la microetapa."
+  },
+  "errors": {
+    "not_yet": "El acta se abre el día de la reunión.",
+    "linked_to_plan": "Este próximo paso está en el Plan de proyectos: sigue la microetapa y no sale del acta.",
+    "rate_limited": "Esta industria ya tiene 40 rutinas. Termina una antes de crear otra.",
+    "sensitive_data": "Quita documentos de identidad y datos bancarios del texto. Esos datos siguen el procedimiento interno seguro.",
+    "invalid_state": "Eso no vale ahora: la fecha ya pasó, se canceló o la rutina está pausada o terminada."
+  },
+  "done": {
+    "created": "Rutina creada. Quien participa recibió un aviso.",
+    "saved": "Rutina guardada.",
+    "paused": "Rutina pausada.",
+    "resumed": "Rutina reanudada.",
+    "archived": "Rutina terminada.",
+    "template": "{count, plural, one {# rutina creada} other {# rutinas creadas}} a partir del modelo.",
+    "templateNone": "El modelo ya está en la agenda.",
+    "occurrenceSaved": "Fecha cambiada. Quien participa recibió un aviso.",
+    "cancelled": "Reunión cancelada. Quien participa recibió un aviso.",
+    "uncancelled": "Cancelación deshecha.",
+    "restored": "La fecha volvió al patrón de la rutina.",
+    "minutesSaved": "Acta guardada.",
+    "actionDone": "Próximo paso hecho.",
+    "actionReopened": "Próximo paso reabierto.",
+    "planned": "Próximo paso llevado al plan."
+  }
+}

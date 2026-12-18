@@ -22680,7 +22680,8 @@ select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, 
   'weekday', (select v::int from t_s151 where k = 'dow'), 'start_time', '08:00', 'mode', 'in_person', 'mode_confirmed', true,
   'owner_id', 'c1510000-0000-4000-8000-000000000003', 'participant_ids', jsonb_build_array('c1510000-0000-4000-8000-000000000004'), 'reminder', 'same_day'));
 select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Véspera S151',
-  'weekday', (select v::int from t_s151 where k = 'dow_tomorrow'), 'owner_id', 'c1510000-0000-4000-8000-000000000004', 'reminder', 'day_before'));
+  'weekday', (select v::int from t_s151 where k = 'dow_tomorrow'), 'mode', 'hybrid', 'owner_id', 'c1510000-0000-4000-8000-000000000004',
+  'reminder', 'day_before'));
 select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Cancelada S151',
   'weekday', (select v::int from t_s151 where k = 'dow'), 'owner_id', 'c1510000-0000-4000-8000-000000000003', 'reminder', 'same_day'));
 select public.agenda_routine_save('c1510000-0000-4000-8000-0000000000a1', null, jsonb_build_object('title', 'Sem lembrete S151',
@@ -22700,14 +22701,15 @@ select public.agenda_routine_minutes_save((select v::uuid from t_s151 where k = 
   jsonb_build_object('title', 'Vence hoje S151', 'owner_id', 'c1510000-0000-4000-8000-000000000004', 'due_on', (select v from t_s151 where k = 'today')))));
 select tests.su();
 insert into t_s151 values ('scan1', public.agenda_routine_scan()::text);
-select tests.ok('S151 cron: lembrete do dia para quem participa (horário, formato e local), da véspera para a de amanhã; data cancelada e lembrete desligado não avisam',
+select tests.ok('S151 cron: lembrete do dia para quem participa (horário, formato e local), da véspera para a de amanhã (formato ainda previsto); data cancelada e lembrete desligado não avisam',
   (select count(*) from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ed')) = 2
   and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ed')
                 and n.user_id = 'c1510000-0000-4000-8000-000000000004' and n.params ->> 'when' = 'today' and n.params ->> 'time' = '08:00'
-                and n.params ->> 'mode' = 'in_person' and n.params ->> 'location' = 'none' and n.params ->> 'title' = 'Diária S151'
-                and n.link = '/agencia/agenda/rotina/' || (select v from t_s151 where k = 'ed'))
+                and n.params ->> 'mode' = 'in_person' and n.params ->> 'tentative' = 'no' and n.params ->> 'location' = 'none'
+                and n.params ->> 'title' = 'Diária S151' and n.link = '/agencia/agenda/rotina/' || (select v from t_s151 where k = 'ed'))
   and exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ev')
-                and n.user_id = 'c1510000-0000-4000-8000-000000000004' and n.params ->> 'when' = 'tomorrow' and n.params ->> 'time' = 'none')
+                and n.user_id = 'c1510000-0000-4000-8000-000000000004' and n.params ->> 'when' = 'tomorrow' and n.params ->> 'time' = 'none'
+                and n.params ->> 'mode' = 'hybrid' and n.params ->> 'tentative' = 'yes')
   and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'ec'))
   and not exists (select 1 from public.inbox_notifications n where n.kind = 'routine_reminder' and n.entity_id = (select v::uuid from t_s151 where k = 'eo'))
   and (select count(*) from public.push_outbox p join public.inbox_notifications n on n.id = (p.payload ->> 'notification_id')::uuid

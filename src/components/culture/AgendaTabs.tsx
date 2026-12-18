@@ -1,20 +1,25 @@
-import { CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays, Repeat, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+type Tab = "agenda" | "rotina" | "cultura";
+
 type Props = {
   /** Rota da agenda do portal (ex.: /heroi/agenda). A Real-Time Culture fica em `${base}/cultura`. */
   base: string;
-  active: "agenda" | "cultura";
+  active: Tab;
+  /** 0151: a rotina semanal da equipe (só na agenda da Indústria), em `${base}/rotina`. */
+  routine?: boolean;
 };
 
 // Segmento "Agenda | Cultura" no topo da agenda de cada portal (0101). A Real-Time Culture mora DENTRO da agenda (não
-// muda a navegação geral do app nem dos portais) e consome o mesmo Calendário Groscove.
-export function AgendaTabs({ base, active }: Props) {
+// muda a navegação geral do app nem dos portais) e consome o mesmo Calendário Groscove. 0151: a Indústria tem também a
+// aba Rotina (reuniões fixas da equipe por dia da semana, com ata e encaminhamentos).
+export function AgendaTabs({ base, active, routine = false }: Props) {
   const t = useTranslations("culture.tabs");
-  const item = (key: "agenda" | "cultura", href: string, icon: ReactNode, label: string) => (
+  const item = (key: Tab, href: string, icon: ReactNode, label: string) => (
     <Link
       href={href}
       scroll={false}
@@ -32,6 +37,7 @@ export function AgendaTabs({ base, active }: Props) {
   return (
     <nav aria-label={t("label")} className="flex gap-1 rounded-2xl border border-border bg-surface-hover p-1" data-testid="agenda-tabs">
       {item("agenda", base, <CalendarDays aria-hidden="true" />, t("agenda"))}
+      {routine ? item("rotina", `${base}/rotina`, <Repeat aria-hidden="true" />, t("routine")) : null}
       {item("cultura", `${base}/cultura`, <Sparkles aria-hidden="true" />, t("culture"))}
     </nav>
   );

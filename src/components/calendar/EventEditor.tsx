@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarPlus, ExternalLink, Pencil } from "lucide-react";
+import { CalendarPlus, ExternalLink, Pencil, Repeat } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
+import { isRoutineEventKey } from "@/lib/agenda-routine/model";
 import { canManageEvent, eventToInput, newEventDefaults, type EditableEvent, type EventPermissions } from "@/lib/calendar/form";
 import type { EventInput } from "@/lib/calendar/vocab";
 import { EventDeleteButton } from "./EventDeleteButton";
@@ -103,12 +104,23 @@ export function EventNewOnDayButton({ day, dateLabel }: { day: string; dateLabel
   );
 }
 
-type ActionEvent = EditableEvent & { sponsorshipId: string | null; brandCallId?: string | null };
+type ActionEvent = EditableEvent & { sponsorshipId: string | null; brandCallId?: string | null; sourceKey?: string | null };
 
 /** Ações de um item da lista (agência): editar e remover os manuais que a pessoa pode mexer; patrocínio abre a oportunidade. */
 export function EventActions({ event }: { event: ActionEvent }) {
   const t = useTranslations("agency.agenda");
+  const tr = useTranslations("routine");
   const editor = useEventEditor();
+  if (isRoutineEventKey(event.sourceKey)) {
+    // 0151: a data da rotina se muda, cancela e registra (ata) na tela da reunião
+    return (
+      <Button asChild size="sm" variant="ghost" leadingIcon={<Repeat />}>
+        <Link href={`/agencia/agenda/rotina/${event.id}`} aria-label={tr("card.openLabel", { title: event.title })} data-testid="event-open-routine">
+          <span className="sr-only sm:not-sr-only">{tr("card.open")}</span>
+        </Link>
+      </Button>
+    );
+  }
   if (event.kind === "brand_call" && event.brandCallId) {
     // 0089: a chamada da marca se responde na tela do pedido
     return (

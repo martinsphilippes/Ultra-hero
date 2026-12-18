@@ -858,7 +858,9 @@ begin
     v_synced := v_synced + 1;
   end loop;
   -- lembrete: no dia (de manhã, quando o cron passa) ou na véspera; um por data e pessoa
-  for e in select ev.id, ev.routine_id, ev.agency_id, ev.routine_on, ev.all_day, ev.starts_at, ev.meeting_mode, ev.location, ro.reminder, ro.title
+  -- formato "previsto": o da rotina, ainda não confirmado (ex.: sexta presencial até a Groscove confirmar; B5)
+  for e in select ev.id, ev.routine_id, ev.agency_id, ev.routine_on, ev.all_day, ev.starts_at, ev.meeting_mode, ev.location, ro.reminder, ro.title,
+                  (ev.meeting_mode is not null and not ro.mode_confirmed and ev.meeting_mode is not distinct from ro.mode) as tentative
              from public.calendar_events ev join public.agenda_routines ro on ro.id = ev.routine_id
             where ev.status = 'published' and ro.status = 'active' and ro.reminder <> 'off'
               and ev.routine_on between current_date - 1 and current_date + 2 loop
@@ -870,7 +872,8 @@ begin
              public.agenda_routine_params(e.routine_id) || jsonb_build_object('scope', 'occurrence', 'date', to_char(e.routine_on, 'YYYY-MM-DD'),
                'when', case when e.routine_on = v_today then 'today' else 'tomorrow' end,
                'time', case when e.all_day then 'none' else to_char(e.starts_at at time zone v_tz, 'HH24:MI') end,
-               'mode', coalesce(e.meeting_mode, 'none'), 'location', coalesce(nullif(left(e.location, 80), ''), 'none')),
+               'mode', coalesce(e.meeting_mode, 'none'), 'tentative', case when e.tentative then 'yes' else 'no' end,
+               'location', coalesce(nullif(left(e.location, 80), ''), 'none')),
              'rt_rem:' || e.id::text, false) is not null then
           v_rem := v_rem + 1;
         end if;

@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "title": "Rotina da semana",
+    "occurrence": "Reunião da rotina"
+  },
+  "title": "Rotina da semana",
+  "description": "As reuniões fixas da equipe, dia a dia, com pauta, ata e encaminhamentos.",
+  "unavailable": "A rotina semanal chega com a próxima atualização do banco.",
+  "unavailableHint": "A agenda e os compromissos continuam funcionando como sempre.",
+  "loadFailed": "Não conseguimos abrir a rotina agora. Tente de novo em instantes.",
+  "weekdays": {
+    "mon": "Segunda",
+    "tue": "Terça",
+    "wed": "Quarta",
+    "thu": "Quinta",
+    "fri": "Sexta",
+    "sat": "Sábado",
+    "sun": "Domingo"
+  },
+  "week": {
+    "label": "Semana de {start} a {end}",
+    "nav": "Semanas",
+    "prev": "Semana anterior",
+    "next": "Próxima semana",
+    "current": "Esta semana"
+  },
+  "counts": {
+    "label": "Encaminhamentos das reuniões desta semana",
+    "planned": "Planejados",
+    "done": "Feitos",
+    "pending": "Pendentes",
+    "late": "Atrasados"
+  },
+  "empty": {
+    "title": "Nenhuma rotina ainda",
+    "hint": "Comece pelo modelo de segunda a sexta (sem horário nem local: a equipe define) ou crie uma rotina.",
+    "hintStaff": "Um gestor da Indústria monta a rotina; ela aparece aqui e na agenda."
+  },
+  "day": {
+    "heading": "{weekday}, {date}",
+    "today": "Hoje"
+  },
+  "card": {
+    "timeTbd": "Horário a definir",
+    "time": "{start}–{end}",
+    "modeTbd": "Formato a definir",
+    "tentative": "{mode} (previsto)",
+    "locationTbd": "Local a definir",
+    "owner": "Responsável: {name}",
+    "ownerNone": "Responsável a definir",
+    "participants": "{count, plural, =0 {Sem participantes} one {# participante} other {# participantes}}",
+    "left": "{name} (saiu da equipe)",
+    "focus": "Pauta",
+    "output": "Entrega esperada",
+    "noOccurrence": "Sem reunião nesta semana.",
+    "open": "Abrir a reunião",
+    "openLabel": "Abrir a reunião {title}",
+    "paused": "Pausada",
+    "reminder": "Lembrete: {value}"
+  },
+  "modes": {
+    "in_person": "Presencial",
+    "remote": "Remota",
+    "hybrid": "Híbrida"
+  },
+  "reminders": {
+    "same_day": "no dia, de manhã",
+    "day_before": "na véspera, de manhã",
+    "off": "desligado"
+  },
+  "state": {
+    "cancelled": "Cancelada",
+    "recorded": "Ata registrada",
+    "today": "Hoje",
+    "upcoming": "Agendada",
+    "missing": "Sem ata",
+    "custom": "Mudada nesta data"
+  },
+  "minutesSummary": "{total, plural, =0 {Sem encaminhamentos} other {{done} de {total} encaminhamentos feitos}}",
+  "editor": {
+    "new": "Nova rotina",
+    "edit": "Editar",
+    "editLabel": "Editar a rotina {title}",
+    "titleNew": "Nova rotina",
+    "titleEdit": "Editar a rotina",
+    "hint": "Quem participa recebe um aviso; mudança de dia, horário, local ou formato também avisa.",
+    "name": "Nome da reunião",
+    "weekday": "Dia da semana",
+    "time": "Horário",
+    "timeTbd": "Horário a definir",
+    "duration": "Duração",
+    "mode": "Formato",
+    "modeTbd": "A definir",
+    "modeConfirmed": "Formato confirmado",
+    "modeConfirmedHint": "Sem confirmar, a agenda e o lembrete mostram o formato como previsto.",
+    "location": "Local ou link",
+    "locationHint": "Endereço, sala ou link da chamada. Sem dados pessoais.",
+    "owner": "Responsável",
+    "ownerNone": "A definir",
+    "ownerHint": "Conduz a reunião e pode mudar ou cancelar uma data.",
+    "participants": "Participantes",
+    "participantsHint": "Pessoas da equipe da Indústria. Recebem os lembretes e os avisos de mudança.",
+    "reminder": "Lembrete",
+    "reminderHint": "Chega de manhã, pelo sino e pelo push (para quem ligou o push).",
+    "focus": "Pauta",
+    "output": "Entrega esperada",
+    "save": "Salvar rotina",
+    "create": "Criar rotina",
+    "back": "Voltar",
+    "errors": {
+      "title": "Dê um nome com 2 a 120 letras.",
+      "weekday": "Escolha o dia da semana.",
+      "duration": "A duração vai de 15 minutos a 12 horas.",
+      "participants": "Até 30 participantes.",
+      "too_long": "Algum texto passou do limite. Encurte a pauta, a entrega ou o local."
+    }
+  },
+  "status": {
+    "pause": "Pausar",
+    "pauseLabel": "Pausar a rotina {title}",
+    "resume": "Retomar",
+    "resumeLabel": "Retomar a rotina {title}",
+    "archive": "Encerrar",
+    "archiveLabel": "Encerrar a rotina {title}",
+    "archiveTitle": "Encerrar a rotina “{title}”?",
+    "archiveHint": "As próximas datas saem da agenda e quem participa é avisado. Atas e encaminhamentos ficam. Não dá para reabrir: para voltar, crie de novo.",
+    "archiveConfirm": "Encerrar rotina",
+    "back": "Voltar"
+  },
+  "template": {
+    "apply": "Usar o modelo de segunda a sexta",
+    "hint": "Cinco reuniões (planejamento, execução, financeiro e materiais para marcas), sem horário nem local. Segunda e sexta entram como presenciais previstas, a confirmar.",
+    "mon_planning": {
+      "title": "Planejamento geral",
+      "focus": "Revisar prioridades, definir entregas da semana, organizar tarefas e encaminhar/subir as tarefas para a Belgos.",
+      "output": "Planejamento semanal e tarefas atribuídas."
+    },
+    "tue_execution": {
+      "title": "Execução individual",
+      "focus": "Resolver tarefas específicas, acompanhar pendências e fazer alinhamentos entre responsáveis.",
+      "output": "Acompanhamento de execução e atualização de status."
+    },
+    "wed_finance": {
+      "title": "Financeiro e contratos",
+      "focus": "Contas a pagar, contas a receber, fluxo de dinheiro e assuntos contratuais.",
+      "output": "Revisão financeira e encaminhamentos/pendências de contratos."
+    },
+    "thu_execution": {
+      "title": "Execução individual",
+      "focus": "Continuidade das tarefas, resolução de pendências e acompanhamento de responsáveis e prazos.",
+      "output": "Atualização do andamento e remoção de bloqueios."
+    },
+    "fri_materials": {
+      "title": "Força-tarefa de materiais para marcas",
+      "focus": "Preparar, revisar, aprovar e disparar materiais para as marcas; concluir entregas pendentes.",
+      "output": "Materiais enviados e entregas registradas."
+    }
+  },
+  "work": {
+    "title": "Encaminhamentos desta semana",
+    "hint": "O que saiu das atas das reuniões desta semana.",
+    "empty": "Nenhum encaminhamento saiu das reuniões desta semana ainda.",
+    "backlog": "Pendências de semanas anteriores",
+    "backlogHint": "Encaminhamentos de reuniões passadas que ainda não foram feitos.",
+    "from": "{routine} · {date}",
+    "due": "Prazo {date}",
+    "dueNone": "Sem prazo",
+    "late": "Atrasado · venceu em {date}",
+    "ownerNone": "Sem responsável",
+    "status": {
+      "pending": "Pendente",
+      "doing": "Em andamento",
+      "done": "Feito"
+    },
+    "markDone": "Marcar como feito: {title}",
+    "reopen": "Reabrir: {title}",
+    "inPlan": "No plano: projeto {number} · {stage} · {step}",
+    "openMeeting": "Abrir a reunião de {date}"
+  },
+  "occurrence": {
+    "back": "Rotina da semana",
+    "prev": "Reunião anterior",
+    "next": "Próxima reunião",
+    "cancelledBanner": "Reunião cancelada nesta data.",
+    "cancelledReason": "Motivo: {reason}",
+    "customBanner": "Esta data foi mudada à parte; nas outras semanas a rotina continua igual.",
+    "agenda": "Pauta e entrega",
+    "noFocus": "Sem pauta definida.",
+    "people": "Quem participa",
+    "ownerRole": "Responsável",
+    "change": "Mudar esta data",
+    "changeTitle": "Mudar a reunião de {date}",
+    "changeHint": "Só esta data muda; quem participa é avisado.",
+    "save": "Salvar mudança",
+    "cancel": "Cancelar esta data",
+    "cancelTitle": "Cancelar a reunião de {date}?",
+    "cancelHint": "A data fica na agenda como cancelada e quem participa é avisado. Dá para desfazer.",
+    "reason": "Motivo (opcional)",
+    "cancelConfirm": "Cancelar reunião",
+    "uncancel": "Desfazer cancelamento",
+    "reset": "Voltar ao padrão da rotina",
+    "back2": "Voltar",
+    "readOnly": "O responsável da rotina e os gestores mudam ou cancelam uma data."
+  },
+  "minutes": {
+    "title": "Ata da reunião",
+    "hint": "Decisões e encaminhamentos, durante ou depois da reunião. Quem fica com um encaminhamento recebe um aviso.",
+    "future": "A ata abre no dia da reunião ({date}).",
+    "cancelled": "Reunião cancelada: não há ata.",
+    "decisions": "Decisões",
+    "decisionsPlaceholder": "O que ficou decidido.",
+    "actions": "Encaminhamentos",
+    "actionTitle": "Encaminhamento {n}",
+    "actionOwner": "Responsável",
+    "actionOwnerNone": "Sem responsável",
+    "actionDue": "Prazo",
+    "actionDone": "Feito",
+    "add": "Adicionar encaminhamento",
+    "remove": "Tirar o encaminhamento {n}",
+    "max": "Até {max} encaminhamentos por reunião.",
+    "none": "Nenhum encaminhamento ainda.",
+    "save": "Salvar ata",
+    "updated": "Atualizada em {when} por {name}",
+    "linked": "No plano: projeto {number} · {stage} · {step}",
+    "linkedHint": "Responsável, prazo e situação seguem a microetapa do plano.",
+    "toPlan": "Levar ao plano",
+    "unsaved": "Salve a ata para levar ao plano.",
+    "errors": {
+      "action_title": "Cada encaminhamento precisa de 2 a 200 letras.",
+      "too_many": "Até 20 encaminhamentos por reunião.",
+      "too_long": "As decisões passam de 4.000 letras."
+    }
+  },
+  "plan": {
+    "title": "Levar ao Plano de projetos",
+    "hint": "O encaminhamento vira a microetapa escolhida, com os responsáveis da Groscove e da organização parceira, e passa a seguir a situação dela.",
+    "action": "Encaminhamento",
+    "project": "Projeto",
+    "projectPick": "Escolha o projeto",
+    "projectOption": "{number}. {name}",
+    "step": "Microetapa",
+    "stepPick": "Escolha a microetapa",
+    "stepsLoading": "Carregando as microetapas…",
+    "stageGroup": "{n}. {stage}",
+    "stepOption": "{stage}.{position} {title} ({status})",
+    "owner": "Responsável Groscove",
+    "ownerNone": "A definir",
+    "partner": "Organização parceira",
+    "partnerNone": "Nenhuma",
+    "partnerOwner": "Responsável da organização",
+    "partnerOwnerNone": "A organização toda",
+    "due": "Prazo",
+    "note": "Nota no plano (opcional)",
+    "noteHint": "A origem (reunião, data e encaminhamento) entra sozinha no comentário da microetapa.",
+    "confirm": "Levar ao plano",
+    "back": "Voltar",
+    "commentOrigin": "Encaminhamento da reunião “{routine}” de {date}: {action}",
+    "noProjects": "Nenhum projeto no plano.",
+    "stepStatus": {
+      "todo": "a fazer",
+      "doing": "em andamento",
+      "done": "concluída"
+    },
+    "pickFirst": "Escolha o projeto e a microetapa."
+  },
+  "errors": {
+    "not_yet": "A ata abre no dia da reunião.",
+    "linked_to_plan": "Este encaminhamento está no Plano de projetos: ele segue a microetapa e não sai da ata.",
+    "rate_limited": "Esta Indústria já tem 40 rotinas. Encerre uma antes de criar outra.",
+    "sensitive_data": "Tire CPF e dados bancários do texto. Esses dados seguem o procedimento interno seguro.",
+    "invalid_state": "Isso não vale agora: a data já passou, foi cancelada ou a rotina está pausada ou encerrada."
+  },
+  "done": {
+    "created": "Rotina criada. Quem participa foi avisado.",
+    "saved": "Rotina salva.",
+    "paused": "Rotina pausada.",
+    "resumed": "Rotina retomada.",
+    "archived": "Rotina encerrada.",
+    "template": "{count, plural, one {# rotina criada} other {# rotinas criadas}} a partir do modelo.",
+    "templateNone": "O modelo já está na agenda.",
+    "occurrenceSaved": "Data mudada. Quem participa foi avisado.",
+    "cancelled": "Reunião cancelada. Quem participa foi avisado.",
+    "uncancelled": "Cancelamento desfeito.",
+    "restored": "A data voltou ao padrão da rotina.",
+    "minutesSaved": "Ata salva.",
+    "actionDone": "Encaminhamento feito.",
+    "actionReopened": "Encaminhamento reaberto.",
+    "planned": "Encaminhamento levado ao plano."
+  }
+}

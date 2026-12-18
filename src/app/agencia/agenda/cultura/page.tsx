@@ -41,7 +41,7 @@ export default async function AgencyCulturePage({ searchParams }: Props) {
           ) : undefined
         }
       />
-      <AgendaTabs base="/agencia/agenda" active="cultura" />
+      <AgendaTabs base="/agencia/agenda" active="cultura" routine />
       <CultureView data={data} actions={{ portal: "agency", canCreate: isManager }} filters={filters} />
     </div>
   );
