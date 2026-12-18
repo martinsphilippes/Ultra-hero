@@ -69,7 +69,7 @@ export async function InboxHub({ portal, basePath, searchParams }: Props) {
               <span>{x.label}</span>
               {x.unread > 0 ? (
                 <span
-                  className={cn("flex min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-[22px]", active ? "bg-bg text-fg" : "bg-accent text-white")}
+                  className={cn("flex min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-[22px]", active ? "bg-bg text-fg" : "bg-accent text-accent-fg")}
                   aria-label={t("tabUnread", { count: x.unread })}
                 >
                   {x.unread > 99 ? "99+" : x.unread}

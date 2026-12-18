@@ -22,6 +22,7 @@
   },
   "actions": {
     "deal_offer_counter": "Contraproposta do negócio",
+    "deal_negotiation_proposal": "Proposta da aba Negociação",
     "brand_call_counter": "Contraproposta do pedido da marca",
     "sponsorship_counter": "Contraproposta das cotas",
     "brand_call_proposal_send": "Proposta para o pedido da marca",
@@ -108,7 +109,10 @@
     "empty": "Sem detalhes.",
     "basis": "Base",
     "networks": "Redes",
-    "termsSummary": "Resumo dos termos"
+    "termsSummary": "Resumo dos termos",
+    "compensation": "Forma de pagamento",
+    "paymentCondition": "Condição de pagamento",
+    "documents": "Arquivos"
   },
   "history": {
     "title": "Histórico",

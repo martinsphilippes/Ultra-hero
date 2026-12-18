@@ -10,6 +10,8 @@ export const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 const REVALIDATE_PATHS = [
   /^\/agencia\/casting\/[0-9a-f-]{36}\/documentos$/,
   /^\/agencia\/negocios\/[0-9a-f-]{36}\/documentos$/,
+  // 0150: arquivos anexados na aba Negociação do negócio
+  /^\/agencia\/negocios\/[0-9a-f-]{36}\/negociacao$/,
   /^\/marca\/campanhas\/[0-9a-f-]{36}$/,
   /^\/heroi\/financeiro$/,
   /^\/marca\/pagamentos$/,

@@ -17,6 +17,9 @@ export const ACCOUNTS = [
   // 0148: a Presidência (quem decide a aprovação prévia; também aprova cadastros, 0141)
   { key: "PRESIDENCY", email: "presidencia.e2e@groscove.test", name: "Presidência E2E", agencyRole: "admin", presidency: true },
   { key: "OUTSIDER", email: "fora.e2e@example.test", name: "Pessoa de Fora E2E", agencyRole: null },
+  // 0150: a dona de uma marca e um Hero do casting da Groscove (o spec da negociação monta a marca, o Hero e o negócio)
+  { key: "BRAND", email: "marca.e2e@marca.test", name: "Dona Marca E2E", agencyRole: null },
+  { key: "HERO", email: "hero.e2e@hero.test", name: "Hero Casting E2E", agencyRole: null },
 ];
 
 async function createUser(account) {

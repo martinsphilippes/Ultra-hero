@@ -141,7 +141,7 @@ export function NotificationBell({ userId, initialUnread, allHref, messages }: P
         {total > 0 ? (
           <span
             aria-hidden="true"
-            className={cn("absolute right-1.5 top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold leading-[18px] text-white")}
+            className={cn("absolute right-1.5 top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold leading-[18px] text-accent-fg")}
             data-testid="notification-count"
           >
             {total > 99 ? "99+" : total}
@@ -176,7 +176,7 @@ export function NotificationBell({ userId, initialUnread, allHref, messages }: P
               <span className="type-caption text-fg-muted">{tm("bellMessagesHint", { count: msgUnread })}</span>
             </span>
             {msgUnread > 0 ? (
-              <span aria-hidden="true" className="flex min-w-[22px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold leading-[22px] text-white">
+              <span aria-hidden="true" className="flex min-w-[22px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold leading-[22px] text-accent-fg">
                 {msgUnread > 99 ? "99+" : msgUnread}
               </span>
             ) : null}

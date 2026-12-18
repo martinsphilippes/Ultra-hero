@@ -27,9 +27,9 @@
       "cta": "Responder propuesta"
     },
     "answerCounter": {
-      "title": "Responder a la contrapropuesta de la industria",
+      "title": "Responder a la propuesta de la industria",
       "hint": "Acepta, haz otra propuesta o rechaza.",
-      "cta": "Ver contrapropuesta"
+      "cta": "Ver propuesta"
     },
     "buildCast": {
       "title": "Elegir y consultar a los Heros",
@@ -122,13 +122,13 @@
       "title": "Esperando que la industria responda tu propuesta"
     },
     "waitBrandOffer": {
-      "title": "Esperando que la marca responda la contrapropuesta"
+      "title": "Esperando que la marca responda la propuesta"
     },
     "waitAdminOffer": {
-      "title": "Esperando que el Adm de la industria responda la propuesta de la marca"
+      "title": "Esperando que el Adm o el Gestor de la industria responda la propuesta de la marca"
     },
     "waitOwnerCounter": {
-      "title": "Esperando que el dueño de la marca responda la contrapropuesta"
+      "title": "Esperando que el dueño de la marca responda la propuesta de la industria"
     },
     "waitAgencyProposal": {
       "title": "La industria está armando la propuesta con los Heros"

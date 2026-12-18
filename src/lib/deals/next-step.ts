@@ -289,7 +289,8 @@ export function nextStepHref(party: FlowParty, target: FlowTarget | null, ids: {
   if (party === "agency") {
     const base = `/agencia/negocios/${ids.dealId}`;
     const map: Partial<Record<FlowTarget, string>> = {
-      offer: `${base}#deal-offer`,
+      // 0150: a negociação mora na aba Negociação (sem a 0150, a aba mostra a proposta da 0106)
+      offer: `${base}/negociacao`,
       talents: `${base}/herois`,
       confirm: `${base}#deal-confirm`,
       plan: `${base}#payment-plan`,
@@ -302,7 +303,7 @@ export function nextStepHref(party: FlowParty, target: FlowTarget | null, ids: {
   if (party === "brand") {
     if (!ids.requestId) return null;
     const base = `/marca/campanhas/${ids.requestId}`;
-    const map: Partial<Record<FlowTarget, string>> = { offer: `${base}#deal-offer`, plan: `${base}#payment-plan`, terms: `${base}#camp-terms`, deliverables: `${base}#camp-deliverables`, report: `${base}/relatorio` };
+    const map: Partial<Record<FlowTarget, string>> = { offer: `${base}#negociacao`, plan: `${base}#payment-plan`, terms: `${base}#camp-terms`, deliverables: `${base}#camp-deliverables`, report: `${base}/relatorio` };
     return map[target] ?? null;
   }
   if (!ids.dealTalentId) return null;

@@ -168,7 +168,9 @@ describe("guarda do encerrar como ganho", () => {
 describe("links e adaptadores", () => {
   it("cada portal abre a aba/âncora certa", () => {
     expect(nextStepHref("agency", "terms", { dealId: "D" })).toBe("/agencia/negocios/D/termos");
-    expect(nextStepHref("agency", "offer", { dealId: "D" })).toBe("/agencia/negocios/D#deal-offer");
+    // 0150: a negociação mora na aba Negociação (agência) e na seção #negociacao da campanha (marca)
+    expect(nextStepHref("agency", "offer", { dealId: "D" })).toBe("/agencia/negocios/D/negociacao");
+    expect(nextStepHref("brand", "offer", { dealId: "D", requestId: "R" })).toBe("/marca/campanhas/R#negociacao");
     expect(nextStepHref("agency", "plan", { dealId: "D" })).toBe("/agencia/negocios/D#payment-plan");
     expect(nextStepHref("brand", "terms", { dealId: "D", requestId: "R" })).toBe("/marca/campanhas/R#camp-terms");
     expect(nextStepHref("brand", "report", { dealId: "D", requestId: "R" })).toBe("/marca/campanhas/R/relatorio");

@@ -1,12 +1,17 @@
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CompensationView } from "@/components/compensation/CompensationView";
+import { PaymentConditionSummary } from "@/components/finance/PaymentPlan";
 import type { Locale } from "@/i18n/config";
 import { formatDateTime, formatPlainDate } from "@/i18n/format";
+import { compensationKinds, isMoneyOnly, parseCompensation } from "@/lib/compensation/model";
 import { formatCents } from "@/lib/deals/schemas";
+import { toPaymentCondition } from "@/lib/finance/payment-plan";
 import type { PriorApprovalItem } from "@/lib/prior-approval/vocab";
 
 // O que vai para a marca, como o banco guardou no pedido (prior_approval_summary, 0148). Para quem não pode ver valores,
-// o banco já tirou valor, total, preço e plano de pagamento; aqui só não mostra o que não veio.
+// o banco já tirou valor, total, preço e plano de pagamento; aqui só não mostra o que não veio. 0149: a forma de pagamento
+// (permuta e performance) aparece quando não é só valor; sem valores, o banco já tirou a taxa e os valores estimados.
 
 type Row = { key: string; label: string; value: ReactNode };
 
@@ -17,7 +22,7 @@ const num = (v: unknown): number | null =>
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : []);
 
 export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }) {
-  const [t, locale] = await Promise.all([getTranslations("priorApproval.summary"), getLocale() as Promise<Locale>]);
+  const [t, tk, locale] = await Promise.all([getTranslations("priorApproval.summary"), getTranslations("compensation.kinds"), getLocale() as Promise<Locale>]);
   const s = item.summary;
 
   const money = (v: unknown) => {
@@ -46,6 +51,17 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
   const add = (rows: Row[], key: string, value: ReactNode | null | undefined) => {
     if (value !== null && value !== undefined && value !== "") rows.push({ key, label: t(key), value });
   };
+  // 0149: valor, permuta e/ou performance; "só valor" (o caso de sempre) não ganha linha
+  const compensation = (v: unknown) => {
+    if (!rec(v)) return null;
+    const comp = parseCompensation(v);
+    return isMoneyOnly(comp) ? null : <CompensationView compensation={comp} canValues={item.valuesVisible} />;
+  };
+  // 0150: condição de pagamento da proposta da aba Negociação (sem valores, o banco já tirou)
+  const condition = (v: unknown) => {
+    const cond = toPaymentCondition(v);
+    return cond ? <PaymentConditionSummary condition={cond} testId="prior-approval-condition" /> : null;
+  };
 
   // contexto: marca, item e Heros
   const context: Row[] = [];
@@ -69,6 +85,9 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
     add(proposal, "deliverables", deliverables ? t("deliverablesCount", { count: deliverables }) : null);
     add(proposal, "deliverBy", day(p.deliver_by));
     add(proposal, "perks", list(p.perks));
+    add(proposal, "compensation", compensation(p.compensation));
+    add(proposal, "paymentCondition", condition(p.payment));
+    add(proposal, "documents", list(p.documents));
     add(proposal, "note", text(p.note));
   }
   add(proposal, "tier", text(s.tier));
@@ -83,6 +102,8 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
     add(current, "deliverables", deliverables ? t("deliverablesCount", { count: deliverables }) : null);
     add(current, "deliverBy", day(c.deliver_by));
     add(current, "perks", list(c.perks));
+    add(current, "compensation", compensation(c.compensation));
+    add(current, "paymentCondition", condition(c.payment));
     if (source && current.length > 0) add(current, "basis", t(`source.${source === "counter" || source === "request" ? source : "other"}`));
   }
 
@@ -103,11 +124,13 @@ export async function PriorApprovalSummary({ item }: { item: PriorApprovalItem }
           {tiers.map((tier, index) => {
             const price = money(tier.price_cents);
             const slots = num(tier.slots);
+            const kinds = rec(tier.compensation) ? compensationKinds(parseCompensation(tier.compensation)) : [];
             return (
               <li key={index}>
                 {slots !== null ? t("tierLine", { name: text(tier.name) ?? "—", slots }) : (text(tier.name) ?? "—")}
                 {price ? ` · ${price}` : ""}
                 {text(tier.value_model) ? ` · ${model(tier.value_model)}` : ""}
+                {kinds.length > 0 && !(kinds.length === 1 && kinds[0] === "money") ? ` · ${kinds.map((k) => tk(k)).join(" + ")}` : ""}
               </li>
             );
           })}

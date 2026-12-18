@@ -1,0 +1,168 @@
+{
+  "title": "Negociação",
+  "statusBadge": {
+    "open": "Em negociação",
+    "agreed": "Acordo fechado",
+    "declined": "Recusada",
+    "empty": "Sem proposta"
+  },
+  "status": {
+    "closed": "A negociação está encerrada: o negócio foi fechado.",
+    "agreed": "Acordo fechado em {date}.",
+    "declined": {
+      "agency": "A última proposta foi recusada. Faça uma nova proposta ou encerre o negócio.",
+      "brand": "A última proposta foi recusada. Uma nova proposta pode ser feita a qualquer momento.",
+      "talent": "A última proposta foi recusada."
+    },
+    "empty": {
+      "agency": "Nenhuma proposta registrada ainda. Registre a proposta da indústria ou a que a marca mandou por e-mail ou telefone.",
+      "brand": "A indústria ainda não registrou uma proposta.",
+      "talent": "Ainda não há proposta registrada."
+    },
+    "talentOpen": "{side, select, brand {A marca fez uma proposta. A negociação está em andamento.} other {A indústria fez uma proposta. A negociação está em andamento.}}",
+    "waiting": {
+      "agency": "Proposta da indústria com a marca. Aguardando a resposta.",
+      "brand": "Sua proposta está com a indústria. Aguardando a resposta."
+    },
+    "yourTurn": {
+      "agency": "A marca fez uma proposta: aceite, recuse ou faça uma contraproposta.",
+      "brand": "A indústria fez uma proposta: aceite, recuse ou faça uma contraproposta."
+    },
+    "incomplete": {
+      "agency": "A proposta da marca não tem condição de pagamento e prazo de entrega: responda com uma proposta completa.",
+      "brand": "A proposta da indústria está incompleta: responda com uma proposta completa."
+    }
+  },
+  "approval": {
+    "pendingMine": "Sua proposta foi para a aprovação da Presidência em {date}. Ela chega à marca quando for aprovada.",
+    "pending": "{name} pediu a aprovação da Presidência para uma proposta em {date}. Ela chega à marca quando for aprovada.",
+    "needed": "Esta proposta passa pela aprovação da Presidência antes de chegar à marca."
+  },
+  "live": {
+    "title": "{side, select, brand {Proposta da marca} other {Proposta da indústria}}",
+    "request": "Pedido que a marca mandou pelo portal",
+    "incomplete": "Faltam itens obrigatórios (valor, condição de pagamento ou prazo de entrega): não dá para aceitar como está.",
+    "answerWithProposal": "Para fechar, responda com uma proposta completa: valor, condição de pagamento e prazo de entrega."
+  },
+  "actions": {
+    "accept": "Aceitar proposta",
+    "acceptShort": "Aceitar",
+    "counter": "Fazer contraproposta",
+    "revise": "Revisar proposta",
+    "propose": "Fazer proposta",
+    "decline": "Recusar",
+    "back": "Voltar",
+    "send": "Registrar proposta",
+    "askApproval": "Pedir aprovação"
+  },
+  "recordBrand": {
+    "title": "Registrar resposta da marca (e-mail, telefone ou reunião)",
+    "hint": "Use quando a marca respondeu fora da plataforma. Fica no histórico como registrado pela indústria.",
+    "proposal": "Proposta da marca",
+    "accept": "A marca aceitou",
+    "decline": "A marca recusou"
+  },
+  "ownerOnly": "Só o dono da marca faz propostas, aceita ou recusa. Você pode comentar.",
+  "readOnlyAgency": "Só o Adm e o Gestor registram propostas e decisões. Você acompanha a negociação.",
+  "agreed": {
+    "title": "Acordo",
+    "by": "{side, select, brand {Aceito pela marca} other {Aceito pela indústria}} · {name} · {date}",
+    "next": "Próximos passos: as condições de pagamento do negócio (começam da condição acordada) e os termos."
+  },
+  "history": {
+    "title": "Histórico",
+    "empty": "Nada registrado ainda.",
+    "recordedByAgency": "registrado pela indústria",
+    "kind": {
+      "proposal": "{side, select, brand {Proposta da marca} other {Proposta da indústria}}",
+      "counter": "{side, select, brand {Contraproposta da marca} other {Contraproposta da indústria}}",
+      "accept": "{side, select, brand {A marca aceitou} other {A indústria aceitou}}",
+      "decline": "{side, select, brand {A marca recusou} other {A indústria recusou}}",
+      "comment": "{side, select, brand {Comentário da marca} other {Comentário da indústria}}"
+    }
+  },
+  "talentHint": "Você vê o andamento, o prazo de entrega e a forma de pagamento. Valores, condições, comentários e arquivos ficam entre a indústria e a marca.",
+  "comment": {
+    "title": "Comentar",
+    "label": "Comentário",
+    "hint": "A indústria e a marca veem (o Hero, não).",
+    "send": "Comentar"
+  },
+  "files": {
+    "label": "Arquivos",
+    "add": "Anexar arquivo",
+    "hint": "PDF, JPG, PNG ou WebP, até 20 MB cada, no máximo 10. Vão para os documentos do negócio e ficam visíveis para a marca.",
+    "type": "Use PDF, JPG, PNG ou WebP.",
+    "size": "O arquivo passa de 20 MB.",
+    "tooMany": "No máximo {max} arquivos.",
+    "remove": "Tirar",
+    "failed": "Não deu para enviar o arquivo. Tente de novo.",
+    "openFailed": "Não deu para abrir o arquivo.",
+    "untitled": "Arquivo"
+  },
+  "proposalDialog": {
+    "title": "Fazer proposta",
+    "titleCounter": "Fazer contraproposta",
+    "titleBrand": "Registrar proposta da marca",
+    "hint": "Obrigatórios: valor, condição de pagamento e prazo de entrega. A outra parte recebe um aviso.",
+    "hintBrand": "O que a marca mandou por e-mail, telefone ou reunião. Fica no histórico como registrado pela indústria.",
+    "deliverByHint": "Até quando as entregas ficam prontas.",
+    "periodHint": "Opcional: quando a campanha acontece.",
+    "note": "Mensagem (opcional)"
+  },
+  "acceptDialog": {
+    "title": "Aceitar esta proposta?",
+    "titleBrand": "Registrar que a marca aceitou?",
+    "hint": "Vira o acordo do negócio: valor, forma e condição de pagamento, prazo de entrega e período.",
+    "note": "Mensagem (opcional)"
+  },
+  "declineDialog": {
+    "title": "Recusar esta proposta?",
+    "titleBrand": "Registrar que a marca recusou?",
+    "hint": "A negociação continua: uma nova proposta pode ser feita.",
+    "reason": "Motivo (opcional)"
+  },
+  "terms": {
+    "value": "Valor",
+    "valueHidden": "Valor combinado entre a indústria e a marca",
+    "noValue": "Sem valor informado",
+    "deliverBy": "Prazo de entrega",
+    "payment": "Condição de pagamento",
+    "paymentOptional": "Só permuta: a condição de pagamento é opcional.",
+    "missing": "Não informado",
+    "period": "Período"
+  },
+  "card": {
+    "open": "Abrir negociação",
+    "answer": "Responder na aba Negociação"
+  },
+  "done": {
+    "proposal": "Proposta registrada. A outra parte foi avisada.",
+    "counter": "Contraproposta registrada. A outra parte foi avisada.",
+    "agreed": "Acordo registrado.",
+    "declined": "Recusa registrada.",
+    "commented": "Comentário publicado."
+  },
+  "errors": {
+    "incomplete_terms": "Falta valor, condição de pagamento ou prazo de entrega: responda com uma proposta completa.",
+    "negotiation_changed": "A negociação mudou enquanto você respondia. Confira a proposta nova.",
+    "nothing_to_answer": "Não há proposta em aberto para responder.",
+    "invalid_document": "Um dos arquivos não pode entrar na negociação (de outro negócio, restrito ou ainda não enviado).",
+    "too_many_files": "No máximo 10 arquivos por registro.",
+    "payment_required": "Informe a condição de pagamento.",
+    "deadline_required": "Informe o prazo de entrega.",
+    "invalid_payment": "Confira a condição de pagamento.",
+    "amount_required": "Informe o valor.",
+    "note_required": "Escreva o comentário ou anexe um arquivo.",
+    "no_brand": "Negócio sem marca não tem negociação."
+  },
+  "plan": {
+    "prefilled": "Preenchido com a condição acordada na negociação. Confira o repasse ao Hero e as notas fiscais.",
+    "agreedValue": "Valor acordado na negociação: {value}"
+  },
+  "tab": {
+    "unavailable": "A aba Negociação chega com a próxima atualização do banco. Enquanto isso, a proposta da marca segue aqui como antes.",
+    "noBrand": "Negócio sem marca não tem negociação.",
+    "description": "Propostas, contrapropostas, valores, condições, comentários, arquivos e decisões, com autor, data e hora."
+  }
+}

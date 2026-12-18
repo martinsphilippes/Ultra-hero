@@ -76,7 +76,7 @@ export async function ConversationList({ portal, items, now }: Props) {
                   {preview(c)}
                 </p>
                 {unread ? (
-                  <span aria-hidden="true" className="flex min-w-[22px] shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold leading-[22px] text-white" data-testid="conversation-unread">
+                  <span aria-hidden="true" className="flex min-w-[22px] shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold leading-[22px] text-accent-fg" data-testid="conversation-unread">
                     {c.unread > 99 ? "99+" : c.unread}
                   </span>
                 ) : null}

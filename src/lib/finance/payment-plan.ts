@@ -337,6 +337,56 @@ export function toPaymentPlan(raw: unknown): PaymentPlan | null {
   };
 }
 
+// ---------------------------------------------------------------- condição de pagamento proposta à marca (0150)
+// A condição da proposta na aba Negociação é o plano da 0108 sem o repasse ao Hero e as notas fiscais (combinados
+// entre a Indústria e o Hero, ficam no plano de pagamento do negócio). Espelha public.payment_condition_clean.
+export type PaymentCondition = Omit<PaymentPlan, "payoutRule" | "payoutDays" | "payoutOn" | "payoutMethod" | "invoiceTalent" | "invoiceAgency">;
+const PLAN_ONLY_KEYS = ["payout_rule", "payout_days", "payout_on", "payout_method", "invoice_talent", "invoice_agency"] as const;
+
+export function planToCondition(plan: PaymentPlan): PaymentCondition {
+  return {
+    method: plan.method,
+    methodNote: plan.methodNote,
+    structure: plan.structure,
+    downPaymentPct: plan.downPaymentPct,
+    installments: plan.installments,
+    interval: plan.interval,
+    dates: plan.dates,
+    firstRule: plan.firstRule,
+    firstDays: plan.firstDays,
+    firstOn: plan.firstOn,
+    balanceRule: plan.balanceRule,
+    balanceDays: plan.balanceDays,
+    balanceOn: plan.balanceOn,
+    notes: plan.notes,
+  };
+}
+
+/** Confere a condição do rascunho com as mesmas regras do plano (sem total nem repasse). */
+export function draftToCondition(draft: PlanDraft, today: string): { ok: true; condition: PaymentCondition } | { ok: false; problem: PlanProblem } {
+  const checked = draftToPlan({ ...draft, payoutRule: "after_receipt", payoutDays: 0 }, 1, 0, today);
+  return checked.ok ? { ok: true, condition: planToCondition(checked.plan) } : checked;
+}
+
+/** Condição → jsonb do banco (as chaves do plano, sem as do repasse e das notas). */
+export function conditionToJson(condition: PaymentCondition): Record<string, unknown> {
+  const json = planToJson({ ...condition, payoutRule: "after_receipt", payoutDays: 0, payoutOn: null, payoutMethod: "pix", invoiceTalent: false, invoiceAgency: false });
+  for (const key of PLAN_ONLY_KEYS) delete json[key];
+  return json;
+}
+
+export function toPaymentCondition(raw: unknown): PaymentCondition | null {
+  const plan = toPaymentPlan(raw);
+  return plan ? planToCondition(plan) : null;
+}
+
+/** Rascunho do formulário a partir de uma condição (o repasse e as notas ficam no padrão). */
+export function conditionToDraft(condition: PaymentCondition | null, today: string): PlanDraft {
+  const base = defaultDraft(today);
+  if (!condition) return base;
+  return planToDraft({ ...condition, payoutRule: base.payoutRule, payoutDays: base.payoutDays, payoutOn: null, payoutMethod: base.payoutMethod, invoiceTalent: base.invoiceTalent, invoiceAgency: base.invoiceAgency }, today);
+}
+
 // ---------------------------------------------------------------- leitura (deal_payment_plan_json)
 export type PlanStatus = "none" | "saved" | "forecast" | "effective";
 export type PlanPayout = { dealTalentId: string; name: string; status: string; feeCents: number | null; entryStatus: string | null; dueOn: string | null; scheduledOn: string | null };
@@ -452,3 +502,5 @@ export const planInputSchema = z.object({
   notes: z.string().max(500),
 });
 export const savePlanSchema = z.object({ dealId: uuid, totalCents: z.number().int().min(1).max(MAX_TOTAL_CENTS), plan: planInputSchema });
+/** 0150: condição de pagamento da proposta (o plano sem repasse ao Hero e notas fiscais). */
+export const conditionInputSchema = planInputSchema.omit({ payoutRule: true, payoutDays: true, payoutOn: true, payoutMethod: true, invoiceTalent: true, invoiceAgency: true });

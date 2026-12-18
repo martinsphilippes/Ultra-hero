@@ -107,8 +107,9 @@ describe("erros das RPCs", () => {
 describe("avisos", () => {
   it("tipos iguais ao check mais recente do banco (0125: acesso à agência; 0126: casting aberto, marca e perfil)", () => {
     // 0141: + cadastro na fila da Presidência e decisão; 0147: + entrada numa organização parceira do plano;
-    // 0148: + aprovação prévia (pedido, prazo vencido, decisão) e avisos do plano (mudança, comentário/arquivo, prazo)
-    expect(INBOX_KINDS).toHaveLength(82);
+    // 0148: + aprovação prévia (pedido, prazo vencido, decisão) e avisos do plano (mudança, comentário/arquivo, prazo);
+    // 0150: + registro na aba Negociação
+    expect(INBOX_KINDS).toHaveLength(83);
     const sql = latestInboxCheckSql();
     for (const kind of INBOX_KINDS) expect(sql).toContain(`'${kind}'`);
     expect(isInboxKind("member_joined")).toBe(true);

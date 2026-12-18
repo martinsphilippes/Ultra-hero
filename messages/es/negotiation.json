@@ -1,0 +1,168 @@
+{
+  "title": "Negociación",
+  "statusBadge": {
+    "open": "En negociación",
+    "agreed": "Acuerdo cerrado",
+    "declined": "Rechazada",
+    "empty": "Sin propuesta"
+  },
+  "status": {
+    "closed": "La negociación terminó: el negocio se cerró.",
+    "agreed": "Acuerdo cerrado el {date}.",
+    "declined": {
+      "agency": "La última propuesta fue rechazada. Haz una nueva propuesta o cierra el negocio.",
+      "brand": "La última propuesta fue rechazada. Se puede hacer una nueva propuesta en cualquier momento.",
+      "talent": "La última propuesta fue rechazada."
+    },
+    "empty": {
+      "agency": "Aún no hay propuesta registrada. Registra la propuesta de la industria o la que la marca envió por correo o teléfono.",
+      "brand": "La industria aún no registró una propuesta.",
+      "talent": "Aún no hay propuesta registrada."
+    },
+    "talentOpen": "{side, select, brand {La marca hizo una propuesta. La negociación está en curso.} other {La industria hizo una propuesta. La negociación está en curso.}}",
+    "waiting": {
+      "agency": "La propuesta de la industria está con la marca. Esperando la respuesta.",
+      "brand": "Tu propuesta está con la industria. Esperando la respuesta."
+    },
+    "yourTurn": {
+      "agency": "La marca hizo una propuesta: acepta, rechaza o haz una contrapropuesta.",
+      "brand": "La industria hizo una propuesta: acepta, rechaza o haz una contrapropuesta."
+    },
+    "incomplete": {
+      "agency": "La propuesta de la marca no tiene condición de pago ni plazo de entrega: responde con una propuesta completa.",
+      "brand": "La propuesta de la industria está incompleta: responde con una propuesta completa."
+    }
+  },
+  "approval": {
+    "pendingMine": "Tu propuesta pasó a la aprobación de la Presidencia el {date}. Llega a la marca cuando sea aprobada.",
+    "pending": "{name} pidió a la Presidencia la aprobación de una propuesta el {date}. Llega a la marca cuando sea aprobada.",
+    "needed": "Esta propuesta pasa por la aprobación de la Presidencia antes de llegar a la marca."
+  },
+  "live": {
+    "title": "{side, select, brand {Propuesta de la marca} other {Propuesta de la industria}}",
+    "request": "Pedido que la marca envió por el portal",
+    "incomplete": "Faltan ítems obligatorios (valor, condición de pago o plazo de entrega): no se puede aceptar así.",
+    "answerWithProposal": "Para cerrar, responde con una propuesta completa: valor, condición de pago y plazo de entrega."
+  },
+  "actions": {
+    "accept": "Aceptar propuesta",
+    "acceptShort": "Aceptar",
+    "counter": "Hacer contrapropuesta",
+    "revise": "Revisar propuesta",
+    "propose": "Hacer propuesta",
+    "decline": "Rechazar",
+    "back": "Volver",
+    "send": "Registrar propuesta",
+    "askApproval": "Pedir aprobación"
+  },
+  "recordBrand": {
+    "title": "Registrar la respuesta de la marca (correo, teléfono o reunión)",
+    "hint": "Úsalo cuando la marca respondió fuera de la plataforma. Queda en el historial como registrado por la industria.",
+    "proposal": "Propuesta de la marca",
+    "accept": "La marca aceptó",
+    "decline": "La marca rechazó"
+  },
+  "ownerOnly": "Solo el dueño de la marca hace propuestas, acepta o rechaza. Puedes comentar.",
+  "readOnlyAgency": "Solo el Adm y el Gestor registran propuestas y decisiones. Tú sigues la negociación.",
+  "agreed": {
+    "title": "Acuerdo",
+    "by": "{side, select, brand {Aceptado por la marca} other {Aceptado por la industria}} · {name} · {date}",
+    "next": "Próximos pasos: las condiciones de pago del negocio (parten de la condición acordada) y los términos."
+  },
+  "history": {
+    "title": "Historial",
+    "empty": "Nada registrado aún.",
+    "recordedByAgency": "registrado por la industria",
+    "kind": {
+      "proposal": "{side, select, brand {Propuesta de la marca} other {Propuesta de la industria}}",
+      "counter": "{side, select, brand {Contrapropuesta de la marca} other {Contrapropuesta de la industria}}",
+      "accept": "{side, select, brand {La marca aceptó} other {La industria aceptó}}",
+      "decline": "{side, select, brand {La marca rechazó} other {La industria rechazó}}",
+      "comment": "{side, select, brand {Comentario de la marca} other {Comentario de la industria}}"
+    }
+  },
+  "talentHint": "Ves el avance, el plazo de entrega y la forma de pago. Valores, condiciones, comentarios y archivos quedan entre la industria y la marca.",
+  "comment": {
+    "title": "Comentar",
+    "label": "Comentario",
+    "hint": "La industria y la marca lo ven (el Hero, no).",
+    "send": "Comentar"
+  },
+  "files": {
+    "label": "Archivos",
+    "add": "Adjuntar archivo",
+    "hint": "PDF, JPG, PNG o WebP, hasta 20 MB cada uno, como máximo 10. Van a los documentos del negocio y quedan visibles para la marca.",
+    "type": "Usa PDF, JPG, PNG o WebP.",
+    "size": "El archivo supera los 20 MB.",
+    "tooMany": "Como máximo {max} archivos.",
+    "remove": "Quitar",
+    "failed": "No se pudo enviar el archivo. Inténtalo de nuevo.",
+    "openFailed": "No se pudo abrir el archivo.",
+    "untitled": "Archivo"
+  },
+  "proposalDialog": {
+    "title": "Hacer propuesta",
+    "titleCounter": "Hacer contrapropuesta",
+    "titleBrand": "Registrar propuesta de la marca",
+    "hint": "Obligatorios: valor, condición de pago y plazo de entrega. La otra parte recibe un aviso.",
+    "hintBrand": "Lo que la marca envió por correo, teléfono o reunión. Queda en el historial como registrado por la industria.",
+    "deliverByHint": "Hasta cuándo las entregas quedan listas.",
+    "periodHint": "Opcional: cuándo ocurre la campaña.",
+    "note": "Mensaje (opcional)"
+  },
+  "acceptDialog": {
+    "title": "¿Aceptar esta propuesta?",
+    "titleBrand": "¿Registrar que la marca aceptó?",
+    "hint": "Se convierte en el acuerdo del negocio: valor, forma y condición de pago, plazo de entrega y período.",
+    "note": "Mensaje (opcional)"
+  },
+  "declineDialog": {
+    "title": "¿Rechazar esta propuesta?",
+    "titleBrand": "¿Registrar que la marca rechazó?",
+    "hint": "La negociación continúa: se puede hacer una nueva propuesta.",
+    "reason": "Motivo (opcional)"
+  },
+  "terms": {
+    "value": "Valor",
+    "valueHidden": "Valor acordado entre la industria y la marca",
+    "noValue": "Sin valor informado",
+    "deliverBy": "Plazo de entrega",
+    "payment": "Condición de pago",
+    "paymentOptional": "Solo canje: la condición de pago es opcional.",
+    "missing": "No informado",
+    "period": "Período"
+  },
+  "card": {
+    "open": "Abrir negociación",
+    "answer": "Responder en la pestaña Negociación"
+  },
+  "done": {
+    "proposal": "Propuesta registrada. La otra parte fue avisada.",
+    "counter": "Contrapropuesta registrada. La otra parte fue avisada.",
+    "agreed": "Acuerdo registrado.",
+    "declined": "Rechazo registrado.",
+    "commented": "Comentario publicado."
+  },
+  "errors": {
+    "incomplete_terms": "Falta valor, condición de pago o plazo de entrega: responde con una propuesta completa.",
+    "negotiation_changed": "La negociación cambió mientras respondías. Revisa la propuesta nueva.",
+    "nothing_to_answer": "No hay propuesta abierta para responder.",
+    "invalid_document": "Uno de los archivos no puede entrar en la negociación (de otro negocio, restringido o aún no enviado).",
+    "too_many_files": "Como máximo 10 archivos por registro.",
+    "payment_required": "Informa la condición de pago.",
+    "deadline_required": "Informa el plazo de entrega.",
+    "invalid_payment": "Revisa la condición de pago.",
+    "amount_required": "Informa el valor.",
+    "note_required": "Escribe el comentario o adjunta un archivo.",
+    "no_brand": "Un negocio sin marca no tiene negociación."
+  },
+  "plan": {
+    "prefilled": "Completado con la condición acordada en la negociación. Revisa el pago al Hero y las facturas.",
+    "agreedValue": "Valor acordado en la negociación: {value}"
+  },
+  "tab": {
+    "unavailable": "La pestaña Negociación llega con la próxima actualización de la base de datos. Mientras tanto, la propuesta de la marca sigue aquí como antes.",
+    "noBrand": "Un negocio sin marca no tiene negociación.",
+    "description": "Propuestas, contrapropuestas, valores, condiciones, comentarios, archivos y decisiones, con autor, fecha y hora."
+  }
+}

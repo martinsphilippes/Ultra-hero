@@ -12312,6 +12312,12 @@ drop table t_s94;
 -- o acordo congela, conta como vencedora, cria a campanha com valor/contrapartidas/público e respeita o limite da cota;
 -- cota esgotada encerra as outras; prazo vencido não aceita proposta nova; creator vê o acordo sem valor. S14 segue 18.
 \ir ../migrations/0088_patrocinio_cotas_negociacao.sql
+-- banco que já tem a 0149 (forma de pagamento): a migração acima recria as assinaturas antigas ao lado das novas; dentro
+-- da transação de teste, volta ao estado dela (o S149 aplica a 0149 de novo)
+drop function if exists public.brand_sponsorship_propose(uuid, uuid, uuid, text, bigint, text[], text, jsonb, jsonb);
+drop function if exists public.brand_sponsorship_reply(uuid, text, bigint, text[], text, jsonb, jsonb);
+drop function if exists public.agency_sponsorship_reply(uuid, text, bigint, text[], text, jsonb);
+drop function if exists public.sponsorship_terms_check(bigint, text[], jsonb);
 select tests.su();
 insert into auth.users (id, email) values
   ('95000000-0000-4000-8000-000000000951', 's95-adm@test.local'),
@@ -12674,6 +12680,11 @@ drop table t_s95;
 -- de teste, volta ao estado da 0089 (o S103 aplica a 0096 de novo)
 drop function if exists public.brand_call_reply(uuid, text, bigint, jsonb, date, text, text, int);
 drop function if exists public.agency_brand_call_reply(uuid, text, bigint, jsonb, date, text, text, int);
+-- banco que já tem a 0149 (forma de pagamento): a migração acima recria as assinaturas antigas ao lado das novas; dentro
+-- da transação de teste, volta ao estado dela (o S149 aplica a 0149 de novo)
+drop function if exists public.brand_call_reply(uuid, text, bigint, jsonb, date, text, text, int, jsonb);
+drop function if exists public.agency_brand_call_reply(uuid, text, bigint, jsonb, date, text, text, int, jsonb);
+drop function if exists public.brand_call_terms_check(bigint, jsonb, jsonb);
 select tests.su();
 insert into auth.users (id, email) values
   ('96000000-0000-4000-8000-000000000961', 's96-adm-a@test.local'),
@@ -14603,6 +14614,10 @@ delete from auth.users where id::text like 'a1020000-%';
 -- nunca cachê; o gestor lê modelo/máximo sem valor e o montador sem nenhum R$ (só o Adm vê cachês); outra marca/agência, colaborador
 -- e visitante não leem nada; o creator não vê modelo nem valor; S14 segue 18.
 \ir ../migrations/0096_modelo_valor_montador_elenco.sql
+-- banco que já tem a 0149 (forma de pagamento): a migração acima recria as assinaturas antigas ao lado das novas; dentro
+-- da transação de teste, volta ao estado dela (o S149 aplica a 0149 de novo)
+drop function if exists public.brand_call_reply(uuid, text, bigint, jsonb, date, text, text, int, jsonb);
+drop function if exists public.agency_brand_call_reply(uuid, text, bigint, jsonb, date, text, text, int, jsonb);
 select tests.su();
 insert into auth.users (id, email) values
   ('b1030000-0000-4000-8000-000000000001','s103-adm-a@test.local'),('b1030000-0000-4000-8000-000000000002','s103-gestor-a@test.local'),
@@ -16024,6 +16039,12 @@ select tests.ok('S111 validação de entregáveis conhece groscove_ultra',
 -- oferecido (por Hero sem dividir pelo máximo) e o período, e leva o negócio a 'negotiation'. Gestor lê só a
 -- situação (sem valor nem nota); outra marca, quem não é de nada e o visitante não leem. S14 segue 18.
 \ir ../migrations/0106_negociacao_proposta_marca.sql
+-- banco que já tem a 0149 (forma de pagamento): a migração acima recria as assinaturas antigas ao lado das novas; dentro
+-- da transação de teste, volta ao estado dela (o S149 aplica a 0149 de novo)
+drop function if exists public.agency_deal_offer_reply(uuid, text, bigint, text, int, date, date, text, jsonb);
+drop function if exists public.brand_deal_offer_reply(uuid, text, bigint, text, int, date, date, text, jsonb);
+drop function if exists public.deal_offer_record(uuid, text, text, bigint, text, int, date, date, text, jsonb);
+drop function if exists public.deal_offer_terms_check(bigint, text, int, date, date, jsonb);
 select tests.su();
 insert into auth.users (id, email) values
   ('a1120000-0000-4000-8000-000000000001', 's112-adm@test.local'),
@@ -16566,6 +16587,9 @@ drop table tests.s113;
 -- Aviso de repasse (Hero e Adm), negócio perdido cancela o previsto, cliente só Hero fica fora. Cotas: modelo fixo
 -- (pedido por marca = o que falta ÷ vagas) ou por marca; proposta acima do total é recusada. S14 segue 18.
 \ir ../migrations/0108_condicoes_pagamento.sql
+-- banco que já tem a 0149 (forma de pagamento): a migração acima recria as assinaturas antigas ao lado das novas; dentro
+-- da transação de teste, volta ao estado dela (o S149 aplica a 0149 de novo)
+drop function if exists public.brand_sponsorship_propose(uuid, uuid, uuid, text, bigint, text[], text, jsonb, jsonb);
 select tests.su();
 insert into auth.users (id, email) values
   ('a1140000-0000-4000-8000-000000000001', 's114-adm@test.local'),
@@ -21415,6 +21439,785 @@ delete from public.admin_audit where resource_id like 'c1480000-%' or resource_i
 update public.agencies set slug = 'groscove' where slug = 'groscove-antes-s148';
 delete from auth.users where id::text like 'c1480000-%';
 drop table t_s148;
+-- ================================================================ S149 · Forma de pagamento: valor, permuta e performance (0149, a antiga 0140)
+-- Negócio e oportunidade podem ser pagos em valor, permuta e/ou performance (combináveis). Permuta: o que oferece + valor
+-- estimado; performance: regra (% das vendas, R$ por venda/cadastro) + como mede + estimativa. Sem dinheiro, os fluxos
+-- não exigem valor: campanha da marca, aceite e contraproposta no negócio, chamada (proposta e acordo) e cota de patrocínio
+-- (proposta e acordo); a campanha herda a forma acordada; gestor, equipe e Hero leem a forma sem números; a Projeção soma
+-- permuta e performance à parte. Os dados ficam para o rollback do fim.
+\ir ../migrations/0149_forma_de_pagamento.sql
+select tests.su();
+create temp table t_s140 (k text primary key, v text);
+grant all on t_s140 to anon, authenticated, service_role;
+
+select tests.ok('S149 regra: só valor, permuta com o que oferece, performance com regra e como mede; nada marcado ou campo errado não vale',
+  public.compensation_valid('{"money": true, "barter": null, "performance": null}')
+  and public.compensation_valid('{"money": false, "barter": {"offer": "Kit de produtos", "value_cents": 30000}, "performance": null}')
+  and public.compensation_valid('{"money": true, "barter": null, "performance": {"kind": "percent", "rate": 7.5, "measure": "cupom HERO10", "estimate_cents": null}}')
+  and not public.compensation_valid('{"money": false, "barter": null, "performance": null}')
+  and not public.compensation_valid('{"money": false, "barter": {"offer": "ab", "value_cents": null}, "performance": null}')
+  and not public.compensation_valid('{"money": true, "barter": null, "performance": {"kind": "percent", "rate": 101, "measure": "cupom", "estimate_cents": null}}')
+  and not public.compensation_valid('{"money": true, "barter": null, "performance": {"kind": "percent", "rate": 1.234, "measure": "cupom", "estimate_cents": null}}')
+  and not public.compensation_valid('{"money": true, "barter": null, "performance": {"kind": "per_sale", "rate": 10.5, "measure": "link", "estimate_cents": null}}')
+  and not public.compensation_valid('{"money": true, "barter": null, "performance": {"kind": "percent", "rate": 10, "measure": "", "estimate_cents": null}}')
+  and not public.compensation_valid('{"money": true, "extra": 1}')
+  and public.compensation_clean('{"money": false, "barter": {"offer": "  Kit  "}}') = '{"money": false, "barter": {"offer": "Kit", "value_cents": null}, "performance": null}'::jsonb
+  and public.compensation_clean(null) = '{"money": true, "barter": null, "performance": null}'::jsonb
+  and public.compensation_public('{"money": true, "barter": {"offer": "Kit", "value_cents": 9}, "performance": {"kind": "percent", "rate": 5, "measure": "cupom", "estimate_cents": 7}}')
+      = '{"money": true, "barter": {"offer": "Kit", "value_cents": null}, "performance": {"kind": "percent", "rate": null, "measure": "cupom", "estimate_cents": null}}'::jsonb);
+select tests.expect_error('S149 forma sem nada marcado é recusada', $q$select public.compensation_clean('{"money": false}')$q$, 'invalid_compensation');
+select tests.ok('S149 estrutura: colunas novas no lugar do tipo único; nada novo para o visitante; S14 segue 18',
+  not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'deals' and column_name in ('compensation_type', 'performance_pct'))
+  and not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'deal_set_compensation')
+  and (select count(*) from information_schema.columns where table_schema = 'public' and column_name = 'compensation'
+       and table_name in ('deals', 'campaign_request_budgets', 'deal_offer_rounds', 'brand_calls', 'brand_call_proposals', 'brand_call_rounds',
+                          'sponsorship_tiers', 'sponsorship_proposals', 'sponsorship_rounds')) = 9
+  and not has_function_privilege('anon', 'public.deal_compensation_set(uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.deal_offer_record(uuid, text, text, bigint, text, int, date, date, text, jsonb)', 'execute')
+  and (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('agency_deal_offer_reply', 'brand_deal_offer_reply', 'brand_call_reply',
+       'agency_brand_call_reply', 'brand_sponsorship_propose', 'brand_sponsorship_reply', 'agency_sponsorship_reply', 'brand_call_terms_check',
+       'sponsorship_terms_check', 'deal_offer_terms_check', 'deal_offer_record')) = 11
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18);
+
+insert into auth.users (id, email) values
+  ('c1400000-0000-4000-8000-000000000001', 'adm@s140.test'), ('c1400000-0000-4000-8000-000000000002', 'gestor@s140.test'), ('c1400000-0000-4000-8000-000000000003', 'colab@s140.test'), ('c1400000-0000-4000-8000-000000000004', 'hero@s140.test'), ('c1400000-0000-4000-8000-000000000005', 'dona@s140.test'), ('c1400000-0000-4000-8000-000000000006', 'dono2@s140.test');
+insert into public.agencies (id, slug, name) values ('c1400000-0000-4000-8000-0000000000a1', 's140', 'Agência S140');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  ('c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-000000000001', 'admin', 'Adm S140'), ('c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-000000000002', 'manager', 'Gestor S140'), ('c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-000000000003', 'staff', 'Colab S140');
+insert into public.brands (id, slug, name, site_url) values ('c1400000-0000-4000-8000-0000000000b1', 's140-marca', 'Marca S140', 'https://marca.s140.test'), ('c1400000-0000-4000-8000-0000000000b2', 's140-marca-dois', 'Marca Dois S140', 'https://dois.s140.test');
+insert into public.agency_brands (agency_id, brand_id) values ('c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-0000000000b1'), ('c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-0000000000b2');
+insert into public.brand_members (brand_id, user_id, role, display_name) values ('c1400000-0000-4000-8000-0000000000b1', 'c1400000-0000-4000-8000-000000000005', 'owner', 'Dona S140'), ('c1400000-0000-4000-8000-0000000000b2', 'c1400000-0000-4000-8000-000000000006', 'owner', 'Dono Dois S140');
+insert into public.talent_profiles (id, agency_id, display_name, user_id, catalog_visible, consent_at) values
+  ('c1400000-0000-4000-8000-0000000000e1', 'c1400000-0000-4000-8000-0000000000a1', 'Hero Um S140', 'c1400000-0000-4000-8000-000000000004', true, now() - interval '30 days'),
+  ('c1400000-0000-4000-8000-0000000000e2', 'c1400000-0000-4000-8000-0000000000a1', 'Hero Dois S140', null, true, now() - interval '30 days');
+insert into public.deals (id, agency_id, brand_id, title, stage, brand_visible, owner_id) values ('c1400000-0000-4000-8000-0000000000d1', 'c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-0000000000b1', 'Negócio S140', 'shortlist', true, 'c1400000-0000-4000-8000-000000000002');
+
+-- 1) negócio da agência: o gestor informa ao lançar (valor + permuta + performance); depois só o Adm ajusta; colaborador nunca
+select tests.login('c1400000-0000-4000-8000-000000000002', 'gestor@s140.test');
+select tests.expect_error('S149 forma inválida no negócio é recusada', $q$select public.deal_compensation_set('c1400000-0000-4000-8000-0000000000d1', '{"money": true, "barter": {"offer": ""}}')$q$, 'invalid_compensation');
+select public.deal_compensation_set('c1400000-0000-4000-8000-0000000000d1', '{"money": true, "barter": {"offer": "Kit de skincare", "value_cents": 30000},
+  "performance": {"kind": "percent", "rate": 10, "measure": "cupom HERO10", "estimate_cents": 50000}}');
+select tests.expect_error('S149 depois de lançado, o gestor não muda os valores (só o Adm)', $q$select public.deal_compensation_set('c1400000-0000-4000-8000-0000000000d1', '{"money": true, "barter": null, "performance": null}')$q$, 'forbidden');
+select tests.login('c1400000-0000-4000-8000-000000000003', 'colab@s140.test');
+select tests.expect_error('S149 colaborador não muda a forma de pagamento', $q$select public.deal_compensation_set('c1400000-0000-4000-8000-0000000000d1', '{"money": true}')$q$, 'forbidden');
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select tests.ok('S149 o Adm ajusta a forma do negócio', (public.deal_compensation_set('c1400000-0000-4000-8000-0000000000d1', '{"money": true, "barter": {"offer": "Kit de skincare", "value_cents": 30000},
+  "performance": {"kind": "percent", "rate": 10, "measure": "cupom HERO10", "estimate_cents": 50000}}') ->> 'money')::boolean);
+select tests.su();
+select tests.ok('S149 negócio guarda valor + permuta + performance e registra na auditoria',
+  (select (compensation ->> 'money')::boolean and compensation -> 'barter' ->> 'offer' = 'Kit de skincare' and (compensation -> 'performance' ->> 'rate')::numeric = 10
+   from public.deals where id = 'c1400000-0000-4000-8000-0000000000d1')
+  and exists (select 1 from public.admin_audit where action = 'deal.compensation' and resource_id = 'c1400000-0000-4000-8000-0000000000d1'));
+
+-- 2) campanha da marca só com permuta: sem valor, modelo fixo; o negócio nasce com a permuta; a agência aceita sem valor
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+insert into t_s140 values ('req', jsonb_build_object('title', 'Campanha S140', 'objective', 'awareness', 'period_start', (current_date + 20)::text,
+  'period_end', (current_date + 30)::text, 'networks', jsonb_build_array('instagram'), 'deliverables', '[{"kind":"post","quantity":1,"network":"instagram"}]'::jsonb)::text);
+insert into t_s140 values ('r1', public.brand_request_save(null, 'c1400000-0000-4000-8000-0000000000b1', (select v::jsonb from t_s140 where k = 'req')
+  || '{"value_model": "por_heroi", "budget_max_cents": 200000, "max_heroes": 2,
+       "compensation": {"money": false, "barter": {"offer": "Kit de produtos + jantar", "value_cents": 40000}, "performance": null}}')::text);
+insert into t_s140 values ('r2', public.brand_request_save(null, 'c1400000-0000-4000-8000-0000000000b1', (select v::jsonb from t_s140 where k = 'req') || '{"title": "Campanha valor S140", "budget_note": "a combinar"}')::text);
+insert into t_s140 values ('d2', public.brand_request_submit((select v::uuid from t_s140 where k = 'r1'))::text);
+insert into t_s140 values ('d3', public.brand_request_submit((select v::uuid from t_s140 where k = 'r2'))::text);
+select tests.su();
+select tests.ok('S149 campanha só com permuta: valor, modelo por Hero e máximo descartados; o negócio nasce com a permuta',
+  (select budget_max_cents is null and budget_min_cents is null and value_model = 'fixo' and max_heroes is null
+          and not (compensation ->> 'money')::boolean and compensation -> 'barter' ->> 'offer' = 'Kit de produtos + jantar'
+   from public.campaign_request_budgets where request_id = (select v::uuid from t_s140 where k = 'r1'))
+  and (select not (compensation ->> 'money')::boolean and (compensation -> 'barter' ->> 'value_cents')::bigint = 40000 from public.deals where id = (select v::uuid from t_s140 where k = 'd2'))
+  and (select (compensation ->> 'money')::boolean from public.deals where id = (select v::uuid from t_s140 where k = 'd3')));
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select tests.ok('S149 a agência aceita a proposta só com permuta (sem valor)', public.agency_deal_offer_reply((select v::uuid from t_s140 where k = 'd2'), 'accept') = 'agreed');
+select tests.expect_error('S149 proposta em dinheiro sem valor segue sem aceite (contraproposta)', $q$select public.agency_deal_offer_reply((select v::uuid from t_s140 where k = 'd3'), 'accept')$q$, 'invalid_state');
+select tests.ok('S149 contraproposta da agência: valor + permuta',
+  public.agency_deal_offer_reply((select v::uuid from t_s140 where k = 'd3'), 'counter', 300000, 'fixo', null, null, null, 'proposta S140',
+    '{"money": true, "barter": {"offer": "Kit", "value_cents": 10000}, "performance": null}') = 'countered');
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+select tests.ok('S149 contraproposta da marca só com permuta: o valor enviado é descartado',
+  public.brand_deal_offer_reply((select v::uuid from t_s140 where k = 'd3'), 'counter', 999, 'por_heroi', 3, null, null, 'só permuta',
+    '{"money": false, "barter": {"offer": "Kit", "value_cents": 10000}, "performance": null}') = 'countered');
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select tests.ok('S149 a agência aceita a contraproposta só com permuta', public.agency_deal_offer_reply((select v::uuid from t_s140 where k = 'd3'), 'accept') = 'agreed');
+select tests.su();
+select tests.ok('S149 acordos sem valor: rodadas sem valor, campanha e negócio com a forma acordada',
+  (select amount_cents is null and value_model = 'fixo' and compensation -> 'barter' ->> 'offer' = 'Kit de produtos + jantar'
+   from public.deal_offer_rounds where deal_id = (select v::uuid from t_s140 where k = 'd2') and action = 'accept')
+  and (select amount_cents is null and value_model = 'fixo' and max_heroes is null from public.deal_offer_rounds where deal_id = (select v::uuid from t_s140 where k = 'd3') and side = 'brand' and action = 'counter')
+  and (select amount_cents = 300000 and (compensation ->> 'money')::boolean from public.deal_offer_rounds where deal_id = (select v::uuid from t_s140 where k = 'd3') and side = 'agency' and action = 'counter')
+  and (select budget_max_cents is null and not (compensation ->> 'money')::boolean from public.campaign_request_budgets where request_id = (select v::uuid from t_s140 where k = 'r2'))
+  and (select not (compensation ->> 'money')::boolean and compensation -> 'barter' ->> 'offer' = 'Kit' from public.deals where id = (select v::uuid from t_s140 where k = 'd3')));
+select tests.login('c1400000-0000-4000-8000-000000000002', 'gestor@s140.test');
+select tests.ok('S149 gestor lê o acordo do negócio com a permuta, sem números',
+  (select j -> 'agreed_terms' -> 'compensation' -> 'barter' ->> 'offer' = 'Kit' and j -> 'agreed_terms' -> 'compensation' -> 'barter' -> 'value_cents' = 'null'::jsonb
+   from public.deal_offer_rounds_json((select v::uuid from t_s140 where k = 'd3')) j));
+
+-- 3) chamada da marca sem dinheiro (permuta + R$ por venda): proposta e acordo sem valor; a campanha herda
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+insert into t_s140 values ('c1', public.brand_call_save('c1400000-0000-4000-8000-0000000000b1', null, jsonb_build_object('title', 'Chamada S140', 'objective', 'launch', 'description', 'Teste',
+  'starts_on', (current_date + 20)::text, 'ends_on', (current_date + 30)::text, 'location', '', 'deliverables', '[{"kind":"reels","quantity":1,"network":"instagram"}]'::jsonb,
+  'creators_wanted', 2, 'niches', jsonb_build_array('Beleza'), 'networks', jsonb_build_array('instagram'), 'budget_cents', 200000, 'budget_display', 'exact',
+  'respond_by', (now() + interval '10 days')::text, 'audience', 'my_agencies', 'value_model', 'por_heroi', 'max_heroes', 2,
+  'compensation', '{"money": false, "barter": {"offer": "Produtos da linha nova", "value_cents": 25000},
+                    "performance": {"kind": "per_sale", "rate": 1500, "measure": "link rastreado", "estimate_cents": null}}'::jsonb))::text);
+select public.brand_call_submit((select v::uuid from t_s140 where k = 'c1'), null);
+select tests.su();
+select tests.ok('S149 chamada sem dinheiro: sem verba, modelo fixo, publicada com a forma',
+  (select budget_cents is null and budget_display = 'open' and value_model = 'fixo' and max_heroes is null and status = 'open'
+          and compensation -> 'performance' ->> 'kind' = 'per_sale' from public.brand_calls where id = (select v::uuid from t_s140 where k = 'c1')));
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+insert into t_s140 values ('p1', public.agency_brand_call_proposal_save((select v::uuid from t_s140 where k = 'c1'), 'c1400000-0000-4000-8000-0000000000a1',
+  '{"talents": [{"talent_id": "c1400000-0000-4000-8000-0000000000e1", "deliverables": [{"kind": "reels", "quantity": 1}]}]}')::text);
+select public.agency_brand_call_proposal_send((select v::uuid from t_s140 where k = 'p1'));
+select tests.su();
+select tests.ok('S149 proposta da agência herda a forma da chamada e vai sem valor',
+  (select amount_cents is null and sent_at is not null and compensation = (select c.compensation from public.brand_calls c where c.id = (select v::uuid from t_s140 where k = 'c1'))
+   from public.brand_call_proposals where id = (select v::uuid from t_s140 where k = 'p1')));
+select tests.login('c1400000-0000-4000-8000-000000000002', 'gestor@s140.test');
+select tests.ok('S149 gestor lê a forma da chamada sem números',
+  (select d -> 'call' -> 'compensation' -> 'barter' ->> 'offer' = 'Produtos da linha nova' and d -> 'call' -> 'compensation' -> 'barter' -> 'value_cents' = 'null'::jsonb
+          and d -> 'call' -> 'compensation' -> 'performance' -> 'rate' = 'null'::jsonb
+   from public.agency_brand_call_detail((select v::uuid from t_s140 where k = 'c1'), 'c1400000-0000-4000-8000-0000000000a1') d));
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+select tests.ok('S149 a marca aceita a proposta só com permuta e performance', public.brand_call_reply((select v::uuid from t_s140 where k = 'p1'), 'accept', null, null, null, null) = 'agreed');
+select tests.su();
+select tests.ok('S149 acordo da chamada sem valor: forma acordada e campanha herdada',
+  (select status = 'agreed' and agreed_cents is null and agreed_compensation -> 'barter' ->> 'offer' = 'Produtos da linha nova' from public.brand_call_proposals where id = (select v::uuid from t_s140 where k = 'p1'))
+  and (select b.budget_max_cents is null and b.compensation -> 'performance' ->> 'measure' = 'link rastreado'
+       from public.campaign_request_budgets b join public.brand_call_proposals q on q.request_id = b.request_id where q.id = (select v::uuid from t_s140 where k = 'p1')));
+select tests.login('c1400000-0000-4000-8000-000000000004', 'hero@s140.test');
+select tests.ok('S149 o Hero vê a forma da chamada sem números',
+  (select x -> 'compensation' -> 'barter' ->> 'offer' = 'Produtos da linha nova' and x -> 'compensation' -> 'barter' -> 'value_cents' = 'null'::jsonb
+   from jsonb_array_elements(public.talent_brand_calls()) x where x ->> 'id' = (select v from t_s140 where k = 'c1')));
+
+-- 4) patrocínio: cota só com permuta; a marca aceita a cota como é; a agência fecha sem dinheiro
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+insert into t_s140 values ('o1', public.agency_sponsorship_save('c1400000-0000-4000-8000-0000000000a1', null, jsonb_build_object('talent_id', 'c1400000-0000-4000-8000-0000000000e1', 'title', 'Evento S140', 'location', 'São Paulo',
+  'starts_at', now() + interval '10 days', 'ends_at', now() + interval '10 days 4 hours', 'all_day', false, 'expected_reach', '2 mil pessoas',
+  'networks', jsonb_build_array('instagram'), 'respond_by', now() + interval '5 days', 'audience', 'selected', 'brand_ids', jsonb_build_array('c1400000-0000-4000-8000-0000000000b1', 'c1400000-0000-4000-8000-0000000000b2'), 'publish', true,
+  'tiers', jsonb_build_array(
+    jsonb_build_object('name', 'Cota Bebidas', 'price_cents', 500000, 'slots', 2, 'perks', jsonb_build_array('Logo no palco'),
+      'compensation', '{"money": false, "barter": {"offer": "50 caixas de bebida", "value_cents": 300000}, "performance": null}'::jsonb),
+    jsonb_build_object('name', 'Cota Ouro', 'price_cents', 100000, 'slots', 1, 'perks', jsonb_build_array('Menção no palco')))))::text);
+select tests.su();
+insert into t_s140 select 'tier_b', id::text from public.sponsorship_tiers where opportunity_id = (select v::uuid from t_s140 where k = 'o1') and name = 'Cota Bebidas';
+insert into t_s140 select 'tier_o', id::text from public.sponsorship_tiers where opportunity_id = (select v::uuid from t_s140 where k = 'o1') and name = 'Cota Ouro';
+select tests.ok('S149 cota só com permuta fica sem preço; a de dinheiro guarda o preço; oportunidade aberta',
+  (select price_cents is null and compensation -> 'barter' ->> 'offer' = '50 caixas de bebida' from public.sponsorship_tiers where id = (select v::uuid from t_s140 where k = 'tier_b'))
+  and (select price_cents = 100000 and (compensation ->> 'money')::boolean from public.sponsorship_tiers where id = (select v::uuid from t_s140 where k = 'tier_o'))
+  and (select status = 'open' from public.sponsorship_opportunities where id = (select v::uuid from t_s140 where k = 'o1')));
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+select tests.expect_error('S149 proposta em dinheiro sem valor segue recusada',
+  $q$select public.brand_sponsorship_propose((select v::uuid from t_s140 where k = 'o1'), 'c1400000-0000-4000-8000-0000000000b1', (select v::uuid from t_s140 where k = 'tier_o'), 'propose', null, array['Menção no palco'], null, null)$q$, 'invalid_input');
+insert into t_s140 values ('sp1', public.brand_sponsorship_propose((select v::uuid from t_s140 where k = 'o1'), 'c1400000-0000-4000-8000-0000000000b1', (select v::uuid from t_s140 where k = 'tier_b'), 'accept_asked', null, null, null, null)::text);
+select tests.su();
+select tests.ok('S149 a marca aceita a cota só com permuta como é: acordo direto, sem valor; a campanha herda a permuta',
+  (select status = 'agreed' and amount_cents is null and agreed_cents is null and (agreed_compensation -> 'barter' ->> 'value_cents')::bigint = 300000
+   from public.sponsorship_proposals where id = (select v::uuid from t_s140 where k = 'sp1'))
+  and (select b.budget_max_cents is null and b.compensation -> 'barter' ->> 'offer' = '50 caixas de bebida'
+       from public.campaign_request_budgets b join public.sponsorship_proposals q on q.request_id = b.request_id where q.id = (select v::uuid from t_s140 where k = 'sp1')));
+select tests.login('c1400000-0000-4000-8000-000000000006', 'dono2@s140.test');
+insert into t_s140 values ('sp2', public.brand_sponsorship_propose((select v::uuid from t_s140 where k = 'o1'), 'c1400000-0000-4000-8000-0000000000b2', (select v::uuid from t_s140 where k = 'tier_o'), 'propose', 70000, array['Menção no palco'], 'pago em ingressos', null,
+  '{"money": false, "barter": {"offer": "Ingressos VIP", "value_cents": 50000}, "performance": null}')::text);
+select tests.su();
+select tests.ok('S149 outra marca propõe permuta na cota de dinheiro: o valor enviado é descartado',
+  (select status = 'open' and awaiting = 'agency' and amount_cents is null and compensation -> 'barter' ->> 'offer' = 'Ingressos VIP'
+   from public.sponsorship_proposals where id = (select v::uuid from t_s140 where k = 'sp2')));
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select tests.ok('S149 a agência fecha o patrocínio sem dinheiro', public.agency_sponsorship_reply((select v::uuid from t_s140 where k = 'sp2'), 'accept', null, null, null) = 'agreed');
+select tests.su();
+select tests.ok('S149 acordo do patrocínio sem valor: forma acordada e campanha herdada',
+  (select status = 'agreed' and agreed_cents is null and (agreed_compensation -> 'barter' ->> 'value_cents')::bigint = 50000 from public.sponsorship_proposals where id = (select v::uuid from t_s140 where k = 'sp2'))
+  and (select b.budget_max_cents is null and b.compensation -> 'barter' ->> 'offer' = 'Ingressos VIP'
+       from public.campaign_request_budgets b join public.sponsorship_proposals q on q.request_id = b.request_id where q.id = (select v::uuid from t_s140 where k = 'sp2')));
+
+-- 4a) revisão: número inteiro vindo como 30000.0 é gravado inteiro; alteração de verba em campanha só com permuta passa a ter
+-- dinheiro; a campanha do patrocínio acordado vira negócio com a permuta, sem contar duas vezes na Projeção
+select tests.ok('S149 número inteiro com casa decimal (30000.0) é gravado como inteiro e a leitura não quebra',
+  public.compensation_clean('{"money": false, "barter": {"offer": "Kit", "value_cents": 30000.0}, "performance": {"kind": "per_sale", "rate": 1500.0, "measure": "link", "estimate_cents": 9000.00}}')
+    = '{"money": false, "barter": {"offer": "Kit", "value_cents": 30000}, "performance": {"kind": "per_sale", "rate": 1500, "measure": "link", "estimate_cents": 9000}}'::jsonb
+  and public.compensation_barter_cents('{"barter": {"value_cents": 30000.0}}') = 30000 and public.compensation_perf_cents('{"performance": {"estimate_cents": 9000.00}}') = 9000);
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+insert into t_s140 values ('bc', (public.brand_budget_change_create((select v::uuid from t_s140 where k = 'r1'), 100000, 'Adicionar dinheiro à permuta', '[]'::jsonb) ->> 'id'));
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select public.agency_budget_change_decide((select v::uuid from t_s140 where k = 'bc'), 'propose', 'ok', null, null);
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+select public.brand_budget_change_answer((select v::uuid from t_s140 where k = 'bc'), 'confirm', null);
+select tests.su();
+select tests.ok('S149 verba em dinheiro acordada numa campanha só com permuta: a forma passa a ter dinheiro e mantém a permuta',
+  (select budget_max_cents = 100000 and (compensation ->> 'money')::boolean and compensation -> 'barter' ->> 'offer' = 'Kit de produtos + jantar'
+   from public.campaign_request_budgets where request_id = (select v::uuid from t_s140 where k = 'r1'))
+  and (select (compensation ->> 'money')::boolean and compensation -> 'barter' ->> 'offer' = 'Kit de produtos + jantar' from public.deals where id = (select v::uuid from t_s140 where k = 'd2')));
+insert into t_s140 select 'sp1_req', request_id::text from public.sponsorship_proposals where id = (select v::uuid from t_s140 where k = 'sp1');
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+select public.brand_request_save((select v::uuid from t_s140 where k = 'sp1_req'), 'c1400000-0000-4000-8000-0000000000b1', jsonb_build_object('objective', 'awareness', 'networks', jsonb_build_array('instagram'),
+  'deliverables', '[{"kind":"post","quantity":1,"network":"instagram"}]'::jsonb, 'period_start', (current_date + 20)::text, 'period_end', (current_date + 30)::text));
+insert into t_s140 values ('sp1_deal', public.brand_request_submit((select v::uuid from t_s140 where k = 'sp1_req'))::text);
+select tests.su();
+select tests.ok('S149 o negócio do patrocínio acordado nasce com a permuta do acordo',
+  (select compensation -> 'barter' ->> 'offer' = '50 caixas de bebida' and not (compensation ->> 'money')::boolean from public.deals where id = (select v::uuid from t_s140 where k = 'sp1_deal')));
+
+-- 4b) o Hero consultado vê a forma de pagamento do negócio, sem números
+select tests.su();
+insert into public.deal_talents (agency_id, deal_id, talent_id, status, consulted_at) values ('c1400000-0000-4000-8000-0000000000a1', 'c1400000-0000-4000-8000-0000000000d1', 'c1400000-0000-4000-8000-0000000000e1', 'consulted', now());
+select tests.login('c1400000-0000-4000-8000-000000000004', 'hero@s140.test');
+select tests.ok('S149 o Hero vê no negócio a permuta e a performance, sem números',
+  (select o -> 'deal' -> 'compensation' -> 'barter' ->> 'offer' = 'Kit de skincare' and o -> 'deal' -> 'compensation' -> 'barter' -> 'value_cents' = 'null'::jsonb
+          and o -> 'deal' -> 'compensation' -> 'performance' -> 'rate' = 'null'::jsonb and o -> 'deal' -> 'compensation' -> 'performance' ->> 'measure' = 'cupom HERO10'
+   from jsonb_array_elements(public.talent_opportunities()) o where o -> 'deal' ->> 'id' = 'c1400000-0000-4000-8000-0000000000d1'));
+
+-- 5) Projeção: permuta e performance estimadas à parte (o dinheiro segue igual)
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select tests.ok('S149 Projeção da agência soma permuta (negócios + acordo + vaga livre da cota) e performance à parte',
+  (select (j -> 'agency' ->> 'barter')::bigint = 30000 + 40000 + 10000 + 300000 + 300000 + 50000 and (j -> 'agency' ->> 'performance')::bigint = 50000
+          and (j -> 'agency' ->> 'won')::bigint = 0 and (j -> 'agency' ->> 'open')::bigint = 0 and (j -> 'agency' ->> 'available')::bigint = 0
+   from public.campaign_projection('c1400000-0000-4000-8000-0000000000a1', null) j));
+
+-- 6) aprovação prévia (0148) com a forma de pagamento: a trava segue nas funções recriadas pela 0149; o pedido guarda a
+-- forma, o resumo mostra a proposta e a forma atual, quem não vê valores recebe a forma sem números e o envio aprovado leva
+-- a forma (depois da Projeção acima, para não mexer nas somas dela)
+select tests.su();
+select tests.ok('S149 as 4 funções recriadas mantêm a trava da 0148 (as 7 com a trava, assinaturas novas, nenhuma antiga sobrando)',
+  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc like '%public.prior_approval_gate(%'
+     and p.proname in ('agency_deal_offer_reply', 'agency_brand_call_reply', 'agency_sponsorship_reply', 'agency_brand_call_proposal_send',
+                       'agency_sponsorship_publish', 'deliverable_submit_checked', 'agency_terms_send')) = 7
+  and to_regprocedure('public.agency_deal_offer_reply(uuid, text, bigint, text, integer, date, date, text, jsonb)') is not null
+  and to_regprocedure('public.agency_brand_call_reply(uuid, text, bigint, jsonb, date, text, text, integer, jsonb)') is not null
+  and to_regprocedure('public.agency_sponsorship_reply(uuid, text, bigint, text[], text, jsonb)') is not null
+  and to_regprocedure('public.agency_deal_offer_reply(uuid, text, bigint, text, integer, date, date, text)') is null
+  and not has_function_privilege('authenticated', 'public.prior_approval_dispatch(text, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.prior_approval_summary(text, jsonb)', 'execute'));
+select tests.ok('S149 sem valores: a máscara tira os números da permuta e da performance e mantém o que é e como mede',
+  public.prior_approval_mask('{"proposal": {"amount_cents": 1, "compensation": {"money": true, "barter": {"offer": "Kit", "value_cents": 9},
+    "performance": {"kind": "percent", "rate": 5, "measure": "cupom", "estimate_cents": 7}}}}')
+  = '{"proposal": {"compensation": {"money": true, "barter": {"offer": "Kit"}, "performance": {"kind": "percent", "measure": "cupom"}}}}'::jsonb);
+insert into auth.users (id, email) values ('c1400000-0000-4000-8000-000000000007', 'jon@s140.test');
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S149'
+ where user_id in ('c1400000-0000-4000-8000-000000000001', 'c1400000-0000-4000-8000-000000000007');
+insert into public.access_approvers (user_id) values ('c1400000-0000-4000-8000-000000000007');
+insert into public.prior_approval_settings (agency_id, enabled) values ('c1400000-0000-4000-8000-0000000000a1', true);
+select tests.login('c1400000-0000-4000-8000-000000000005', 'dona@s140.test');
+insert into t_s140 values ('r4', public.brand_request_save(null, 'c1400000-0000-4000-8000-0000000000b1', (select v::jsonb from t_s140 where k = 'req')
+  || '{"title": "Campanha aprovação S149", "budget_max_cents": 200000}')::text);
+insert into t_s140 values ('d4', public.brand_request_submit((select v::uuid from t_s140 where k = 'r4'))::text);
+select tests.login('c1400000-0000-4000-8000-000000000001', 'adm@s140.test');
+select tests.expect_error('S149 com a regra ligada, a contraproposta com permuta espera a Presidência',
+  format($q$select public.agency_deal_offer_reply(%L, 'counter', 250000, 'fixo', null, null, null, 'com kit',
+    '{"money": true, "barter": {"offer": "Kit S149", "value_cents": 15000}, "performance": null}')$q$, (select v from t_s140 where k = 'd4')), 'approval_required');
+select tests.expect_error('S149 pedido com forma inválida: invalid_compensation',
+  format($q$select public.prior_approval_request('deal_offer_counter', jsonb_build_object('deal', %L::text, 'amount_cents', 250000, 'compensation', '{"money": false}'::jsonb))$q$,
+    (select v from t_s140 where k = 'd4')), 'invalid_compensation');
+select tests.ok('S149 o Adm pede a aprovação da contraproposta com valor + permuta + performance',
+  public.prior_approval_request('deal_offer_counter', jsonb_build_object('deal', (select v from t_s140 where k = 'd4'), 'amount_cents', 250000, 'value_model', 'fixo',
+    'note', 'com kit', 'compensation', '{"money": true, "barter": {"offer": "  Kit S149 ", "value_cents": 15000},
+      "performance": {"kind": "percent", "rate": 5, "measure": "cupom S149", "estimate_cents": 20000}}'::jsonb)) @> '{"status": "pending"}');
+select tests.su();
+insert into t_s140 select 'pa', id::text from public.prior_approvals where action = 'deal_offer_counter' and subject_id = (select v::uuid from t_s140 where k = 'd4') and status = 'pending';
+select tests.ok('S149 o pedido guarda a forma limpa; o resumo mostra a proposta (com números para quem decide) e a forma atual da marca',
+  (select a.args -> 'compensation' -> 'barter' ->> 'offer' = 'Kit S149'
+          and (a.summary -> 'proposal' -> 'compensation' -> 'barter' ->> 'value_cents')::bigint = 15000
+          and (a.summary -> 'proposal' -> 'compensation' -> 'performance' ->> 'rate')::numeric = 5
+          and (a.summary -> 'current' -> 'compensation' ->> 'money')::boolean
+   from public.prior_approvals a where a.id = (select v::uuid from t_s140 where k = 'pa'))
+  and not exists (select 1 from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s140 where k = 'd4')));
+select tests.login('c1400000-0000-4000-8000-000000000002', 'gestor@s140.test');
+select tests.ok('S149 o gestor acompanha o pedido com a permuta e a performance, sem números',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_for('deal', (select v::uuid from t_s140 where k = 'd4')) -> 'items') i
+    where (i ->> 'values_visible')::boolean = false
+      and i -> 'summary' -> 'proposal' -> 'compensation' -> 'barter' ->> 'offer' = 'Kit S149'
+      and i -> 'summary' -> 'proposal' -> 'compensation' -> 'performance' ->> 'measure' = 'cupom S149'
+      and i::text not like '%value_cents%' and i::text not like '%estimate_cents%' and i::text not like '%"rate"%' and i::text not like '%amount_cents%') = 1);
+select tests.login('c1400000-0000-4000-8000-000000000007', 'jon@s140.test');
+select tests.ok('S149 a Presidência aprova o pedido com a forma de pagamento',
+  public.prior_approval_decide((select v::uuid from t_s140 where k = 'pa'), 'approve', 'Pode mandar') @> '{"status": "approved"}');
+select tests.su();
+select tests.ok('S149 enviada: a rodada da Indústria leva valor + permuta + performance e é do Adm que pediu',
+  (select count(*) from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s140 where k = 'd4') and r.side = 'agency' and r.action = 'counter'
+     and r.amount_cents = 250000 and (r.compensation ->> 'money')::boolean and r.compensation -> 'barter' ->> 'offer' = 'Kit S149'
+     and (r.compensation -> 'barter' ->> 'value_cents')::bigint = 15000 and (r.compensation -> 'performance' ->> 'rate')::numeric = 5
+     and r.actor_id = 'c1400000-0000-4000-8000-000000000001') = 1
+  and (select executed_at is not null and failure_code is null from public.prior_approvals where id = (select v::uuid from t_s140 where k = 'pa')));
+
+-- ================================================================ S150 · Aba Negociação do negócio (0150: A14, D5, A8)
+-- O registro amplo da negociação mora nas rodadas da 0106: propostas e contrapropostas com valor, condição de pagamento e
+-- prazo (obrigatórios da D5), comentários e arquivos, aceite e recusa, cada um com autor, data e hora. Registram Adm e
+-- Gestor da Indústria (também o que a marca respondeu por fora) e, com o negócio visível, a marca (o dono decide; a equipe
+-- comenta). Veem: Adm, Gestor e equipe do negócio e a marca, com valores; o Hero escalado vê o que aconteceu e quando, sem
+-- valores, condição, comentários e arquivos. A proposta da Indústria passa pela aprovação prévia (0148) com a regra ligada.
+-- Avisos no sino e no push de trabalho. Os dados ficam para o rollback do fim.
+\ir ../migrations/0150_aba_negociacao.sql
+select tests.su();
+create temp table t_s150 (k text primary key, v text);
+grant all on t_s150 to anon, authenticated, service_role;
+insert into t_s150 values
+  ('pay', '{"method": "pix", "structure": "single", "first_rule": "delivery", "first_days": 10}'),
+  ('pay2', '{"method": "boleto", "structure": "down_payment", "down_payment_pct": 30, "first_rule": "signature", "first_days": 5, "balance_rule": "delivery", "balance_days": 15}');
+
+-- 1) estrutura, permissões e regras sem dados
+select tests.ok('S150 estrutura: colunas novas nas rodadas da 0106 (sem tabela nova); nada novo para o visitante (S14 segue 18); internas só no banco',
+  (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'deal_offer_rounds'
+     and column_name in ('payment', 'deliver_by', 'recorded_side', 'document_ids', 'reply_to')) = 5
+  and not exists (select 1 from pg_tables where schemaname = 'public' and tablename like '%negotiation%')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18
+  and not has_function_privilege('anon', 'public.deal_negotiation_json(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.deal_negotiation_record(uuid, jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.deal_negotiation_record(uuid, jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.deal_negotiation_json(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.deal_negotiation_open(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.deal_negotiation_entry(public.deal_offer_rounds, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.deal_negotiation_notify(uuid, uuid, text, text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.deal_offer_state(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.prior_approval_dispatch(text, jsonb)', 'execute')
+  and (select p.prosecdef from pg_proc p where p.oid = 'public.deal_negotiation_record(uuid, jsonb)'::regprocedure)
+  and (select p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'public.deal_negotiation_record(uuid, jsonb)'::regprocedure)
+  and public.inbox_kind_work_pushes('deal_negotiation'));
+select tests.ok('S150 regra: a proposta leva valor, condição de pagamento (formato da 0108, sem repasse ao Hero e notas) e prazo; permuta pura dispensa a condição',
+  (select x ->> 'kind' = 'proposal' and (x ->> 'amount_cents')::bigint = 150000 and x ->> 'value_model' = 'fixo'
+          and x -> 'payment' ->> 'first_rule' = 'delivery' and (x -> 'payment' ->> 'first_days')::int = 10
+          and not (x -> 'payment' ? 'payout_rule') and not (x -> 'payment' ? 'invoice_talent')
+          and x ->> 'deliver_by' = '2027-03-01' and x -> 'target' = 'null'::jsonb and x -> 'document_ids' = '[]'::jsonb
+   from public.deal_negotiation_input('{"kind": "proposal", "amount_cents": 150000, "deliver_by": "2027-03-01", "target": "request",
+     "payment": {"method": "pix", "structure": "single", "first_rule": "delivery", "first_days": 10, "payout_rule": "fixed_date", "invoice_talent": true}}') x)
+  and public.payment_condition_valid(public.payment_condition_clean((select v::jsonb from t_s150 where k = 'pay2')))
+  and not public.payment_condition_valid('{"method": "pix"}')
+  and (select x -> 'payment' = 'null'::jsonb and x -> 'amount_cents' = 'null'::jsonb and x -> 'compensation' -> 'barter' ->> 'offer' = 'Kit S150'
+       from public.deal_negotiation_input('{"kind": "proposal", "amount_cents": 999, "deliver_by": "2027-03-01",
+         "compensation": {"money": false, "barter": {"offer": "Kit S150", "value_cents": 20000}, "performance": null}}') x)
+  and (select x ->> 'note' = 'só texto' and x -> 'amount_cents' = 'null'::jsonb and x -> 'payment' = 'null'::jsonb
+       from public.deal_negotiation_input('{"kind": "comment", "note": "  só texto  ", "amount_cents": 5, "payment": {"method": "pix"}}') x)
+  and public.deal_negotiation_complete(1000, '{"money": true, "barter": null, "performance": null}', (select v::jsonb from t_s150 where k = 'pay'), '2027-03-01')
+  and not public.deal_negotiation_complete(1000, '{"money": true, "barter": null, "performance": null}', null, '2027-03-01')
+  and not public.deal_negotiation_complete(1000, '{"money": true, "barter": null, "performance": null}', (select v::jsonb from t_s150 where k = 'pay'), null)
+  and public.deal_negotiation_complete(null, '{"money": false, "barter": {"offer": "Kit", "value_cents": null}, "performance": null}', null, '2027-03-01'));
+select tests.expect_error('S150 proposta sem valor: amount_required',
+  $q$select public.deal_negotiation_input(jsonb_build_object('kind', 'proposal', 'deliver_by', '2027-03-01', 'payment', (select v::jsonb from t_s150 where k = 'pay')))$q$, 'amount_required');
+select tests.expect_error('S150 proposta em dinheiro sem condição de pagamento: payment_required',
+  $q$select public.deal_negotiation_input('{"kind": "proposal", "amount_cents": 1000, "deliver_by": "2027-03-01"}')$q$, 'payment_required');
+select tests.expect_error('S150 só performance também pede a condição de pagamento: payment_required',
+  $q$select public.deal_negotiation_input('{"kind": "proposal", "deliver_by": "2027-03-01",
+     "compensation": {"money": false, "barter": null, "performance": {"kind": "percent", "rate": 5, "measure": "cupom S150", "estimate_cents": null}}}')$q$, 'payment_required');
+select tests.expect_error('S150 proposta sem prazo: deadline_required',
+  $q$select public.deal_negotiation_input(jsonb_build_object('kind', 'proposal', 'amount_cents', 1000, 'payment', (select v::jsonb from t_s150 where k = 'pay')))$q$, 'deadline_required');
+select tests.expect_error('S150 condição de pagamento fora da regra: invalid_payment',
+  $q$select public.deal_negotiation_input('{"kind": "proposal", "amount_cents": 1000, "deliver_by": "2027-03-01", "payment": {"method": "bitcoin"}}')$q$, 'invalid_payment');
+select tests.expect_error('S150 condição de pagamento que não é objeto: invalid_payment',
+  $q$select public.deal_negotiation_input('{"kind": "proposal", "amount_cents": 1000, "deliver_by": "2027-03-01", "payment": "pix"}')$q$, 'invalid_payment');
+select tests.expect_error('S150 comentário vazio: note_required', $q$select public.deal_negotiation_input('{"kind": "comment", "note": "   "}')$q$, 'note_required');
+select tests.expect_error('S150 mais de 10 arquivos: too_many_files',
+  $q$select public.deal_negotiation_input(jsonb_build_object('kind', 'comment', 'document_ids', (select jsonb_agg(gen_random_uuid()) from generate_series(1, 11))))$q$, 'too_many_files');
+select tests.expect_error('S150 aceite sem dizer a proposta respondida: invalid_input', $q$select public.deal_negotiation_input('{"kind": "accept"}')$q$, 'invalid_input');
+select tests.expect_error('S150 tipo desconhecido: invalid_input', $q$select public.deal_negotiation_input('{"kind": "counter", "note": "x"}')$q$, 'invalid_input');
+select tests.expect_error('S150 forma de pagamento sem nada marcado: invalid_compensation',
+  $q$select public.deal_negotiation_input('{"kind": "proposal", "deliver_by": "2027-03-01", "compensation": {"money": false}}')$q$, 'invalid_compensation');
+
+-- 2) dados: Indústria (Adm, Gestor, Colab na equipe do negócio, Colab Dois fora), marca (dona e equipe), outra marca,
+-- Heros (um proposto e um só sugerido) e a Presidência (Jon)
+insert into auth.users (id, email) values
+  ('c1500000-0000-4000-8000-000000000001', 'adm@s150.test'), ('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test'),
+  ('c1500000-0000-4000-8000-000000000003', 'colab@s150.test'), ('c1500000-0000-4000-8000-000000000004', 'hero@s150.test'),
+  ('c1500000-0000-4000-8000-000000000005', 'dona@s150.test'), ('c1500000-0000-4000-8000-000000000006', 'equipe@s150.test'),
+  ('c1500000-0000-4000-8000-000000000007', 'jon@s150.test'), ('c1500000-0000-4000-8000-000000000008', 'colab2@s150.test'),
+  ('c1500000-0000-4000-8000-000000000009', 'outro@s150.test'), ('c1500000-0000-4000-8000-00000000000a', 'hero2@s150.test');
+insert into public.agencies (id, slug, name) values ('c1500000-0000-4000-8000-0000000000a1', 's150', 'Indústria S150');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-000000000001', 'admin', 'Adm S150'),
+  ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-000000000002', 'manager', 'Gestor S150'),
+  ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-000000000003', 'staff', 'Colab S150'),
+  ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-000000000008', 'staff', 'Colab Dois S150');
+insert into public.brands (id, slug, name, site_url) values
+  ('c1500000-0000-4000-8000-0000000000b1', 's150-marca', 'Marca S150', 'https://marca.s150.test'),
+  ('c1500000-0000-4000-8000-0000000000b2', 's150-marca-dois', 'Marca Dois S150', 'https://dois.s150.test');
+insert into public.agency_brands (agency_id, brand_id) values
+  ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000b1'), ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000b2');
+insert into public.brand_members (brand_id, user_id, role, display_name) values
+  ('c1500000-0000-4000-8000-0000000000b1', 'c1500000-0000-4000-8000-000000000005', 'owner', 'Dona S150'),
+  ('c1500000-0000-4000-8000-0000000000b1', 'c1500000-0000-4000-8000-000000000006', 'staff', 'Equipe S150'),
+  ('c1500000-0000-4000-8000-0000000000b2', 'c1500000-0000-4000-8000-000000000009', 'owner', 'Outro S150');
+insert into public.talent_profiles (id, agency_id, display_name, user_id, catalog_visible, consent_at) values
+  ('c1500000-0000-4000-8000-0000000000e1', 'c1500000-0000-4000-8000-0000000000a1', 'Hero Um S150', 'c1500000-0000-4000-8000-000000000004', true, now() - interval '30 days'),
+  ('c1500000-0000-4000-8000-0000000000e2', 'c1500000-0000-4000-8000-0000000000a1', 'Hero Dois S150', 'c1500000-0000-4000-8000-00000000000a', true, now() - interval '30 days');
+insert into public.campaign_requests (id, agency_id, brand_id, origin, title, status, submitted_at, deliverables) values
+  ('c1500000-0000-4000-8000-0000000000c1', 'c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000b1', 'agency', 'Campanha S150', 'converted', now() - interval '3 days', '[]');
+insert into public.deals (id, agency_id, brand_id, client_talent_id, request_id, title, stage, outcome, brand_visible, owner_id) values
+  ('c1500000-0000-4000-8000-0000000000d1', 'c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000b1', null,
+   'c1500000-0000-4000-8000-0000000000c1', 'Negócio S150', 'shortlist', null, false, 'c1500000-0000-4000-8000-000000000002'),
+  ('c1500000-0000-4000-8000-0000000000d2', 'c1500000-0000-4000-8000-0000000000a1', null, 'c1500000-0000-4000-8000-0000000000e2',
+   null, 'Negócio só do Hero S150', 'qualification', null, false, 'c1500000-0000-4000-8000-000000000002'),
+  ('c1500000-0000-4000-8000-0000000000d3', 'c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000b1', null,
+   null, 'Negócio perdido S150', 'closed', 'lost', true, 'c1500000-0000-4000-8000-000000000002');
+insert into public.deal_team (agency_id, deal_id, user_id) values
+  ('c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000d1', 'c1500000-0000-4000-8000-000000000003');
+insert into public.deal_talents (id, agency_id, deal_id, talent_id, status, consulted_at) values
+  ('c1500000-0000-4000-8000-0000000000f1', 'c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000d1', 'c1500000-0000-4000-8000-0000000000e1', 'proposed', now() - interval '2 days'),
+  ('c1500000-0000-4000-8000-0000000000f2', 'c1500000-0000-4000-8000-0000000000a1', 'c1500000-0000-4000-8000-0000000000d1', 'c1500000-0000-4000-8000-0000000000e2', 'suggested', null);
+-- arquivos do negócio: proposta em PDF (Indústria), planilha interna restrita, um ainda subindo, o de outro negócio
+insert into public.documents (id, agency_id, scope_type, brand_id, deal_id, kind, title, storage_path, mime_type, size_bytes, restricted, share_brand, status, uploaded_by, uploader_side) values
+  ('c1500000-0000-4000-8000-000000000101', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', 'c1500000-0000-4000-8000-0000000000d1', 'other',
+   'Proposta S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/c1500000-0000-4000-8000-0000000000d1/c1500000-0000-4000-8000-000000000101.pdf', 'application/pdf', 1000, false, false, 'ready',
+   'c1500000-0000-4000-8000-000000000002', 'agency'),
+  ('c1500000-0000-4000-8000-000000000102', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', 'c1500000-0000-4000-8000-0000000000d1', 'other',
+   'Custos internos S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/c1500000-0000-4000-8000-0000000000d1/c1500000-0000-4000-8000-000000000102.pdf', 'application/pdf', 1000, true, false, 'ready',
+   'c1500000-0000-4000-8000-000000000001', 'agency'),
+  ('c1500000-0000-4000-8000-000000000103', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', 'c1500000-0000-4000-8000-0000000000d1', 'other',
+   'Subindo S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/c1500000-0000-4000-8000-0000000000d1/c1500000-0000-4000-8000-000000000103.pdf', 'application/pdf', 1000, false, false, 'pending',
+   'c1500000-0000-4000-8000-000000000002', 'agency'),
+  ('c1500000-0000-4000-8000-000000000104', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', 'c1500000-0000-4000-8000-0000000000d3', 'other',
+   'Outro negócio S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/c1500000-0000-4000-8000-0000000000d3/c1500000-0000-4000-8000-000000000104.pdf', 'application/pdf', 1000, false, false, 'ready',
+   'c1500000-0000-4000-8000-000000000002', 'agency');
+-- push de trabalho: o Adm tem aparelho e push ligado
+insert into public.notification_preferences (user_id, channel_push) values ('c1500000-0000-4000-8000-000000000001', true)
+  on conflict (user_id) do update set channel_push = true;
+insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[s150adm0001]', 'c1500000-0000-4000-8000-000000000001', 'android');
+
+-- 3) negócio da Indústria ainda oculto da marca: o Gestor registra a proposta (valor, condição e prazo, com o PDF)
+select tests.login('c1500000-0000-4000-8000-000000000003', 'colab@s150.test');
+select tests.expect_error('S150 colaborador da equipe do negócio só consulta (não registra)',
+  $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "posso?"}')$q$, 'forbidden');
+select tests.login('c1500000-0000-4000-8000-000000000008', 'colab2@s150.test');
+select tests.expect_error('S150 colaborador fora do negócio nem descobre a aba',
+  $q$select public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1')$q$, 'not_found');
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.expect_error('S150 proposta sem prazo é recusada no registro (deadline_required)',
+  $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', jsonb_build_object('kind', 'proposal', 'amount_cents', 150000, 'payment', (select v::jsonb from t_s150 where k = 'pay')))$q$, 'deadline_required');
+select tests.expect_error('S150 arquivo restrito não vai para a negociação (invalid_document)',
+  $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "planilha", "document_ids": ["c1500000-0000-4000-8000-000000000102"]}')$q$, 'invalid_document');
+select tests.expect_error('S150 arquivo que ainda sobe não vai para a negociação (invalid_document)',
+  $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "pdf", "document_ids": ["c1500000-0000-4000-8000-000000000103"]}')$q$, 'invalid_document');
+select tests.expect_error('S150 arquivo de outro negócio não vai para a negociação (invalid_document)',
+  $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "pdf", "document_ids": ["c1500000-0000-4000-8000-000000000104"]}')$q$, 'invalid_document');
+select tests.expect_error('S150 sem proposta em aberto não há o que aceitar (nothing_to_answer)',
+  $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "accept", "target": "request"}')$q$, 'nothing_to_answer');
+select tests.ok('S150 o Gestor registra a proposta da Indústria (valor + condição + prazo + PDF)',
+  public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', jsonb_build_object('kind', 'proposal', 'amount_cents', 150000, 'deliver_by', '2027-03-01',
+    'payment', (select v::jsonb from t_s150 where k = 'pay'), 'note', 'Proposta inicial S150', 'document_ids', jsonb_build_array('c1500000-0000-4000-8000-000000000101')))
+  @> '{"kind": "proposal", "side": "agency", "status": "open", "seq": 1}');
+select tests.su();
+insert into t_s150 select 'n1', id::text from public.deal_offer_rounds where deal_id = 'c1500000-0000-4000-8000-0000000000d1' and seq = 1;
+select tests.ok('S150 gravado com autor, data e hora: proposta da Indústria, condição limpa, prazo, PDF agora compartilhado com a marca; etapa vai a "proposta enviada"',
+  (select r.action = 'propose' and r.side = 'agency' and r.recorded_side = 'agency' and r.amount_cents = 150000 and r.value_model = 'fixo'
+          and r.payment ->> 'method' = 'pix' and not (r.payment ? 'payout_rule') and r.deliver_by = '2027-03-01' and r.reply_to is null
+          and r.document_ids = array['c1500000-0000-4000-8000-000000000101']::uuid[] and r.actor_id = 'c1500000-0000-4000-8000-000000000002'
+          and r.actor_label = 'Gestor S150' and r.created_at is not null and r.note = 'Proposta inicial S150'
+   from public.deal_offer_rounds r where r.id = (select v::uuid from t_s150 where k = 'n1'))
+  and (select share_brand from public.documents where id = 'c1500000-0000-4000-8000-000000000101')
+  and (select stage = 'proposal_sent' from public.deals where id = 'c1500000-0000-4000-8000-0000000000d1')
+  and exists (select 1 from public.activities a where a.deal_id = 'c1500000-0000-4000-8000-0000000000d1' and a.kind = 'system' and a.body = 'negotiation_proposal|agency')
+  and exists (select 1 from public.admin_audit x where x.action = 'deal.negotiation_proposal' and x.resource_id = 'c1500000-0000-4000-8000-0000000000d1'));
+select tests.ok('S150 aviso (sino) para o Adm e a equipe do negócio, sem valores e com o link da aba; quem registrou e a marca (negócio oculto) não recebem',
+  (select count(*) from public.inbox_notifications n where n.kind = 'deal_negotiation' and n.dedupe_key like 'neg:' || (select v from t_s150 where k = 'n1') || ':%') = 2
+  and (select count(*) from public.inbox_notifications n where n.kind = 'deal_negotiation' and n.dedupe_key like 'neg:' || (select v from t_s150 where k = 'n1') || ':%'
+         and n.user_id in ('c1500000-0000-4000-8000-000000000001', 'c1500000-0000-4000-8000-000000000003')
+         and n.link = '/agencia/negocios/c1500000-0000-4000-8000-0000000000d1/negociacao'
+         and n.params = '{"deal": "Negócio S150", "brand": "Marca S150", "status": "proposal", "side": "agency", "name": "Gestor S150"}'::jsonb) = 2);
+select tests.ok('S150 push de trabalho: o aviso do Adm com aparelho entrou na fila (tipo work)',
+  (select count(*) from public.push_outbox o join public.inbox_notifications n on n.id = (o.payload ->> 'notification_id')::uuid
+    where o.user_id = 'c1500000-0000-4000-8000-000000000001' and o.kind = 'work' and n.kind = 'deal_negotiation'
+      and n.dedupe_key = 'neg:' || (select v from t_s150 where k = 'n1') || ':c1500000-0000-4000-8000-000000000001') = 1);
+
+-- quem vê: a marca não vê negócio oculto (nem pela tabela); o Hero proposto vê sem valores; o só sugerido, não
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+select tests.expect_error('S150 negócio oculto: a marca não descobre a aba', $q$select public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1')$q$, 'not_found');
+select tests.expect_error('S150 negócio oculto: a marca não registra', $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "oi"}')$q$, 'not_found');
+select tests.ok('S150 negócio oculto: a leitura direta das rodadas também esconde (política da marca exige o negócio visível)',
+  (select count(*) from public.deal_offer_rounds where deal_id = 'c1500000-0000-4000-8000-0000000000d1') = 0);
+select tests.login('c1500000-0000-4000-8000-000000000003', 'colab@s150.test');
+select tests.ok('S150 a equipe do negócio consulta com valores (resposta 3 da Fase 0), sem registrar; a aba sabe a Indústria do negócio (arquivos)',
+  (select j ->> 'viewer' = 'agency' and (j ->> 'values')::boolean and not (j ->> 'can_record')::boolean and not (j ->> 'can_comment')::boolean
+          and j ->> 'agency_id' = 'c1500000-0000-4000-8000-0000000000a1'
+          and j ->> 'status' = 'open' and (j -> 'live' ->> 'amount_cents')::bigint = 150000 and j -> 'live' -> 'payment' ->> 'method' = 'pix'
+          and (j -> 'entries' -> 0 ->> 'amount_cents')::bigint = 150000 and j -> 'entries' -> 0 ->> 'note' = 'Proposta inicial S150'
+          and j -> 'entries' -> 0 -> 'documents' -> 0 ->> 'title' = 'Proposta S150.pdf'
+   from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j));
+select tests.login('c1500000-0000-4000-8000-000000000004', 'hero@s150.test');
+select tests.ok('S150 o Hero proposto vê o que aconteceu e quando, com o prazo; sem valor, condição, observação e arquivos',
+  (select j ->> 'viewer' = 'talent' and not (j ->> 'values')::boolean and not (j ->> 'can_record')::boolean and not (j ->> 'can_comment')::boolean
+          and j -> 'entries' -> 0 ->> 'kind' = 'proposal' and j -> 'entries' -> 0 ->> 'actor_label' = 'Gestor S150'
+          and j -> 'entries' -> 0 ->> 'deliver_by' = '2027-03-01' and j -> 'entries' -> 0 -> 'amount_cents' = 'null'::jsonb
+          and j -> 'entries' -> 0 -> 'payment' = 'null'::jsonb and j -> 'entries' -> 0 ->> 'note' = '' and j -> 'entries' -> 0 -> 'documents' = '[]'::jsonb
+          and not (j -> 'live' ? 'amount_cents') and not (j -> 'live' ? 'payment') and j::text not like '%: 150000%' and j::text not like '%Proposta inicial%'
+          and j -> 'agency_id' = 'null'::jsonb
+   from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j));
+select tests.expect_error('S150 o Hero não registra', $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "oi"}')$q$, 'not_found');
+select tests.login('c1500000-0000-4000-8000-00000000000a', 'hero2@s150.test');
+select tests.expect_error('S150 Hero só sugerido (ainda não proposto) não vê a negociação', $q$select public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1')$q$, 'not_found');
+
+-- 4) a Indústria registra o que a marca respondeu por telefone (contraproposta em nome da marca); aceite da proposta vista
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.ok('S150 o Gestor registra a contraproposta que a marca deu por telefone (lado da marca, registrado pela Indústria)',
+  public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', jsonb_build_object('kind', 'proposal', 'side', 'brand', 'amount_cents', 130000,
+    'deliver_by', '2027-03-15', 'payment', (select v::jsonb from t_s150 where k = 'pay2'), 'note', 'Por telefone: 130 mil, sinal de 30%'))
+  @> '{"kind": "counter", "side": "brand", "status": "open", "seq": 2}');
+select tests.login('c1500000-0000-4000-8000-000000000001', 'adm@s150.test');
+select tests.expect_error('S150 aceite da proposta antiga (chegou outra antes): negotiation_changed',
+  format($q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', jsonb_build_object('kind', 'accept', 'target', %L))$q$, (select v from t_s150 where k = 'n1')), 'negotiation_changed');
+select tests.su();
+insert into t_s150 select 'n2', id::text from public.deal_offer_rounds where deal_id = 'c1500000-0000-4000-8000-0000000000d1' and seq = 2;
+select tests.login('c1500000-0000-4000-8000-000000000001', 'adm@s150.test');
+select tests.expect_error('S150 a Indústria não aceita a própria proposta (registrar o aceite da marca é com o lado da marca)',
+  format($q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', jsonb_build_object('kind', 'accept', 'side', 'brand', 'target', %L))$q$, (select v from t_s150 where k = 'n2')), 'invalid_state');
+select tests.ok('S150 o Adm aceita a contraproposta da marca (a mesma que viu)',
+  public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', jsonb_build_object('kind', 'accept', 'target', (select v from t_s150 where k = 'n2')))
+  @> '{"kind": "accept", "side": "agency", "status": "agreed", "seq": 3}');
+select tests.su();
+select tests.ok('S150 acordo: a contraproposta responde à proposta, o aceite copia valor, condição e prazo; negócio e campanha com o valor acordado',
+  (select r.action = 'counter' and r.side = 'brand' and r.recorded_side = 'agency' and r.reply_to = (select v::uuid from t_s150 where k = 'n1')
+   from public.deal_offer_rounds r where r.id = (select v::uuid from t_s150 where k = 'n2'))
+  and (select r.action = 'accept' and r.side = 'agency' and r.amount_cents = 130000 and r.payment ->> 'structure' = 'down_payment'
+          and (r.payment ->> 'down_payment_pct')::int = 30 and r.deliver_by = '2027-03-15' and r.reply_to = (select v::uuid from t_s150 where k = 'n2')
+   from public.deal_offer_rounds r where r.deal_id = 'c1500000-0000-4000-8000-0000000000d1' and r.seq = 3)
+  and (select budget_max_cents = 130000 and budget_min_cents = 130000 and value_model = 'fixo' from public.campaign_request_budgets where request_id = 'c1500000-0000-4000-8000-0000000000c1')
+  and (select stage = 'negotiation' and (compensation ->> 'money')::boolean from public.deals where id = 'c1500000-0000-4000-8000-0000000000d1')
+  and exists (select 1 from public.activities a where a.deal_id = 'c1500000-0000-4000-8000-0000000000d1' and a.body = 'negotiation_counter|brand')
+  and exists (select 1 from public.activities a where a.deal_id = 'c1500000-0000-4000-8000-0000000000d1' and a.body = 'negotiation_accepted|agency'));
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.ok('S150 comentário depois do acordo',
+  public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d1', '{"kind": "comment", "note": "Contrato segue amanhã"}') @> '{"kind": "comment", "status": "commented"}');
+select tests.ok('S150 o comentário não muda o acordo; a aba mostra o acordado e o histórico em ordem',
+  (select j ->> 'status' = 'agreed' and j -> 'live' = 'null'::jsonb and (j -> 'agreed' ->> 'amount_cents')::bigint = 130000
+          and j -> 'agreed' ->> 'deliver_by' = '2027-03-15' and j -> 'agreed' -> 'payment' ->> 'structure' = 'down_payment'
+          and jsonb_array_length(j -> 'entries') = 4 and j -> 'entries' -> 3 ->> 'kind' = 'comment' and j -> 'entries' -> 1 ->> 'recorded_side' = 'agency'
+          and j -> 'entries' -> 1 ->> 'side' = 'brand' and not (j ->> 'can_answer')::boolean and (j ->> 'can_record')::boolean
+   from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j)
+  and (public.deal_offer_rounds_json('c1500000-0000-4000-8000-0000000000d1') ->> 'agreed')::boolean);
+select tests.login('c1500000-0000-4000-8000-000000000004', 'hero@s150.test');
+select tests.ok('S150 o Hero vê o acordo e as propostas, sem o comentário (nem a linha vazia)',
+  (select j ->> 'status' = 'agreed' and jsonb_array_length(j -> 'entries') = 3
+          and not exists (select 1 from jsonb_array_elements(j -> 'entries') e where e ->> 'kind' = 'comment')
+          and j::text not like '%Contrato segue%'
+   from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d1') j));
+select tests.su();
+select tests.ok('S150 as funções da 0106 ignoram o comentário (o acordo segue o último registro de proposta/aceite)',
+  public.deal_offer_state('c1500000-0000-4000-8000-0000000000d1') = '{"turn": null, "agreed": true, "last_action": "accept", "last_side": "agency"}'::jsonb);
+select tests.login('c1500000-0000-4000-8000-000000000001', 'adm@s150.test');
+select tests.ok('S150 a leitura da 0106 lista só propostas e aceite (sem o comentário; a proposta da aba aparece como contraproposta)',
+  (select jsonb_array_length(j -> 'rounds') = 3 and j -> 'rounds' -> 0 ->> 'action' = 'counter' and (j ->> 'agreed')::boolean
+   from public.deal_offer_rounds_json('c1500000-0000-4000-8000-0000000000d1') j));
+
+-- negócio sem marca e negócio encerrado
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.expect_error('S150 negócio só do Hero (sem marca) não tem negociação com marca', $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d2', '{"kind": "comment", "note": "oi"}')$q$, 'no_brand');
+select tests.ok('S150 negócio sem marca: a aba diz que não há marca e não deixa registrar',
+  (select not (j ->> 'has_brand')::boolean and not (j ->> 'open')::boolean and not (j ->> 'can_record')::boolean and j ->> 'status' = 'empty'
+   from public.deal_negotiation_json('c1500000-0000-4000-8000-0000000000d2') j));
+select tests.expect_error('S150 negócio encerrado não recebe registro', $q$select public.deal_negotiation_record('c1500000-0000-4000-8000-0000000000d3', '{"kind": "comment", "note": "oi"}')$q$, 'invalid_stage');
+
+-- 5) pedido da marca pelo portal: a dona decide, a equipe comenta; o pedido não traz condição e prazo (resposta completa)
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+insert into t_s150 values ('req', jsonb_build_object('title', 'Campanha portal S150', 'objective', 'awareness', 'period_start', (current_date + 20)::text,
+  'period_end', (current_date + 30)::text, 'networks', jsonb_build_array('instagram'), 'deliverables', '[{"kind":"post","quantity":1,"network":"instagram"}]'::jsonb,
+  'budget_max_cents', 200000)::text);
+insert into t_s150 values ('r4', public.brand_request_save(null, 'c1500000-0000-4000-8000-0000000000b1', (select v::jsonb from t_s150 where k = 'req'))::text);
+insert into t_s150 values ('d4', public.brand_request_submit((select v::uuid from t_s150 where k = 'r4'))::text);
+select tests.ok('S150 a dona vê o próprio pedido como a proposta em aberto (sem condição e prazo: incompleta) e não responde a si mesma',
+  (select j ->> 'viewer' = 'brand' and j ->> 'role' = 'owner' and (j ->> 'can_record')::boolean and (j ->> 'can_comment')::boolean
+          and j ->> 'status' = 'open' and j -> 'live' ->> 'id' = 'request' and j -> 'live' ->> 'side' = 'brand'
+          and (j -> 'live' ->> 'amount_cents')::bigint = 200000 and not (j -> 'live' ->> 'complete')::boolean and not (j ->> 'can_answer')::boolean
+          and j -> 'entries' = '[]'::jsonb
+   from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd4')) j));
+select tests.expect_error('S150 a marca não aceita o próprio pedido', format($q$select public.deal_negotiation_record(%L, '{"kind": "accept", "target": "request"}')$q$,
+  (select v from t_s150 where k = 'd4')), 'invalid_state');
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.ok('S150 para a Indústria, o pedido da marca está em aberto para responder',
+  (select (j ->> 'can_answer')::boolean and j -> 'live' ->> 'id' = 'request' and not (j -> 'live' ->> 'complete')::boolean
+   from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd4')) j));
+select tests.expect_error('S150 aceitar o pedido sem condição e prazo: incomplete_terms (a resposta é uma proposta completa)',
+  format($q$select public.deal_negotiation_record(%L, '{"kind": "accept", "target": "request"}')$q$, (select v from t_s150 where k = 'd4')), 'incomplete_terms');
+select tests.expect_error('S150 o pedido da marca não se recusa pela aba (o negócio é que se perde)',
+  format($q$select public.deal_negotiation_record(%L, '{"kind": "decline", "target": "request"}')$q$, (select v from t_s150 where k = 'd4')), 'invalid_state');
+select tests.ok('S150 o Gestor responde ao pedido com a proposta completa (contraproposta)',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd4'), jsonb_build_object('kind', 'proposal', 'amount_cents', 180000, 'deliver_by', (current_date + 25)::text,
+    'payment', (select v::jsonb from t_s150 where k = 'pay'), 'period_start', (current_date + 20)::text, 'period_end', (current_date + 30)::text))
+  @> '{"kind": "counter", "side": "agency", "status": "open"}');
+select tests.su();
+insert into t_s150 select 'n4', id::text from public.deal_offer_rounds where deal_id = (select v::uuid from t_s150 where k = 'd4') and seq = 1;
+select tests.ok('S150 a contraproposta ao pedido não aponta para rodada (o pedido não é rodada); etapa vai a "proposta enviada"; a marca e o Adm são avisados',
+  (select r.action = 'counter' and r.reply_to is null and r.side = 'agency' from public.deal_offer_rounds r where r.id = (select v::uuid from t_s150 where k = 'n4'))
+  and (select stage = 'proposal_sent' from public.deals where id = (select v::uuid from t_s150 where k = 'd4'))
+  and (select count(*) from public.inbox_notifications n where n.kind = 'deal_negotiation' and n.dedupe_key like 'neg:' || (select v from t_s150 where k = 'n4') || ':%'
+         and n.user_id in ('c1500000-0000-4000-8000-000000000005', 'c1500000-0000-4000-8000-000000000006')
+         and n.link = '/marca/campanhas/' || (select v from t_s150 where k = 'r4') || '#negociacao') = 2
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'deal_negotiation' and n.user_id = 'c1500000-0000-4000-8000-000000000001'
+                and n.dedupe_key = 'neg:' || (select v from t_s150 where k = 'n4') || ':c1500000-0000-4000-8000-000000000001')
+  and not exists (select 1 from public.inbox_notifications n where n.kind = 'deal_negotiation' and n.user_id = 'c1500000-0000-4000-8000-000000000002'
+                    and n.dedupe_key like 'neg:' || (select v from t_s150 where k = 'n4') || ':%'));
+select tests.login('c1500000-0000-4000-8000-000000000006', 'equipe@s150.test');
+select tests.ok('S150 a equipe da marca vê com valores, sem decidir',
+  (select j ->> 'viewer' = 'brand' and j ->> 'role' = 'staff' and (j ->> 'values')::boolean and not (j ->> 'can_record')::boolean and (j ->> 'can_comment')::boolean
+          and (j -> 'live' ->> 'amount_cents')::bigint = 180000 and (j -> 'live' ->> 'complete')::boolean
+          and j ->> 'agency_id' = 'c1500000-0000-4000-8000-0000000000a1'
+   from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd4')) j));
+select tests.ok('S150 a equipe da marca comenta',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd4'), '{"kind": "comment", "note": "Vou levar para a diretoria"}') @> '{"side": "brand", "status": "commented"}');
+select tests.expect_error('S150 a equipe da marca não aceita (decide o dono)',
+  format($q$select public.deal_negotiation_record(%L, jsonb_build_object('kind', 'accept', 'target', %L))$q$, (select v from t_s150 where k = 'd4'), (select v from t_s150 where k = 'n4')), 'forbidden');
+select tests.expect_error('S150 a equipe da marca não registra proposta',
+  format($q$select public.deal_negotiation_record(%L, jsonb_build_object('kind', 'proposal', 'amount_cents', 1000, 'deliver_by', '2027-01-01', 'payment', %L::jsonb))$q$,
+    (select v from t_s150 where k = 'd4'), (select v from t_s150 where k = 'pay')), 'forbidden');
+select tests.expect_error('S150 a marca não comenta como Indústria', format($q$select public.deal_negotiation_record(%L, '{"kind": "comment", "side": "agency", "note": "x"}')$q$,
+  (select v from t_s150 where k = 'd4')), 'forbidden');
+select tests.login('c1500000-0000-4000-8000-000000000009', 'outro@s150.test');
+select tests.expect_error('S150 dono de outra marca não vê', format($q$select public.deal_negotiation_json(%L)$q$, (select v from t_s150 where k = 'd4')), 'not_found');
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+select tests.ok('S150 o comentário não muda a vez: a dona responde à proposta da Indústria',
+  (select (j ->> 'can_answer')::boolean and j -> 'live' ->> 'id' = (select v from t_s150 where k = 'n4') and jsonb_array_length(j -> 'entries') = 2
+   from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd4')) j));
+select tests.ok('S150 a dona aceita a proposta da Indústria',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd4'), jsonb_build_object('kind', 'accept', 'target', (select v from t_s150 where k = 'n4')))
+  @> '{"kind": "accept", "side": "brand", "status": "agreed"}');
+select tests.su();
+select tests.ok('S150 aceite da marca: campanha e negócio com o acordado, período aplicado, etapa "negociação"; auditoria pelo lado da marca',
+  (select budget_max_cents = 180000 and value_model = 'fixo' from public.campaign_request_budgets where request_id = (select v::uuid from t_s150 where k = 'r4'))
+  and (select stage = 'negotiation' and expected_start = current_date + 20 and expected_end = current_date + 30 from public.deals where id = (select v::uuid from t_s150 where k = 'd4'))
+  and (select r.recorded_side = 'brand' and r.actor_label = 'Dona S150' and r.deliver_by = current_date + 25 and r.payment ->> 'method' = 'pix'
+       from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s150 where k = 'd4') and r.action = 'accept')
+  and exists (select 1 from public.admin_audit x where x.action = 'deal.negotiation_accept' and x.resource_id = (select v from t_s150 where k = 'd4') and x.actor_type = 'brand')
+  and public.deal_offer_state((select v::uuid from t_s150 where k = 'd4')) @> '{"agreed": true, "last_side": "brand"}');
+
+-- 6) recusa, nova proposta da marca, revisão e arquivos da marca
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+insert into t_s150 values ('r5', public.brand_request_save(null, 'c1500000-0000-4000-8000-0000000000b1', (select v::jsonb from t_s150 where k = 'req') || '{"title": "Campanha recusa S150"}')::text);
+insert into t_s150 values ('d5', public.brand_request_submit((select v::uuid from t_s150 where k = 'r5'))::text);
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd5'), jsonb_build_object('kind', 'proposal', 'amount_cents', 250000, 'deliver_by', '2027-04-01',
+  'payment', (select v::jsonb from t_s150 where k = 'pay')));
+select tests.su();
+insert into t_s150 select 'n5', id::text from public.deal_offer_rounds where deal_id = (select v::uuid from t_s150 where k = 'd5') and seq = 1;
+-- a marca sobe o próprio arquivo (compartilhado) e um da Indústria fica sem compartilhar
+insert into public.documents (id, agency_id, scope_type, brand_id, deal_id, kind, title, storage_path, mime_type, size_bytes, restricted, share_brand, status, uploaded_by, uploader_side) values
+  ('c1500000-0000-4000-8000-000000000105', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', (select v::uuid from t_s150 where k = 'd5'), 'brief_attachment',
+   'Orçamento aprovado S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/' || (select v from t_s150 where k = 'd5') || '/c1500000-0000-4000-8000-000000000105.pdf', 'application/pdf', 1000, false, true, 'ready',
+   'c1500000-0000-4000-8000-000000000005', 'brand'),
+  ('c1500000-0000-4000-8000-000000000106', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', (select v::uuid from t_s150 where k = 'd5'), 'other',
+   'Rascunho interno S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/' || (select v from t_s150 where k = 'd5') || '/c1500000-0000-4000-8000-000000000106.pdf', 'application/pdf', 1000, false, false, 'ready',
+   'c1500000-0000-4000-8000-000000000002', 'agency');
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+select tests.expect_error('S150 a marca não anexa arquivo da Indústria que não foi compartilhado com ela',
+  format($q$select public.deal_negotiation_record(%L, '{"kind": "comment", "note": "este", "document_ids": ["c1500000-0000-4000-8000-000000000106"]}')$q$, (select v from t_s150 where k = 'd5')), 'invalid_document');
+select tests.ok('S150 a dona recusa a proposta da Indústria com o próprio arquivo',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd5'), jsonb_build_object('kind', 'decline', 'target', (select v from t_s150 where k = 'n5'),
+    'note', 'Acima do orçamento aprovado', 'document_ids', jsonb_build_array('c1500000-0000-4000-8000-000000000105')))
+  @> '{"kind": "decline", "side": "brand", "status": "declined"}');
+select tests.ok('S150 depois da recusa: nada em aberto; a aba mostra "recusada"',
+  (select j ->> 'status' = 'declined' and j -> 'live' = 'null'::jsonb and j -> 'entries' -> 1 -> 'documents' -> 0 ->> 'title' = 'Orçamento aprovado S150.pdf'
+   from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd5')) j));
+select tests.expect_error('S150 depois da recusa não há o que aceitar', format($q$select public.deal_negotiation_record(%L, jsonb_build_object('kind', 'accept', 'target', %L))$q$,
+  (select v from t_s150 where k = 'd5'), (select v from t_s150 where k = 'n5')), 'nothing_to_answer');
+select tests.ok('S150 a dona faz nova proposta (proposta, não contraproposta)',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd5'), jsonb_build_object('kind', 'proposal', 'amount_cents', 190000, 'deliver_by', '2027-04-10',
+    'payment', (select v::jsonb from t_s150 where k = 'pay')))  @> '{"kind": "proposal", "side": "brand", "status": "open"}');
+select tests.ok('S150 a dona revisa a própria proposta',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd5'), jsonb_build_object('kind', 'proposal', 'amount_cents', 200000, 'deliver_by', '2027-04-10',
+    'payment', (select v::jsonb from t_s150 where k = 'pay2'), 'note', 'Revisada')) @> '{"kind": "proposal", "side": "brand", "status": "open"}');
+select tests.su();
+insert into t_s150 select 'n6', id::text from public.deal_offer_rounds where deal_id = (select v::uuid from t_s150 where k = 'd5') and action = 'propose' and amount_cents = 190000;
+insert into t_s150 select 'n7', id::text from public.deal_offer_rounds where deal_id = (select v::uuid from t_s150 where k = 'd5') and action = 'propose' and amount_cents = 200000;
+select tests.ok('S150 recusa e propostas da marca: a recusa responde à proposta e não leva termos; a proposta depois da recusa é nova; a revisão é proposta',
+  (select r.action = 'decline' and r.side = 'brand' and r.reply_to = (select v::uuid from t_s150 where k = 'n5') and r.amount_cents is null and r.payment is null
+          and r.deliver_by is null and r.document_ids = array['c1500000-0000-4000-8000-000000000105']::uuid[]
+   from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s150 where k = 'd5') and r.action = 'decline')
+  and (select r.reply_to is null and r.side = 'brand' from public.deal_offer_rounds r where r.id = (select v::uuid from t_s150 where k = 'n6'))
+  and (select r.reply_to is null and r.side = 'brand' from public.deal_offer_rounds r where r.id = (select v::uuid from t_s150 where k = 'n7'))
+  and public.deal_offer_state((select v::uuid from t_s150 where k = 'd5')) @> '{"turn": "agency", "agreed": false, "last_action": "counter", "last_side": "brand"}'
+  and (select (b -> 'amount_cents')::bigint = 200000 from public.deal_offer_brand_terms((select v::uuid from t_s150 where k = 'd5')) b));
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.expect_error('S150 a Indústria aceita só a última versão (a revisada)', format($q$select public.deal_negotiation_record(%L, jsonb_build_object('kind', 'accept', 'target', %L))$q$,
+  (select v from t_s150 where k = 'd5'), (select v from t_s150 where k = 'n6')), 'negotiation_changed');
+select tests.ok('S150 a Indústria comenta com o próprio rascunho (passa a ser compartilhado com a marca)',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd5'), '{"kind": "comment", "note": "Segue a nossa conta", "document_ids": ["c1500000-0000-4000-8000-000000000106"]}')
+  @> '{"kind": "comment", "side": "agency"}');
+select tests.su();
+select tests.ok('S150 o rascunho anexado passa a ser compartilhado com a marca', (select share_brand from public.documents where id = 'c1500000-0000-4000-8000-000000000106'));
+
+-- 7) aprovação prévia (0148): a proposta da Indústria pela aba espera a Presidência; comentário e registro da marca, não
+select tests.su();
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S150'
+ where user_id in ('c1500000-0000-4000-8000-000000000002', 'c1500000-0000-4000-8000-000000000007');
+insert into public.access_approvers (user_id) values ('c1500000-0000-4000-8000-000000000007') on conflict do nothing;
+insert into public.prior_approval_settings (agency_id, enabled) values ('c1500000-0000-4000-8000-0000000000a1', true);
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+insert into t_s150 values ('r6', public.brand_request_save(null, 'c1500000-0000-4000-8000-0000000000b1', (select v::jsonb from t_s150 where k = 'req') || '{"title": "Campanha aprovação S150"}')::text);
+insert into t_s150 values ('d6', public.brand_request_submit((select v::uuid from t_s150 where k = 'r6'))::text);
+select tests.su();
+insert into public.deal_team (agency_id, deal_id, user_id) values ('c1500000-0000-4000-8000-0000000000a1', (select v::uuid from t_s150 where k = 'd6'), 'c1500000-0000-4000-8000-000000000003');
+insert into public.documents (id, agency_id, scope_type, brand_id, deal_id, kind, title, storage_path, mime_type, size_bytes, restricted, share_brand, status, uploaded_by, uploader_side) values
+  ('c1500000-0000-4000-8000-000000000107', 'c1500000-0000-4000-8000-0000000000a1', 'deal', 'c1500000-0000-4000-8000-0000000000b1', (select v::uuid from t_s150 where k = 'd6'), 'other',
+   'Proposta aprovação S150.pdf', 'c1500000-0000-4000-8000-0000000000a1/deal/' || (select v from t_s150 where k = 'd6') || '/c1500000-0000-4000-8000-000000000107.pdf', 'application/pdf', 1000, false, false, 'ready',
+   'c1500000-0000-4000-8000-000000000002', 'agency');
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.expect_error('S150 com a regra ligada, a proposta da Indústria pela aba espera a Presidência',
+  format($q$select public.deal_negotiation_record(%L, jsonb_build_object('kind', 'proposal', 'amount_cents', 175000, 'deliver_by', '2027-05-01', 'payment', %L::jsonb))$q$,
+    (select v from t_s150 where k = 'd6'), (select v from t_s150 where k = 'pay')), 'approval_required');
+select tests.ok('S150 a aba avisa que a proposta precisa de aprovação',
+  (select (j ->> 'needs_approval')::boolean and j -> 'pending_approval' = 'null'::jsonb from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd6')) j));
+select tests.ok('S150 comentário segue livre (não passa pela aprovação)',
+  public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd6'), '{"kind": "comment", "note": "Proposta vai para aprovação"}') @> '{"status": "commented"}');
+select tests.expect_error('S150 pedido de aprovação sem prazo: deadline_required (as mesmas regras do registro)',
+  format($q$select public.prior_approval_request('deal_negotiation_proposal', jsonb_build_object('deal', %L, 'entry', jsonb_build_object('kind', 'proposal', 'amount_cents', 175000, 'payment', %L::jsonb)))$q$,
+    (select v from t_s150 where k = 'd6'), (select v from t_s150 where k = 'pay')), 'deadline_required');
+select tests.expect_error('S150 pedido de aprovação de comentário não existe (invalid_input)',
+  format($q$select public.prior_approval_request('deal_negotiation_proposal', jsonb_build_object('deal', %L, 'entry', '{"kind": "comment", "note": "x"}'::jsonb))$q$,
+    (select v from t_s150 where k = 'd6')), 'invalid_input');
+select tests.expect_error('S150 pedido de aprovação em nome da marca não existe (invalid_input)',
+  format($q$select public.prior_approval_request('deal_negotiation_proposal', jsonb_build_object('deal', %L, 'entry', jsonb_build_object('kind', 'proposal', 'side', 'brand', 'amount_cents', 175000, 'deliver_by', '2027-05-01', 'payment', %L::jsonb)))$q$,
+    (select v from t_s150 where k = 'd6'), (select v from t_s150 where k = 'pay')), 'invalid_input');
+select tests.ok('S150 o Gestor pede a aprovação da proposta (valor + condição + prazo + arquivo); a validação a seco não grava nada',
+  public.prior_approval_request('deal_negotiation_proposal', jsonb_build_object('deal', (select v from t_s150 where k = 'd6'), 'entry', jsonb_build_object('kind', 'proposal',
+    'amount_cents', 175000, 'deliver_by', '2027-05-01', 'payment', (select v::jsonb from t_s150 where k = 'pay'), 'note', 'Proposta S150 para aprovar',
+    'document_ids', jsonb_build_array('c1500000-0000-4000-8000-000000000107'))), 'Valor abaixo do pedido') @> '{"status": "pending"}');
+select tests.su();
+insert into t_s150 select 'pa', id::text from public.prior_approvals where action = 'deal_negotiation_proposal' and subject_id = (select v::uuid from t_s150 where k = 'd6') and status = 'pending';
+select tests.ok('S150 pedido guardado: argumentos limpos, resumo com a proposta e o pedido da marca; nada gravado na negociação nem no arquivo',
+  (select a.category = 'offers' and a.scope_type = 'deal' and a.deal_id = (select v::uuid from t_s150 where k = 'd6')
+          and a.args -> 'entry' ->> 'side' = 'agency' and (a.args -> 'entry' ->> 'amount_cents')::bigint = 175000
+          and (a.summary -> 'proposal' ->> 'amount_cents')::bigint = 175000 and a.summary -> 'proposal' -> 'payment' ->> 'method' = 'pix'
+          and a.summary -> 'proposal' ->> 'deliver_by' = '2027-05-01' and a.summary -> 'proposal' -> 'documents' ->> 0 = 'Proposta aprovação S150.pdf'
+          and (a.summary -> 'current' ->> 'amount_cents')::bigint = 200000 and a.summary ->> 'brand' = 'Marca S150'
+   from public.prior_approvals a where a.id = (select v::uuid from t_s150 where k = 'pa'))
+  and not exists (select 1 from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s150 where k = 'd6') and r.action <> 'comment')
+  and not (select share_brand from public.documents where id = 'c1500000-0000-4000-8000-000000000107'));
+select tests.login('c1500000-0000-4000-8000-000000000003', 'colab@s150.test');
+select tests.ok('S150 a equipe do negócio acompanha o pedido com os valores (resposta 3 da Fase 0)',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_for('deal', (select v::uuid from t_s150 where k = 'd6')) -> 'items') i
+    where (i ->> 'values_visible')::boolean and (i -> 'summary' -> 'proposal' ->> 'amount_cents')::bigint = 175000
+      and i ->> 'link' = '/agencia/negocios/' || (select v from t_s150 where k = 'd6') || '/negociacao') = 1);
+select tests.login('c1500000-0000-4000-8000-000000000008', 'colab2@s150.test');
+select tests.ok('S150 colaborador fora do negócio não vê o pedido',
+  jsonb_array_length(public.prior_approvals_for('deal', (select v::uuid from t_s150 where k = 'd6')) -> 'items') = 0);
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.ok('S150 a aba mostra o pedido aguardando, de quem pediu',
+  (select (j -> 'pending_approval' ->> 'mine')::boolean and j -> 'pending_approval' ->> 'requester_label' = 'Gestor S150'
+   from public.deal_negotiation_json((select v::uuid from t_s150 where k = 'd6')) j));
+-- comentário da marca enquanto aguarda não muda a mesa (a impressão ignora comentários)
+select tests.login('c1500000-0000-4000-8000-000000000006', 'equipe@s150.test');
+select public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd6'), '{"kind": "comment", "note": "Aguardando a proposta"}');
+select tests.login('c1500000-0000-4000-8000-000000000007', 'jon@s150.test');
+select tests.ok('S150 a Presidência aprova a proposta da aba',
+  public.prior_approval_decide((select v::uuid from t_s150 where k = 'pa'), 'approve', 'Pode mandar') @> '{"status": "approved"}');
+select tests.su();
+select tests.ok('S150 enviada: contraproposta ao pedido da marca, do Gestor que pediu, com valor, condição, prazo e arquivo (agora compartilhado)',
+  (select count(*) from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s150 where k = 'd6') and r.action = 'counter' and r.side = 'agency'
+     and r.amount_cents = 175000 and r.payment ->> 'method' = 'pix' and r.deliver_by = '2027-05-01' and r.note = 'Proposta S150 para aprovar'
+     and r.document_ids = array['c1500000-0000-4000-8000-000000000107']::uuid[] and r.actor_id = 'c1500000-0000-4000-8000-000000000002'
+     and r.recorded_side = 'agency') = 1
+  and (select share_brand from public.documents where id = 'c1500000-0000-4000-8000-000000000107')
+  and (select executed_at is not null and failure_code is null from public.prior_approvals where id = (select v::uuid from t_s150 where k = 'pa'))
+  and exists (select 1 from public.inbox_notifications n where n.kind = 'deal_negotiation' and n.user_id = 'c1500000-0000-4000-8000-000000000005'
+                and n.params ->> 'name' = 'Gestor S150' and n.params ->> 'status' = 'counter'));
+-- outra proposta pedida e a marca responde antes da decisão: a mesa mudou (changed_after_request)
+select tests.login('c1500000-0000-4000-8000-000000000002', 'gestor@s150.test');
+select tests.ok('S150 o Gestor pede a aprovação de uma revisão da proposta',
+  public.prior_approval_request('deal_negotiation_proposal', jsonb_build_object('deal', (select v from t_s150 where k = 'd6'), 'entry', jsonb_build_object('kind', 'proposal',
+    'amount_cents', 172000, 'deliver_by', '2027-05-01', 'payment', (select v::jsonb from t_s150 where k = 'pay')))) @> '{"status": "pending"}');
+select tests.su();
+insert into t_s150 select 'pb', id::text from public.prior_approvals where action = 'deal_negotiation_proposal' and subject_id = (select v::uuid from t_s150 where k = 'd6') and status = 'pending';
+insert into t_s150 select 'n8', id::text from public.deal_offer_rounds where deal_id = (select v::uuid from t_s150 where k = 'd6') and action = 'counter' and side = 'agency';
+select tests.login('c1500000-0000-4000-8000-000000000005', 'dona@s150.test');
+select public.deal_negotiation_record((select v::uuid from t_s150 where k = 'd6'), jsonb_build_object('kind', 'decline', 'target', (select v from t_s150 where k = 'n8'), 'note', 'Não dá'));
+select tests.login('c1500000-0000-4000-8000-000000000007', 'jon@s150.test');
+select tests.ok('S150 a marca respondeu antes da decisão: a aprovação não envia (changed_after_request)',
+  public.prior_approval_decide((select v::uuid from t_s150 where k = 'pb'), 'approve', 'Pode mandar') @> '{"status": "failed", "failure_code": "changed_after_request"}');
+select tests.su();
+select tests.ok('S150 nada enviado depois da recusa da marca',
+  (select count(*) from public.deal_offer_rounds r where r.deal_id = (select v::uuid from t_s150 where k = 'd6') and r.amount_cents = 172000) = 0);
 
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

@@ -1,0 +1,168 @@
+{
+  "title": "Negotiation",
+  "statusBadge": {
+    "open": "Negotiating",
+    "agreed": "Agreed",
+    "declined": "Declined",
+    "empty": "No proposal"
+  },
+  "status": {
+    "closed": "The negotiation is over: the deal was closed.",
+    "agreed": "Agreement reached on {date}.",
+    "declined": {
+      "agency": "The last proposal was declined. Make a new proposal or close the deal.",
+      "brand": "The last proposal was declined. A new proposal can be made at any time.",
+      "talent": "The last proposal was declined."
+    },
+    "empty": {
+      "agency": "No proposal recorded yet. Record the industry's proposal or the one the brand sent by e-mail or phone.",
+      "brand": "The industry has not recorded a proposal yet.",
+      "talent": "No proposal recorded yet."
+    },
+    "talentOpen": "{side, select, brand {The brand made a proposal. The negotiation is in progress.} other {The industry made a proposal. The negotiation is in progress.}}",
+    "waiting": {
+      "agency": "The industry's proposal is with the brand. Waiting for an answer.",
+      "brand": "Your proposal is with the industry. Waiting for an answer."
+    },
+    "yourTurn": {
+      "agency": "The brand made a proposal: accept, decline or counter.",
+      "brand": "The industry made a proposal: accept, decline or counter."
+    },
+    "incomplete": {
+      "agency": "The brand's proposal has no payment terms or delivery deadline: answer with a complete proposal.",
+      "brand": "The industry's proposal is incomplete: answer with a complete proposal."
+    }
+  },
+  "approval": {
+    "pendingMine": "Your proposal went to the Presidency for approval on {date}. It reaches the brand once approved.",
+    "pending": "{name} asked the Presidency to approve a proposal on {date}. It reaches the brand once approved.",
+    "needed": "This proposal goes through the Presidency's approval before reaching the brand."
+  },
+  "live": {
+    "title": "{side, select, brand {Brand proposal} other {Industry proposal}}",
+    "request": "Request the brand sent through the portal",
+    "incomplete": "Required items are missing (value, payment terms or delivery deadline): it cannot be accepted as is.",
+    "answerWithProposal": "To close, answer with a complete proposal: value, payment terms and delivery deadline."
+  },
+  "actions": {
+    "accept": "Accept proposal",
+    "acceptShort": "Accept",
+    "counter": "Counter",
+    "revise": "Revise proposal",
+    "propose": "Make a proposal",
+    "decline": "Decline",
+    "back": "Back",
+    "send": "Record proposal",
+    "askApproval": "Ask for approval"
+  },
+  "recordBrand": {
+    "title": "Record the brand's answer (e-mail, phone or meeting)",
+    "hint": "Use it when the brand answered outside the platform. It stays in the history as recorded by the industry.",
+    "proposal": "Brand proposal",
+    "accept": "The brand accepted",
+    "decline": "The brand declined"
+  },
+  "ownerOnly": "Only the brand owner makes proposals, accepts or declines. You can comment.",
+  "readOnlyAgency": "Only the Admin and the Manager record proposals and decisions. You follow the negotiation.",
+  "agreed": {
+    "title": "Agreement",
+    "by": "{side, select, brand {Accepted by the brand} other {Accepted by the industry}} · {name} · {date}",
+    "next": "Next steps: the deal's payment plan (it starts from the agreed terms) and the terms."
+  },
+  "history": {
+    "title": "History",
+    "empty": "Nothing recorded yet.",
+    "recordedByAgency": "recorded by the industry",
+    "kind": {
+      "proposal": "{side, select, brand {Brand proposal} other {Industry proposal}}",
+      "counter": "{side, select, brand {Brand counteroffer} other {Industry counteroffer}}",
+      "accept": "{side, select, brand {The brand accepted} other {The industry accepted}}",
+      "decline": "{side, select, brand {The brand declined} other {The industry declined}}",
+      "comment": "{side, select, brand {Brand comment} other {Industry comment}}"
+    }
+  },
+  "talentHint": "You see the progress, the delivery deadline and the form of payment. Values, terms, comments and files stay between the industry and the brand.",
+  "comment": {
+    "title": "Comment",
+    "label": "Comment",
+    "hint": "The industry and the brand see it (the Hero does not).",
+    "send": "Comment"
+  },
+  "files": {
+    "label": "Files",
+    "add": "Attach file",
+    "hint": "PDF, JPG, PNG or WebP, up to 20 MB each, at most 10. They go to the deal's documents and are visible to the brand.",
+    "type": "Use PDF, JPG, PNG or WebP.",
+    "size": "The file is over 20 MB.",
+    "tooMany": "At most {max} files.",
+    "remove": "Remove",
+    "failed": "The file could not be uploaded. Try again.",
+    "openFailed": "The file could not be opened.",
+    "untitled": "File"
+  },
+  "proposalDialog": {
+    "title": "Make a proposal",
+    "titleCounter": "Make a counteroffer",
+    "titleBrand": "Record the brand's proposal",
+    "hint": "Required: value, payment terms and delivery deadline. The other side gets a notice.",
+    "hintBrand": "What the brand sent by e-mail, phone or meeting. It stays in the history as recorded by the industry.",
+    "deliverByHint": "When the deliverables must be ready.",
+    "periodHint": "Optional: when the campaign runs.",
+    "note": "Message (optional)"
+  },
+  "acceptDialog": {
+    "title": "Accept this proposal?",
+    "titleBrand": "Record that the brand accepted?",
+    "hint": "It becomes the deal's agreement: value, form of payment and payment terms, delivery deadline and period.",
+    "note": "Message (optional)"
+  },
+  "declineDialog": {
+    "title": "Decline this proposal?",
+    "titleBrand": "Record that the brand declined?",
+    "hint": "The negotiation goes on: a new proposal can be made.",
+    "reason": "Reason (optional)"
+  },
+  "terms": {
+    "value": "Value",
+    "valueHidden": "Value agreed between the industry and the brand",
+    "noValue": "No value given",
+    "deliverBy": "Delivery deadline",
+    "payment": "Payment terms",
+    "paymentOptional": "Barter only: payment terms are optional.",
+    "missing": "Not given",
+    "period": "Period"
+  },
+  "card": {
+    "open": "Open negotiation",
+    "answer": "Answer in the Negotiation tab"
+  },
+  "done": {
+    "proposal": "Proposal recorded. The other side was notified.",
+    "counter": "Counteroffer recorded. The other side was notified.",
+    "agreed": "Agreement recorded.",
+    "declined": "Decline recorded.",
+    "commented": "Comment posted."
+  },
+  "errors": {
+    "incomplete_terms": "Value, payment terms or delivery deadline are missing: answer with a complete proposal.",
+    "negotiation_changed": "The negotiation changed while you were answering. Check the new proposal.",
+    "nothing_to_answer": "There is no open proposal to answer.",
+    "invalid_document": "One of the files cannot be added to the negotiation (another deal's, restricted or not uploaded yet).",
+    "too_many_files": "At most 10 files per entry.",
+    "payment_required": "Fill in the payment terms.",
+    "deadline_required": "Fill in the delivery deadline.",
+    "invalid_payment": "Check the payment terms.",
+    "amount_required": "Fill in the value.",
+    "note_required": "Write the comment or attach a file.",
+    "no_brand": "A deal without a brand has no negotiation."
+  },
+  "plan": {
+    "prefilled": "Filled in with the payment terms agreed in the negotiation. Check the Hero payout and the invoices.",
+    "agreedValue": "Value agreed in the negotiation: {value}"
+  },
+  "tab": {
+    "unavailable": "The Negotiation tab arrives with the next database update. Meanwhile, the brand's proposal stays here as before.",
+    "noBrand": "A deal without a brand has no negotiation.",
+    "description": "Proposals, counteroffers, values, terms, comments, files and decisions, with author, date and time."
+  }
+}

@@ -9,6 +9,10 @@ export const AGENCY_ERROR_CODES = [
   "no_account",
   // Hero/Creator só pelo aplicativo (0141): cadastro e área do Hero fechados no navegador
   "creator_app_only",
+  // forma de pagamento (0149, a antiga 0140 da branch forma-de-pagamento): valor, permuta e performance
+  "invalid_compensation",
+  // 0149 ainda não aplicada (site publicado antes da migração): a forma de pagamento espera a atualização do banco
+  "compensation_unavailable",
   // ata de reunião (0138): CPF/dados bancários no texto, falta o mínimo para concluir, ata já concluída
   "sensitive_data",
   "meeting_incomplete",
@@ -193,6 +197,8 @@ export type AgencyErrorCode = (typeof AGENCY_ERROR_CODES)[number] | "generic";
 /** Código conhecido a partir da mensagem do erro (a mais específica primeiro). */
 export function agencyErrorCode(error: unknown): AgencyErrorCode {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : ((error as { message?: string } | null)?.message ?? "");
+  // site publicado antes da 0149: o PostgREST não acha a função com p_compensation (forma de pagamento ainda sem banco)
+  if (/could not find the function/i.test(message) && message.includes("p_compensation")) return "compensation_unavailable";
   const code = AGENCY_ERROR_CODES.find((c) => message.includes(c));
   if (code) return code;
   return message.includes("_check") || message.includes("violates") ? "invalid_input" : "generic";

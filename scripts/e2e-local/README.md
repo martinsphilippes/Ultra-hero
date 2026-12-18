@@ -44,6 +44,8 @@ scripts/e2e-local/down.sh    # para os processos (o banco fica até o próximo u
 | `E2E_BELGOS_EMAIL` | Parceira Belgos E2E | conta comum; vira pessoa da Belgos pelo próprio spec |
 | `E2E_OUTSIDER_EMAIL` | conta comum | sem portal |
 | `E2E_PRESIDENCY_EMAIL` | Presidência E2E | Presidência (0141) e Adm da Groscove: decide a aprovação prévia (0148) |
+| `E2E_BRAND_EMAIL` | Dona Marca E2E | conta comum; vira dona de uma marca pelo próprio spec (`tests/e2e/negociacao.spec.ts`) |
+| `E2E_HERO_EMAIL` | Hero Casting E2E | conta comum; vira Hero do casting da Groscove pelo próprio spec |
 
 `E2E_DB_URL` (banco local) também vai para o `.e2e-stack/env`: specs que precisam de um estado difícil de montar pela
 tela (ex.: pedido de aprovação vencido, `tests/e2e/aprovacao-previa.spec.ts`) gravam direto nele.
