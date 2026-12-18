@@ -16,7 +16,7 @@ import { getOrigin } from "@/lib/auth/origin";
 import { HONEYPOT_FIELD, QUICK_SIGNUP_PENDING_COOKIE, quickSignupSchema } from "@/lib/auth/quick-signup";
 import { clientIp, forgetGeneratedPassword, hashForRateLimit, isMissingSchema, recordQuickSignupAttempt, storeGeneratedPassword } from "@/lib/auth/quick-signup-server";
 import { BUSINESS_PROFILES, PROFILE_ONBOARDING_PATH, profileSignupSchema, startPathFor, type BusinessProfile } from "@/lib/auth/profile-signup";
-import { LOGIN_HOME, safeNext } from "@/lib/auth/safe-next";
+import { LOGIN_HOME, safeLoginNext } from "@/lib/auth/safe-next";
 import type { AuthActionState, AuthField, AuthFieldErrors, QuickSignupState } from "@/lib/auth/types";
 import { createAdminClient, hasAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -101,7 +101,7 @@ export async function loginAction(_prev: AuthActionState, formData: FormData): P
   const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return { status: "error", fieldErrors: toFieldErrors(parsed.error) };
 
-  const next = safeNext(formData.get("next"), LOGIN_HOME);
+  const next = safeLoginNext(formData.get("next"));
   const supabase = await createClient();
   const { data: signedIn, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
@@ -155,7 +155,7 @@ async function passwordlessLogin(formData: FormData): Promise<AuthActionState> {
   const parsed = forgotSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { status: "error", fieldErrors: toFieldErrors(parsed.error) };
   const { email } = parsed.data;
-  const next = safeNext(formData.get("next"), LOGIN_HOME);
+  const next = safeLoginNext(formData.get("next"));
   if (!hasAdminClient()) return { status: "error", error: "passwordRequired" };
   const admin = createAdminClient();
 
@@ -189,8 +189,8 @@ async function hasOpenOnboarding(supabase: Awaited<ReturnType<typeof createClien
   }
 }
 
-// Ao entrar, todo mundo cai na aba Hero (todos os Heros), mesmo depois de aceitar convite(s): pedido do
-// responsável. Os portais ficam no menu. Vindo do link do convite (que diria "já usado"), também vai para a Hero.
+// Ao entrar, todo mundo passa pela entrada (D7: o Portal de quem tem portal, a aba Hero dos demais), mesmo depois de
+// aceitar convite(s). Vindo do link do convite (que diria "já usado"), também vai para a entrada.
 function afterInvites(next: string, home: string | null): string {
   if (!home) return next;
   return next === "/invite" || next.startsWith("/invite?") ? LOGIN_HOME : next;
@@ -283,7 +283,7 @@ export async function quickSignupAction(_prev: QuickSignupState, formData: FormD
         if (result !== "ok") return { status: "error", error: passwordlessError(result) };
         // 0141: Hero no navegador sai com a mensagem do app; pendente ou recusada vai para a tela de status
         if (await accessOfSession(supabase)) return { status: "error", error: "creatorAppOnly" };
-        return finishLogin(supabase, safeNext(formData.get("next"), LOGIN_HOME));
+        return finishLogin(supabase, safeLoginNext(formData.get("next")));
       }
       return { status: "error", error: "emailExists" };
     }
@@ -318,7 +318,7 @@ export async function quickSignupAction(_prev: QuickSignupState, formData: FormD
 export async function finishQuickSignup(formData: FormData): Promise<void> {
   (await cookies()).delete(QUICK_SIGNUP_PENDING_COOKIE);
   if (await accessOfSession(await createClient())) redirect(APP_ONLY_PATH);
-  redirect(safeNext(formData.get("next"), LOGIN_HOME));
+  redirect(safeLoginNext(formData.get("next")));
 }
 
 export async function forgotPasswordAction(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {

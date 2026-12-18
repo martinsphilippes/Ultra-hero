@@ -64,9 +64,9 @@ beforeEach(() => {
 });
 
 describe("destino do endereço principal (regra pura)", () => {
-  it("logado → aba Hero; visitante → apresentação; app das lojas sem sessão → apresentação, mesmo com \"Pular e explorar\"", () => {
-    expect(rootDestination({ signedIn: true, nativeApp: false, explored: false })).toBe("/personalities");
-    expect(rootDestination({ signedIn: true, nativeApp: true, explored: false })).toBe("/personalities");
+  it("logado → entrada (D7: Portal de quem tem portal, aba Hero dos demais); visitante → apresentação; app das lojas sem sessão → apresentação, mesmo com \"Pular e explorar\"", () => {
+    expect(rootDestination({ signedIn: true, nativeApp: false, explored: false })).toBe("/entrada");
+    expect(rootDestination({ signedIn: true, nativeApp: true, explored: false })).toBe("/entrada");
     expect(rootDestination({ signedIn: false, nativeApp: false, explored: false })).toBe(
       TEASER_ENABLED ? INSTITUTIONAL_PATH : ABOUT_ENABLED ? ABOUT_PATH : "/personalities",
     );
@@ -84,11 +84,11 @@ describe("middleware no \"/\"", () => {
     expect(location(res)?.search).toBe("?utm_source=x");
     expect(session.checks).toBe(0);
   });
-  it("logado continua indo direto à aba Hero", async () => {
+  it("logado vai à entrada (D7: Portal de quem tem portal, aba Hero dos demais)", async () => {
     session.signedIn = true;
     const res = await middleware(request("/"));
     expect(res.status).toBe(307);
-    expect(location(res)?.pathname).toBe("/personalities");
+    expect(location(res)?.pathname).toBe("/entrada");
   });
   it("quem escolheu \"Pular e explorar\" volta ao app pelo logo", async () => {
     const res = await middleware(request("/", { cookie: `${EXPLORE_COOKIE}=1` }));
@@ -329,9 +329,9 @@ describe.each([
   ["iOS", NATIVE_UA],
   ["Android", ANDROID_UA],
 ])("app das lojas (%s): mesma entrada da web e só com login", (_platform, ua) => {
-  it("sem login, a abertura do app (/ e /personalities) vai para /sobre, mesmo com o cookie antigo de \"Pular e explorar\"", async () => {
+  it("sem login, a abertura do app (/, /personalities e /entrada, a da casca nova) vai para /sobre, mesmo com o cookie antigo de \"Pular e explorar\"", async () => {
     for (const cookie of [undefined, `${EXPLORE_COOKIE}=1`]) {
-      for (const url of ["/", "/personalities"]) {
+      for (const url of ["/", "/personalities", "/entrada"]) {
         const res = await middleware(request(url, { ua, cookie }));
         expect(res.status).toBe(307);
         expect(location(res)?.pathname).toBe("/sobre");
@@ -350,10 +350,10 @@ describe.each([
   it.each(["/sobre", "/login", "/signup", "/forgot-password", "/reset-password", "/legal/terms", "/legal/privacy", "/legal/account-deletion", "/offline", "/auth/callback", "/auth/native", "/api/agenda", "/r/abc"])("sem login, %s continua aberta", async (url) => {
     expect((await middleware(request(url, { ua }))).headers.get("location")).toBeNull();
   });
-  it("logado: / vai à aba Hero e o app abre normalmente, /sobre inclusive", async () => {
+  it("logado: / vai à entrada (D7) e o app abre normalmente, /sobre inclusive", async () => {
     session.signedIn = true;
-    expect(location(await middleware(request("/", { ua })))?.pathname).toBe("/personalities");
-    for (const url of ["/personalities", "/explore", "/sobre"]) {
+    expect(location(await middleware(request("/", { ua })))?.pathname).toBe("/entrada");
+    for (const url of ["/entrada", "/personalities", "/explore", "/sobre"]) {
       expect((await middleware(request(url, { ua }))).headers.get("location")).toBeNull();
     }
   });

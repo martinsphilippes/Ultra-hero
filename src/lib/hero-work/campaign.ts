@@ -9,6 +9,9 @@
 //   • A legenda/descrição já vem com as @menções e #hashtags obrigatórias do briefing. "#publi" entra sempre que o
 //     briefing não trouxer uma identificação de publicidade: é o primeiro item do checklist do Hero (ad_label) e a
 //     regra do CONAR para conteúdo pago. Nada repetido (sem diferenciar maiúsculas) e nada além do limite do campo.
+//   • Fase 7 (A16, guia do CONAR de 2026): a identificação vem PRIMEIRO (no começo, visível sem abrir "ver mais"), e só
+//     conta a que o público entende como publicidade: "#parceria" sozinha e "#ad" (inglês) podem não bastar, então
+//     com elas o #publi entra do mesmo jeito.
 //   • Depois de publicar, o Hero volta à campanha com ?publicado=<slug>: a tela monta o link público
 //     (<origem>/content/<slug>) e oferece "Enviar como entrega" com o link já preenchido (fluxo de entrega existente,
 //     deliverable_submit_checked / publicar), sem migração nova.
@@ -21,9 +24,15 @@ import type { DeliverableStatus } from "@/lib/deals/vocab";
 export const CAMPAIGN_CREATE_KINDS = ["quick", "video", "photo", "structured", "workout", "program", "recipe"] as const;
 export type CampaignCreateKind = (typeof CAMPAIGN_CREATE_KINDS)[number];
 
-/** Identificações de publicidade aceitas (se o briefing já pede uma, não acrescenta #publi). */
-const AD_TAGS = ["#publi", "#publicidade", "#ad", "#anuncio", "#anúncio", "#parceria", "#publipost"];
+/** Identificações de publicidade aceitas (se o briefing já pede uma, não acrescenta #publi). Fora "#parceria" e "#ad":
+ *  pelo guia do CONAR de 2026, podem não bastar. */
+export const AD_TAGS = ["#publi", "#publicidade", "#publipost", "#parceriapaga", "#anuncio", "#anúncio"];
 export const DEFAULT_AD_TAG = "#publi";
+
+/** A marca é uma identificação de publicidade aceita? (sem diferenciar maiúsculas) */
+export function isAdTag(tag: string): boolean {
+  return AD_TAGS.includes(tag.toLowerCase());
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // slug público de conteúdo (content.slug): letras minúsculas, números e hífen
@@ -79,10 +88,11 @@ export function toHeroCampaign(o: { id: string; deal: { id: string; title: strin
   };
 }
 
-/** Marcas obrigatórias na ordem em que entram no texto: @menções, identificação de publicidade e #hashtags. */
+/** Marcas obrigatórias na ordem em que entram no texto: a identificação de publicidade primeiro (a do briefing ou
+ *  #publi; CONAR 2026: no começo, visível sem abrir "ver mais"), depois as @menções e as outras #hashtags. */
 export function campaignTags(c: Pick<HeroCampaign, "hashtags" | "mentions">): string[] {
-  const hasAd = c.hashtags.some((h) => AD_TAGS.includes(h.toLowerCase()));
-  const all = [...c.mentions, ...(hasAd ? [] : [DEFAULT_AD_TAG]), ...c.hashtags];
+  const ads = c.hashtags.filter(isAdTag);
+  const all = [...(ads.length > 0 ? ads : [DEFAULT_AD_TAG]), ...c.mentions, ...c.hashtags.filter((h) => !isAdTag(h))];
   const seen = new Set<string>();
   return all.filter((x) => {
     const k = x.toLowerCase();
@@ -93,22 +103,30 @@ export function campaignTags(c: Pick<HeroCampaign, "hashtags" | "mentions">): st
 }
 
 /**
- * Acrescenta ao texto as marcas obrigatórias que ainda não estão nele (sem diferenciar maiúsculas), numa linha
- * própria no fim, sem passar de `max` caracteres (a marca que não couber fica de fora, inteira).
+ * Acrescenta ao texto as marcas obrigatórias que ainda não estão nele (sem diferenciar maiúsculas), sem passar de `max`
+ * caracteres (a marca que não couber fica de fora, inteira). A identificação de publicidade vai no começo (CONAR 2026:
+ * visível sem abrir "ver mais"; se o texto já tem uma aceita, não entra outra); as outras, numa linha própria no fim.
+ * Texto vazio: tudo numa linha só, a identificação primeiro.
  */
 export function withCampaignTags(text: string, tags: string[], max: number): string {
-  const base = text.trimEnd();
-  const present = new Set((base.match(/[#@][^\s#@,;]+/gu) ?? []).map((x) => x.toLowerCase()));
+  const body = text.trim();
+  const present = new Set((body.match(/[#@][^\s#@,;]+/gu) ?? []).map((x) => x.toLowerCase()));
   const missing = tags.filter((x) => !present.has(x.toLowerCase()));
-  if (missing.length === 0) return base.slice(0, max);
-  let line = "";
-  const sep = base ? "\n\n" : "";
-  for (const tag of missing) {
-    const next = line ? `${line} ${tag}` : tag;
-    if (base.length + sep.length + next.length > max) break;
-    line = next;
-  }
-  return line ? `${base}${sep}${line}` : base.slice(0, max);
+  const ad = [...present].some(isAdTag) ? undefined : missing.find(isAdTag);
+  const others = missing.filter((x) => !isAdTag(x));
+  const fit = (prefix: string, sep: string, list: string[]): string => {
+    let line = "";
+    for (const tag of list) {
+      const next = line ? `${line} ${tag}` : tag;
+      if (prefix.length + sep.length + next.length > max) break;
+      line = next;
+    }
+    return line;
+  };
+  if (!body) return fit("", "", ad ? [ad, ...others] : others);
+  const head = ad && ad.length + 2 + body.length <= max ? `${ad}\n\n${body}` : body;
+  const line = fit(head, "\n\n", others);
+  return line ? `${head}\n\n${line}` : head.slice(0, max);
 }
 
 /** Texto inicial (legenda do post, resumo do conteúdo) da campanha. */

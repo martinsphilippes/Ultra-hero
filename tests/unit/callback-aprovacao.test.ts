@@ -83,9 +83,9 @@ describe("retorno do Google com a aprovação da Presidência", () => {
     expect(await callback("/personalities")).toBe("/aguardando-aprovacao");
   });
 
-  it("aprovada (Marca, Agência, usuário comum) segue para o destino na web", async () => {
+  it("aprovada (Marca, Agência, usuário comum) segue para o destino na web (a aba Hero sozinha vira a entrada, D7)", async () => {
     state.appMetadata = { provider: "google", access: "approved", app_only: false };
-    expect(await callback("/personalities")).toBe("/personalities");
+    expect(await callback("/personalities")).toBe("/entrada");
     expect(state.signOutScopes).toEqual([]);
   });
 });

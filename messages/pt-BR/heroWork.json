@@ -209,6 +209,8 @@
       "title": "Para a campanha {title} · {brand}",
       "hint": "Publicou? Você volta para a campanha com o link pronto para enviar como entrega.",
       "tags": "Hashtags e @ obrigatórias",
+      "adRule": "A identificação de publicidade vai no começo do texto, visível sem abrir “ver mais”.",
+      "adRuleLink": "Guia do CONAR",
       "coupon": "Cupom",
       "links": "Link",
       "donts": "O que não fazer",

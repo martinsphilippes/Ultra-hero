@@ -209,6 +209,8 @@
       "title": "For the campaign {title} · {brand}",
       "hint": "Once published, you go back to the campaign with the link ready to send as a deliverable.",
       "tags": "Required hashtags and @",
+      "adRule": "The advertising disclosure goes at the start of the text, visible without tapping “more”.",
+      "adRuleLink": "CONAR guide",
       "coupon": "Coupon",
       "links": "Link",
       "donts": "What not to do",

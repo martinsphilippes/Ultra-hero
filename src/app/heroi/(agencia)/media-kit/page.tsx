@@ -8,7 +8,8 @@ import { SocialEditor, type SocialItem } from "@/components/talent/SocialEditor"
 import { getUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { buildKit } from "@/lib/talent/media-kit";
-import { getKit, kitSource, listSocial } from "@/lib/talent/queries";
+import { autoReadNetworks } from "@/lib/media/social-collect";
+import { getKit, kitSource, listSocialWithStatus } from "@/lib/talent/queries";
 import { consentActive, getTalentContext } from "@/lib/talent/server";
 
 export const dynamic = "force-dynamic";
@@ -33,14 +34,15 @@ export default async function OfficeKitPage() {
   const ctx = await getTalentContext();
   if (ctx.state !== "ok") return null;
   const talent = ctx.talent;
-  const [t, tv, user, kit, networks, agencyEmail] = await Promise.all([
+  const [t, tv, user, kit, social, agencyEmail] = await Promise.all([
     getTranslations("talent.kit"),
     getTranslations("talent.values"),
     getUser(),
     getKit(talent.id),
-    listSocial(talent.id),
+    listSocialWithStatus(talent.id),
     talentAgencyEmail(),
   ]);
+  const networks = social.accounts;
   const preview = buildKit(
     await kitSource({
       talentId: talent.id,
@@ -89,7 +91,7 @@ export default async function OfficeKitPage() {
         <h2 id="office-networks" className="text-base font-semibold text-fg">
           {t("networks")}
         </h2>
-        <SocialEditor portal="office" talentId={talent.id} accounts={networks as SocialItem[]} canEdit />
+        <SocialEditor portal="office" talentId={talent.id} accounts={networks as SocialItem[]} canEdit numbersReady={social.numbersReady} autoRead={autoReadNetworks()} />
       </section>
     </div>
   );

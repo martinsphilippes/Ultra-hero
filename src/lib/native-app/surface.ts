@@ -1,7 +1,7 @@
 // App das lojas (casca Expo em mobile/): a mesma web, carregada numa WebView que se identifica no
 // user agent. Módulo puro: usado pelo middleware, pelos server components e pelos testes.
 // Por que existe: docs/decisions/app-nas-lojas.md.
-import { LOGIN_HOME, safeNext } from "@/lib/auth/safe-next";
+import { HERO_TAB, safeLoginNext } from "@/lib/auth/safe-next";
 
 export type NativePlatform = "ios" | "android";
 export type NativeApp = { platform: NativePlatform; version: string };
@@ -87,8 +87,8 @@ export function hidesVideoPlayer(sourceType: string | null | undefined, nativeAp
   return nativeApp && sourceType === "demo";
 }
 
-/** Para onde o app nativo vai quando abre uma rota bloqueada. */
-export const NATIVE_BLOCKED_FALLBACK = LOGIN_HOME;
+/** Para onde o app nativo vai quando abre uma rota bloqueada (a aba Hero, aberta a todos). */
+export const NATIVE_BLOCKED_FALLBACK = HERO_TAB;
 
 // O Google recusa OAuth dentro de WebView: a casca abre o login no navegador do sistema, o Supabase
 // volta para /auth/native (no navegador) e esta URL devolve o código ao app. A troca do código
@@ -101,6 +101,6 @@ export function nativeAuthRedirect(params: URLSearchParams): string {
     const value = params.get(key);
     if (value !== null) out.set(key, value);
   }
-  if (params.has("next")) out.set("next", safeNext(params.get("next"), LOGIN_HOME));
+  if (params.has("next")) out.set("next", safeLoginNext(params.get("next")));
   return `${NATIVE_SCHEME}://auth/callback?${out.toString()}`;
 }

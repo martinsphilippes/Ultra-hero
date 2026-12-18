@@ -23,7 +23,7 @@ import { isPasswordlessActive, passwordlessLastDayLabel } from "@/lib/auth/passw
 import { isBusinessProfile, parseSignupProfile, SIGNUP_PROFILES, startPathFor } from "@/lib/auth/profile-signup";
 import { QUICK_SIGNUP_PENDING_COOKIE } from "@/lib/auth/quick-signup";
 import { quickSignupAvailability } from "@/lib/auth/quick-signup-server";
-import { LOGIN_HOME, safeNext } from "@/lib/auth/safe-next";
+import { safeLoginNext } from "@/lib/auth/safe-next";
 import { getUser } from "@/lib/auth/session";
 import { isAuthQueryError } from "@/lib/auth/types";
 import { getNativeApp } from "@/lib/native-app/server";
@@ -46,7 +46,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const prefillEmail = typeof rawEmail === "string" && rawEmail.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(rawEmail) ? rawEmail : undefined;
   // período do evento (lib/auth/passwordless): entrar e criar conta só com o e-mail; volta sozinho ao normal no prazo
   const passwordless = isPasswordlessActive();
-  const next = safeNext(rawNext, LOGIN_HOME);
+  const next = safeLoginNext(rawNext);
 
   // Já autenticado: não faz sentido ver a entrada, salvo logo depois do cadastro rápido (a tela
   // "Sua senha" continua aberta até "Já anotei").

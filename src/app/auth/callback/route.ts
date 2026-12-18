@@ -7,7 +7,7 @@ import { getOriginFromRequest } from "@/lib/auth/origin";
 import { forgetGeneratedPassword, rotateGeneratedPassword } from "@/lib/auth/quick-signup-server";
 import { acceptMyInvitations } from "@/lib/auth/invite-first-access";
 import { PROFILE_ONBOARDING_PATH } from "@/lib/auth/profile-signup";
-import { LOGIN_HOME, safeNext } from "@/lib/auth/safe-next";
+import { LOGIN_HOME, safeLoginNext } from "@/lib/auth/safe-next";
 import { createAdminClient, hasAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const origin = getOriginFromRequest(request);
-  const next = safeNext(searchParams.get("next"), LOGIN_HOME);
+  const next = safeLoginNext(searchParams.get("next"));
   const code = searchParams.get("code");
 
   if (searchParams.get("error") || searchParams.get("error_code")) {

@@ -283,13 +283,25 @@ export async function getTalent(agencyId: string, id: string): Promise<TalentDet
   return toDetail(data as unknown as TalentRow);
 }
 
-const SOCIAL_SELECT = "id, network, handle, url, followers, avg_views, avg_reach, engagement_bp, audience, source, as_of, declared_side, declared_by, created_at, updated_at";
+const SOCIAL_SELECT_BASE = "id, network, handle, url, followers, avg_views, avg_reach, engagement_bp, audience, source, as_of, declared_side, declared_by, created_at, updated_at";
+// 0154: Spotify (ouvintes mensais), origem digitada, de onde veio o número, última leitura automática e motivo
+const SOCIAL_SELECT = `${SOCIAL_SELECT_BASE}, monthly_listeners, origin, metric_source, collected_at, collect_error`;
+
+/** Contas das redes do talento. numbersReady = false enquanto a 0154 não chegou ao banco (site publicado antes da
+ *  migração): a lista vem sem as colunas novas e o editor esconde Spotify, ouvintes mensais e origem. */
+export async function listSocialWithStatus(talentId: string): Promise<{ accounts: SocialAccount[]; numbersReady: boolean }> {
+  const supabase = await createClient();
+  const query = (select: string) =>
+    supabase.from("talent_social_accounts").select(select).eq("talent_id", talentId).order("followers", { ascending: false, nullsFirst: false });
+  const { data, error } = await query(SOCIAL_SELECT);
+  if (!error) return { accounts: (data ?? []) as unknown as SocialAccount[], numbersReady: true };
+  if (!isMissingSchema(error)) return { accounts: [], numbersReady: true };
+  const fallback = await query(SOCIAL_SELECT_BASE);
+  return { accounts: fallback.error ? [] : ((fallback.data ?? []) as unknown as SocialAccount[]), numbersReady: false };
+}
 
 export async function listSocial(talentId: string): Promise<SocialAccount[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("talent_social_accounts").select(SOCIAL_SELECT).eq("talent_id", talentId).order("followers", { ascending: false, nullsFirst: false });
-  if (error) return [];
-  return (data ?? []) as unknown as SocialAccount[];
+  return (await listSocialWithStatus(talentId)).accounts;
 }
 
 export async function getKit(talentId: string): Promise<MediaKitRow> {

@@ -32,14 +32,15 @@ export function canSeeValues(role: AgencyRole | null, platformAdmin = false): bo
 }
 
 // ---------------------------------------------------------------- menus por papel (6.2 e 6.3)
-export const AGENCY_NAV = ["dashboard", "approvals", "access", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "notifications", "settings", "team", "finance", "history", "profile"] as const;
+export const AGENCY_NAV = ["dashboard", "approvals", "access", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "adRules", "notifications", "settings", "team", "finance", "history", "profile"] as const;
 export type AgencyNavKey = (typeof AGENCY_NAV)[number];
 
 /** Itens do menu da agência (P1a: + Pipeline para todos, o colaborador vê só os negócios dele;
  *  Configurações gestor+; Equipe só o Adm). */
 export function agencyNavKeys(role: AgencyRole | null, platformAdmin = false, opts: { groscove?: boolean; approver?: boolean } = {}): AgencyNavKey[] {
   // Estratégias para marcas (0111): banco de ideias mensal — todo membro propõe; Estratégia/Adm aprovam
-  const keys: AgencyNavKey[] = ["dashboard", "pipeline", "tasks", "agenda", "strategies", "casting", "brands", "notifications"];
+  // Publicidade e CONAR (Fase 7, A16, D11): o resumo do guia do CONAR vale para toda a Indústria e a equipe
+  const keys: AgencyNavKey[] = ["dashboard", "pipeline", "tasks", "agenda", "strategies", "casting", "brands", "adRules", "notifications"];
   // Aprovação de cadastros (0141/0146): a Presidência e os ADMs (o banco confere de novo em cada leitura e decisão).
   // Acessos (0153): os mesmos veem a lista dos Heros e a regra de e-mail da Groscove Ultra por perfil
   if (opts.approver) keys.splice(1, 0, "approvals", "access");

@@ -45,14 +45,14 @@
     "missing": "{count, plural, one {Falta # ítem} other {Faltan # ítems}}",
     "allDone": "Todo revisado",
     "brand": {
-      "ad_label": "#publi o “publicidad” visible",
+      "ad_label": "#publi o “publicidade” al comienzo, visible sin abrir “ver más”",
       "brand_mention": "Marca @mencionada",
       "link_coupon": "Enlace y cupón correctos (si hay)",
       "no_health_claims": "Sin afirmaciones de salud prohibidas",
       "follows_brief": "Respeta el briefing"
     },
     "talent": {
-      "ad_label": "Puse #publi o “publicidad” visible",
+      "ad_label": "Puse #publi o “publicidade” al comienzo, visible sin abrir “ver más”",
       "brand_mention": "Etiqueté a la marca",
       "follows_brief": "Seguí el briefing"
     },

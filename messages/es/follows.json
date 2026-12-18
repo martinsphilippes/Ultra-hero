@@ -8,6 +8,7 @@
     "pushDenied": "Las notificaciones están desactivadas en el teléfono. Para recibir las publicaciones nuevas, actívalas en los Ajustes del dispositivo.",
     "pushError": "No pudimos activar los avisos ahora. Inténtalo de nuevo en Perfil › Notificaciones.",
     "unavailable": "Este Hero no está disponible ahora.",
+    "ownPage": "Esta es tu página: no puedes seguirte a ti mismo.",
     "error": "No se pudo guardar. Inténtalo de nuevo.",
     "followersOne": "1 seguidor",
     "followersOther": "{n} seguidores"

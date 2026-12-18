@@ -1,5 +1,6 @@
 import { getOriginFromRequest } from "@/lib/auth/origin";
 import { drainEmailOutbox } from "@/lib/email/outbox";
+import { collectInstagramNumbers, collectYouTubeNumbers } from "@/lib/media/social-collect";
 import { collectYouTubeMetrics } from "@/lib/media/youtube-collect";
 import { drainPushOutbox } from "@/lib/push/dispatch";
 import { escalatePriorApprovals } from "@/lib/push/scans";
@@ -20,6 +21,8 @@ import { cleanupAgencyDocOrphans, cleanupPlanImportOrphans, cleanupPlanOrphans, 
 // 0148: prazo do plano de projetos (group_project_due_scan) e escalada da aprovação prévia (prior_approval_escalate_scan).
 // 0151: rotina semanal (agenda_routine_scan) — estende as datas na agenda, lembra a reunião (no dia ou na véspera) e avisa o
 // encaminhamento que vence hoje ou atrasou. Roda às 07:50 de Brasília: o lembrete "do dia" chega antes do expediente.
+// 0154: números públicos das redes — leitura pela API oficial do YouTube (YOUTUBE_API_KEY) e do Instagram (Business
+// Discovery, com INSTAGRAM_GRAPH_TOKEN e INSTAGRAM_BUSINESS_ACCOUNT_ID); sem as chaves, "not_configured".
 // Cada passo que depende da 0069 pula com "not_migrated" enquanto a migração não chega ao banco.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -136,6 +139,17 @@ async function handler(request: Request) {
       Object.assign(out, await collectYouTubeMetrics(admin));
     } catch (error) {
       out.youtube_error = error instanceof Error ? error.message : String(error);
+    }
+    // 0154: números públicos (YouTube e Instagram); TikTok e Spotify ficam à mão
+    try {
+      Object.assign(out, await collectYouTubeNumbers(admin));
+    } catch (error) {
+      out.youtube_numbers_error = error instanceof Error ? error.message : String(error);
+    }
+    try {
+      Object.assign(out, await collectInstagramNumbers(admin));
+    } catch (error) {
+      out.instagram_numbers_error = error instanceof Error ? error.message : String(error);
     }
     try {
       Object.assign(out, await cleanupAgencyDocOrphans(admin));

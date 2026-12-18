@@ -4,6 +4,7 @@ import {
   campaignCreateHref,
   campaignReturnHref,
   campaignTags,
+  isAdTag,
   canCreateForCampaign,
   deliverablesAwaitingLink,
   parseCampaignParam,
@@ -56,18 +57,31 @@ describe("campanha do Hero: quem pode criar", () => {
 });
 
 describe("campanha do Hero: texto com as marcas do briefing", () => {
-  it("põe @menções, #publi e hashtags, sem repetir", () => {
-    expect(campaignTags({ mentions: ["@marca"], hashtags: ["#verao", "#Marca"] })).toEqual(["@marca", "#publi", "#verao", "#Marca"]);
+  it("põe a identificação de publicidade primeiro, depois @menções e hashtags, sem repetir", () => {
+    expect(campaignTags({ mentions: ["@marca"], hashtags: ["#verao", "#Marca"] })).toEqual(["#publi", "@marca", "#verao", "#Marca"]);
     expect(campaignTags({ mentions: [], hashtags: ["#Publi", "#verao"] })).toEqual(["#Publi", "#verao"]);
     expect(campaignTags({ mentions: [], hashtags: ["#publicidade"] })).toEqual(["#publicidade"]);
     expect(campaignTags({ mentions: [], hashtags: [] })).toEqual(["#publi"]);
+    // a do briefing vai para o começo
+    expect(campaignTags({ mentions: ["@m"], hashtags: ["#verao", "#ParceriaPaga"] })).toEqual(["#ParceriaPaga", "@m", "#verao"]);
   });
-  it("monta a legenda inicial", () => {
-    expect(campaignCaption({ mentions: ["@loja"], hashtags: ["#verao"] }, 500)).toBe("@loja #publi #verao");
+  it("CONAR 2026: #parceria e #ad sozinhas não bastam, então o #publi entra", () => {
+    expect(campaignTags({ mentions: ["@m"], hashtags: ["#parceria", "#ad"] })).toEqual(["#publi", "@m", "#parceria", "#ad"]);
+    expect(isAdTag("#PUBLI")).toBe(true);
+    expect(isAdTag("#publipost")).toBe(true);
+    expect(isAdTag("#parceriapaga")).toBe(true);
+    expect(isAdTag("#parceria")).toBe(false);
+    expect(isAdTag("#ad")).toBe(false);
+    expect(isAdTag("@publi")).toBe(false);
   });
-  it("acrescenta só o que falta, numa linha própria", () => {
-    expect(withCampaignTags("Treino de hoje #verao", ["@loja", "#publi", "#verao"], 500)).toBe("Treino de hoje #verao\n\n@loja #publi");
+  it("monta a legenda inicial numa linha, com a identificação no começo", () => {
+    expect(campaignCaption({ mentions: ["@loja"], hashtags: ["#verao"] }, 500)).toBe("#publi @loja #verao");
+  });
+  it("acrescenta só o que falta: a identificação no começo, o resto numa linha própria no fim", () => {
+    expect(withCampaignTags("Treino de hoje #verao", ["@loja", "#publi", "#verao"], 500)).toBe("#publi\n\nTreino de hoje #verao\n\n@loja");
     expect(withCampaignTags("Tudo certo @Loja #PUBLI", ["@loja", "#publi"], 500)).toBe("Tudo certo @Loja #PUBLI");
+    // o texto já tem uma identificação aceita: não entra outra
+    expect(withCampaignTags("#publicidade Treino", ["#publi", "@loja"], 500)).toBe("#publicidade Treino\n\n@loja");
   });
   it("não passa do limite e não corta marca no meio", () => {
     const out = withCampaignTags("", ["#publi", "#hashtagmuitolonga"], 12);

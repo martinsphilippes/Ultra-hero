@@ -12,7 +12,7 @@ import { feedPostKind, type FeedPostData } from "./posts";
 const TYPE_ICON = { video: PlayCircle, recipe: ChefHat, workout: Dumbbell, guide: BookOpen, article: FileText } as const;
 
 /** Estado do botão Seguir no cabeçalho do post; ausente = sem botão (banco sem hero_favorites). */
-export type FeedFollow = { signedIn: boolean; following: ReadonlySet<string>; pushReady: boolean; path: string };
+export type FeedFollow = { signedIn: boolean; following: ReadonlySet<string>; pushReady: boolean; path: string; /** A7: páginas da própria pessoa (sem botão) */ own?: ReadonlySet<string> };
 
 type Props = { post: FeedPostData; priority?: boolean; follow?: FeedFollow };
 
@@ -42,7 +42,7 @@ export async function FeedPost({ post, priority, follow }: Props) {
             <Avatar src={post.creator.avatar_url} name={post.creator.name} alt="" size="sm" />
             <span className="truncate text-sm font-semibold text-fg">{post.creator.name}</span>
           </Link>
-          {follow && post.creator_id ? (
+          {follow && post.creator_id && !follow.own?.has(post.creator_id) ? (
             <FollowButton
               creatorId={post.creator_id}
               heroName={post.creator.name}

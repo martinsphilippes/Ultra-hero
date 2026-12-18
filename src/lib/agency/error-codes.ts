@@ -102,6 +102,8 @@ export const AGENCY_ERROR_CODES = [
   "too_many_segments",
   "too_many_networks",
   "duplicate_network",
+  // números públicos (0154): a equipe informa de onde veio o número
+  "origin_required",
   "consent_required",
   "invalid_file_type",
   "file_too_large",

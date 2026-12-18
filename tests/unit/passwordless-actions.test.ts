@@ -173,7 +173,7 @@ afterEach(() => {
 
 describe("login só com e-mail", () => {
   it("conta existente: abre a sessão pelo token (sem e-mail enviado) e segue ao destino", async () => {
-    expect(await run(login())).toEqual({ redirect: "/personalities" });
+    expect(await run(login())).toEqual({ redirect: "/entrada" });
     expect(state.linkCalls).toEqual([{ type: "recovery", email: "ana@exemplo.com" }]);
     expect(state.verifyCalls).toEqual([{ type: "recovery", token_hash: "hashed-token" }]);
     expect(state.attemptInserts).toHaveLength(1);
@@ -210,7 +210,7 @@ describe("login só com e-mail", () => {
     state.isLegacyApprover = true;
     expect(await run(login())).toEqual({ state: { status: "error", error: "passwordRequired" } });
     state.isLegacyApprover = false;
-    expect(await run(login())).toEqual({ redirect: "/personalities" });
+    expect(await run(login())).toEqual({ redirect: "/entrada" });
   });
 
   it("conta suspensa: recusada", async () => {
@@ -229,7 +229,7 @@ describe("login só com e-mail", () => {
     state.linkError = { status: 404, code: "user_not_found", message: "User with this email not found" };
     state.pendingInvite = true;
     const r = await run(login());
-    expect(r).toEqual({ redirect: "/personalities" });
+    expect(r).toEqual({ redirect: "/entrada" });
     expect(state.createUserCalls).toEqual([expect.objectContaining({ email: "ana@exemplo.com", email_confirm: true, app_metadata: { invite_first_access: true } })]);
     expect(String(state.createUserCalls[0].password)).toMatch(/^[A-Z].{13}$/);
   });
@@ -256,7 +256,7 @@ describe("login só com e-mail", () => {
     state.linkError = { status: 404, code: "user_not_found", message: "User with this email not found" };
     state.pendingInvite = true;
     state.inviteRole = "creator";
-    expect(await run(login())).toEqual({ redirect: "/personalities" });
+    expect(await run(login())).toEqual({ redirect: "/entrada" });
     expect(state.createUserCalls).toHaveLength(1);
   });
 
@@ -323,7 +323,7 @@ describe("cadastro sem senha", () => {
   it("cadastro rápido com e-mail já cadastrado: entra e segue ao destino", async () => {
     state.createUserError = { code: "email_exists", status: 422, message: "already registered" };
     const r = await run(quickSignupAction(idle, form({ fullName: "Ana Souza", email: "ana@exemplo.com", next: "/personalities" })));
-    expect(r).toEqual({ redirect: "/personalities" });
+    expect(r).toEqual({ redirect: "/entrada" });
   });
 
   it("depois do prazo: perfil volta a exigir a senha", async () => {

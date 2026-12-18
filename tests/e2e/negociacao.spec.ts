@@ -45,6 +45,9 @@ test.beforeAll(async () => {
   try {
     await sql.begin(async (tx) => {
       await tx`select set_config('app.trusted', 'on', true)`;
+      // trava no começo: os specs que mexem na ficha do Hero (negociacao, numeros-conar-entrada) não rodam esta parte
+      // juntos (sem ela, num banco novo cada um criaria uma ficha e o portal do Hero só enxerga uma)
+      await tx`select pg_advisory_xact_lock(hashtext('e2e:hero-talent'))`;
       const [{ agency }] = await tx`select public.groscove_agency_id() as agency`;
       const users = await tx`select id, email from auth.users where email in (${ADM}, ${BRAND}, ${HERO})`;
       const idOf = (email: string) => users.find((u) => u.email === email)?.id as string;
@@ -54,9 +57,12 @@ test.beforeAll(async () => {
       await tx`insert into public.brand_members (brand_id, user_id, role, display_name) values (${ids.brand}, ${idOf(BRAND)}, 'owner', 'Dona Marca E2E')`;
       await tx`insert into public.role_assignments (user_id, role, scope_type, scope_id) values (${idOf(BRAND)}, 'brand', 'brand', ${ids.brand})
                on conflict (user_id, role, scope_id) do update set revoked_at = null`;
-      // o Hero do casting (login próprio na ficha, como o convite de talento da 0087); uma ficha por pessoa: rodar de
-      // novo no mesmo banco reaproveita a ficha
-      const [existing] = await tx`select id from public.talent_profiles where user_id = ${idOf(HERO)} and agency_id = ${agency}`;
+      // o Hero do casting (login próprio na ficha, como o convite de talento da 0087). Uma ficha por pessoa, como o portal
+      // do Hero lê (my_talent_id pega uma só): reaproveita a que já for dele, pelo login na ficha ou pela página ligada
+      // (o spec da Fase 7 liga a ficha à página do Hero)
+      const [existing] = await tx`select t.id from public.talent_profiles t left join public.creator_profiles c on c.id = t.creator_id
+                                  where t.agency_id = ${agency} and (t.user_id = ${idOf(HERO)} or c.user_id = ${idOf(HERO)})
+                                  order by t.created_at limit 1`;
       if (existing) ids.talent = existing.id as string;
       else
         await tx`insert into public.talent_profiles (id, agency_id, display_name, user_id, catalog_visible, consent_at)

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, Lightbulb, Mail, MessageCircle, Orbit, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, Lightbulb, Mail, MessageCircle, Orbit, Scale, ShieldCheck, Users } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -8,6 +8,7 @@ import { Badge, PageHeader } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { FORMAT_KEYS, actionOpen, answeredFormats } from "@/lib/creator-guide/format";
+import { AD_RULES_HERO_PATH } from "@/lib/help/ad-rules";
 import { loadCreatorGuide } from "@/lib/creator-guide/queries";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Como trabalhamos (0136): o guia "Direcionamento de Reuniões com Creators" da Groscove Group virou a página do
 // creator: os quatro formatos com o que é e o que não é promessa, o interesse em cada um, a ação aberta (Black
 // Friday), o projeto autoral, os universos, o media kit, os canais oficiais e os limites. Quem ainda não está num
-// casting lê o guia sem os formulários.
+// casting lê o guia sem os formulários. Fase 7 (A16, D11): o card "Publicidade e CONAR" leva ao resumo do guia do CONAR.
 const card = "flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-5";
 
 function Section({ id, title, icon, children, lead }: { id: string; title: string; icon?: ReactNode; lead?: string; children: ReactNode }) {
@@ -37,7 +38,7 @@ function Section({ id, title, icon, children, lead }: { id: string; title: strin
 }
 
 export default async function HowWeWorkPage() {
-  const [t, locale, guide] = await Promise.all([getTranslations("creatorGuide"), getLocale() as Promise<Locale>, loadCreatorGuide()]);
+  const [t, ta, locale, guide] = await Promise.all([getTranslations("creatorGuide"), getTranslations("adRules.card"), getLocale() as Promise<Locale>, loadCreatorGuide()]);
   const today = new Date().toISOString().slice(0, 10);
   const formats = guide?.formats ?? {};
   const pointsOf = (key: string) => Object.entries(t.raw(`formats.items.${key}.points`) as Record<string, string>);
@@ -117,6 +118,18 @@ export default async function HowWeWorkPage() {
           ))}
         </ol>
       </section>
+
+      {/* Publicidade e CONAR (Fase 7, A16, D11): o resumo do guia do CONAR, para todo Hero do portal */}
+      <Section id="publicidade" title={ta("title")} icon={<Scale className="size-5 text-accent-text" aria-hidden="true" />}>
+        <p className="type-body-sm text-fg">{ta("text")}</p>
+        <Link
+          href={AD_RULES_HERO_PATH}
+          data-testid="how-we-work-ad-rules"
+          className="inline-flex min-h-11 w-fit items-center rounded-(--uh-btn-radius-md) border border-border-strong bg-surface-elevated px-4 text-sm font-semibold text-fg hover:bg-surface-hover"
+        >
+          {ta("open")}
+        </Link>
+      </Section>
 
       {guide && guide.actions.some((a) => actionOpen(a, today)) ? (
         guide.actions

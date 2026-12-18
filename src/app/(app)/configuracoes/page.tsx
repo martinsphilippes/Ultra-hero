@@ -15,6 +15,7 @@ import {
   ListChecks,
   LogOut,
   Package,
+  Scale,
   Shield,
   ShieldCheck,
   ShoppingBasket,
@@ -29,7 +30,9 @@ import {
 import { isValidTimeZone, localDateIn } from "@/components/me/dates";
 import { Button, PageHeader } from "@/components/ui";
 import { getProfile, getRoles, requireUser } from "@/lib/auth/session";
+import { adRulesHref } from "@/lib/help/ad-rules";
 import { ABOUT_ENABLED, ABOUT_PATH } from "@/lib/institutional/root";
+import { getMyPortalItems } from "@/lib/portals/server";
 import { appliesOn } from "@/lib/routine/reminders";
 import { getTalentContext } from "@/lib/talent/server";
 import { parseNativeApp } from "@/lib/native-app/surface";
@@ -73,14 +76,18 @@ const rowClass =
 // Mesmos destinos e as mesmas travas de antes (papéis, app das lojas); Sair e Excluir conta no fim.
 export default async function SettingsPage() {
   const user = await requireUser(SETTINGS_PATH);
-  const [profile, roles, t, tp, tc, tw] = await Promise.all([
+  const [profile, roles, t, tp, tc, tw, ta, portalItems] = await Promise.all([
     getProfile(),
     getRoles(),
     getTranslations("me.settings"),
     getTranslations("me.profile"),
     getTranslations("common"),
     getTranslations("welcome.settings"),
+    getTranslations("adRules.settings"),
+    getMyPortalItems(),
   ]);
+  // Publicidade e CONAR (Fase 7, A16, D11): na ajuda, para a Indústria, a equipe e os Heros (pelo portal de cada um)
+  const adRules = adRulesHref(portalItems.map((item) => item.href));
   const talent = roles.some((r) => r.role === "creator") ? await getTalentContext() : null;
   const native = parseNativeApp((await headers()).get("user-agent")) !== null;
   const sections = buildSettingsSections(Array.from(new Set(roles.map((r) => r.role))), undefined, { hasTalent: talent?.state === "ok", platformAdmin: true })
@@ -180,6 +187,20 @@ export default async function SettingsPage() {
                 </a>
               </li>
             ))}
+          {adRules ? (
+            <li>
+              <Link href={adRules} data-testid="settings-ad-rules" className={rowClass}>
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-accent-text">
+                  <Scale className="size-5" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-sm font-semibold text-fg">{ta("title")}</span>
+                  <span className="type-caption text-fg-muted">{ta("hint")}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+              </Link>
+            </li>
+          ) : null}
           {/* "Conheça o Groscove Ultra": a apresentação completa (/sobre). Fora do app das lojas, onde ela é só a porta de
               entrada de quem ainda não entrou (no app a conta já está dentro). */}
           {native || !ABOUT_ENABLED ? null : (

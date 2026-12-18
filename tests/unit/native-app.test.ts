@@ -67,9 +67,10 @@ describe("nativeAuthRedirect", () => {
     expect(url).toBe("gchero://auth/callback?error=access_denied&error_code=x");
   });
 
-  it("next inseguro volta para a aba Hero", () => {
+  it("next inseguro (ou só a aba Hero) vai para a entrada (D7)", () => {
     const url = nativeAuthRedirect(new URLSearchParams({ code: "abc", next: "https://evil.example" }));
-    expect(url).toBe("gchero://auth/callback?code=abc&next=%2Fpersonalities");
+    expect(url).toBe("gchero://auth/callback?code=abc&next=%2Fentrada");
+    expect(nativeAuthRedirect(new URLSearchParams({ code: "abc", next: "/personalities" }))).toBe("gchero://auth/callback?code=abc&next=%2Fentrada");
   });
 });
 

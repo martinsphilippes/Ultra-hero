@@ -78,13 +78,56 @@ export function categoriesByCreator<C extends { id: string }>(links: readonly He
   return out;
 }
 
-/** Link do chip: "Todos" é a aba sem parâmetro. */
-export function personalitiesHref(slug: string | null, page = 1): string {
+/** Link do chip: "Todos" é a aba sem parâmetro. A busca por nome (?q=, A7) vai junto quando houver. */
+export function personalitiesHref(slug: string | null, page = 1, q = ""): string {
   const params = new URLSearchParams();
   if (slug) params.set(HERO_CATEGORY_PARAM, slug);
+  const search = parseSearchParam(q);
+  if (search) params.set(HERO_SEARCH_PARAM, search);
   if (Number.isInteger(page) && page > 1) params.set(HERO_PAGE_PARAM, String(Math.min(page, HERO_PAGE_MAX)));
   const query = params.toString();
   return query ? `/personalities?${query}` : "/personalities";
+}
+
+// Busca por nome na aba Hero (A7, item 7 do roadmap): sem acento e sem diferença de maiúsculas, cada palavra digitada
+// precisa estar no nome (ou no endereço da página); combina com a categoria e com o "Ver mais".
+
+/** Parâmetro da URL com o nome buscado (/personalities?q=ana). */
+export const HERO_SEARCH_PARAM = "q";
+
+/** Tamanho máximo da busca (o que passar disso é cortado). */
+export const HERO_SEARCH_MAX = 60;
+
+/** Lê ?q= da URL: espaços normalizados, até HERO_SEARCH_MAX caracteres; vazio = sem busca. */
+export function parseSearchParam(raw: string | string[] | null | undefined): string {
+  const value = (Array.isArray(raw) ? raw[0] : raw) ?? "";
+  return value
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, HERO_SEARCH_MAX)
+    .trim();
+}
+
+/** Forma comparável: sem acentos, minúsculas, só letras e dígitos separados por espaço. */
+export function searchKey(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/** Heros cujo nome (ou slug) tem todas as palavras buscadas, na ordem recebida; busca vazia devolve todos. */
+export function filterHeroesByName<T extends { name: string; slug?: string | null }>(creators: readonly T[], q: string): T[] {
+  const words = searchKey(q).split(" ").filter(Boolean);
+  if (words.length === 0) return [...creators];
+  return creators.filter((creator) => {
+    const haystack = ` ${searchKey(creator.name)} ${searchKey(creator.slug ?? "")} `;
+    return words.every((word) => haystack.includes(word));
+  });
 }
 
 // "Ver mais" da aba Hero (0123: o Casting Groscove publica ~260 Heros): a lista cresce de HERO_PAGE_SIZE em

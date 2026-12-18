@@ -137,6 +137,13 @@
     "loadMore": "See more heroes",
     "emptyTitle": "No heroes in this category",
     "emptyDescription": "Try another category or see all of them.",
+    "searchLabel": "Search heroes by name",
+    "searchPlaceholder": "Search by name",
+    "searchSubmit": "Search",
+    "searchClear": "Clear search",
+    "searchCount": "{count, plural, =1 {1 hero} other {# heroes}} for “{q}”",
+    "searchEmptyTitle": "No hero for “{q}”",
+    "searchEmptyDescription": "Check the spelling, try just the first name or clear the search.",
     "profile": {
       "back": "Heroes",
       "fictional": "Illustrative profile",
@@ -171,6 +178,23 @@
         "programsOther": "programs",
         "productsOne": "product",
         "productsOther": "products"
+      },
+      "numbers": {
+        "title": "On social media",
+        "metrics": {
+          "followers": "{count, plural, one {follower} other {followers}}",
+          "subscribers": "{count, plural, one {subscriber} other {subscribers}}",
+          "listeners": "{count, plural, one {monthly listener} other {monthly listeners}}"
+        },
+        "metricsFull": {
+          "followers": "{n} {count, plural, one {follower} other {followers}}",
+          "subscribers": "{n} {count, plural, one {subscriber} other {subscribers}}",
+          "listeners": "{n} {count, plural, one {monthly listener} other {monthly listeners}}"
+        },
+        "asOf": "{date} · {source}",
+        "sourceApi": "official API",
+        "sourceTeam": "provided by the team",
+        "itemLabel": "{network} of {handle}: {numbers}. Data from {date}, {source}."
       }
     },
     "libraries": {

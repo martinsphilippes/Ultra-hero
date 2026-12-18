@@ -137,6 +137,13 @@
     "loadMore": "Ver más Heros",
     "emptyTitle": "Ningún Hero en esta categoría",
     "emptyDescription": "Prueba otra categoría o mira todos.",
+    "searchLabel": "Buscar Hero por el nombre",
+    "searchPlaceholder": "Buscar por el nombre",
+    "searchSubmit": "Buscar",
+    "searchClear": "Limpiar búsqueda",
+    "searchCount": "{count, plural, =1 {1 Hero} other {# Heros}} para “{q}”",
+    "searchEmptyTitle": "Ningún Hero para “{q}”",
+    "searchEmptyDescription": "Revisa cómo se escribe, prueba solo el primer nombre o limpia la búsqueda.",
     "profile": {
       "back": "Heros",
       "fictional": "Perfil ilustrativo",
@@ -171,6 +178,23 @@
         "programsOther": "programas",
         "productsOne": "producto",
         "productsOther": "productos"
+      },
+      "numbers": {
+        "title": "En las redes",
+        "metrics": {
+          "followers": "{count, plural, one {seguidor} other {seguidores}}",
+          "subscribers": "{count, plural, one {suscriptor} other {suscriptores}}",
+          "listeners": "{count, plural, one {oyente mensual} other {oyentes mensuales}}"
+        },
+        "metricsFull": {
+          "followers": "{n} {count, plural, one {seguidor} other {seguidores}}",
+          "subscribers": "{n} {count, plural, one {suscriptor} other {suscriptores}}",
+          "listeners": "{n} {count, plural, one {oyente mensual} other {oyentes mensuales}}"
+        },
+        "asOf": "{date} · {source}",
+        "sourceApi": "API oficial",
+        "sourceTeam": "informado por el equipo",
+        "itemLabel": "{network} de {handle}: {numbers}. Datos del {date}, {source}."
       }
     },
     "libraries": {

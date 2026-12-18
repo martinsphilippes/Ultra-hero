@@ -135,6 +135,8 @@ export const PORTAL_LINKS: Record<Portal, readonly PortalLink[]> = {
     { key: "ondaDigital", href: "/agencia/onda-digital" },
     // Plano de projetos (0137): os 25 projetos do grupo, só para a Groscove
     { key: "groupProjects", href: "/agencia/plano-de-projetos" },
+    // Publicidade e CONAR (Fase 7, A16): o resumo do guia do CONAR para toda a Indústria
+    { key: "adRules", href: "/agencia/publicidade" },
     { key: "notifications", href: "/agencia/notificacoes" },
     { key: "settings", href: "/agencia/configuracoes" },
     { key: "team", href: "/agencia/equipe" },

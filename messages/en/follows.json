@@ -8,6 +8,7 @@
     "pushDenied": "Notifications are turned off on your phone. To get new posts, turn them on in your device Settings.",
     "pushError": "We couldn't turn on alerts right now. Try again in Profile › Notifications.",
     "unavailable": "This hero isn't available right now.",
+    "ownPage": "This is your own page: you can't follow yourself.",
     "error": "Couldn't save. Please try again.",
     "followersOne": "1 follower",
     "followersOther": "{n} followers"

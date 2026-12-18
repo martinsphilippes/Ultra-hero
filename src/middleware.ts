@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLibraryKey, legacyLibraryTarget } from "@/lib/catalog/creator-libraries";
 import { legacyHeroPortalTarget } from "@/lib/hero-portal/routes";
-import { LOGIN_HOME } from "@/lib/auth/safe-next";
+import { HERO_TAB, LOGIN_HOME } from "@/lib/auth/safe-next";
 import { EXPLORE_COOKIE, NATIVE_VISITOR_ENTRY, rootDestination } from "@/lib/institutional/root";
 import { APP_ONLY_PATH, CHANGE_PASSWORD_PATH, decideAccess, isAndroidWebView, isApiPath, isCreatorAppOnlyEnabled, PENDING_PATH, readAccessClaims } from "@/lib/access/gate";
 import { QUICK_SIGNUP_PENDING_COOKIE } from "@/lib/auth/quick-signup";
@@ -173,10 +173,10 @@ export async function middleware(request: NextRequest) {
   // Os cookies do request já foram atualizados por updateSession; valida o JWT.
   if (signedIn) return response;
 
-  // App das lojas: só entra com login. A casca publicada abre em /personalities: sem sessão, isso é a abertura do app
-  // e leva à apresentação; o resto do que não é aberto (surface.ts) pede o login, como as rotas protegidas.
+  // App das lojas: só entra com login. A casca publicada abre em /personalities (a próxima, em /entrada): sem sessão, isso
+  // é a abertura do app e leva à apresentação; o resto do que não é aberto (surface.ts) pede o login, como as rotas protegidas.
   const nativeApp = parseNativeApp(request.headers.get("user-agent")) !== null;
-  if (nativeApp && pathname === LOGIN_HOME) {
+  if (nativeApp && (pathname === HERO_TAB || pathname === LOGIN_HOME)) {
     const entry = request.nextUrl.clone();
     entry.pathname = NATIVE_VISITOR_ENTRY;
     entry.search = "";

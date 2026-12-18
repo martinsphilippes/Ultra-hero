@@ -256,9 +256,10 @@ describe("quickSignupAction", () => {
   });
 
   it("'Já anotei' apaga o cookie e segue só para destino interno", async () => {
-    await expect(finishQuickSignup(form({ next: "/personalities" }))).rejects.toThrow("REDIRECT /personalities");
+    await expect(finishQuickSignup(form({ next: "/inicio" }))).rejects.toThrow("REDIRECT /inicio");
     expect(state.cookieDeletes).toEqual(["uh-qs-pending"]);
-    await expect(finishQuickSignup(form({ next: "https://evil.example" }))).rejects.toThrow("REDIRECT /personalities");
+    await expect(finishQuickSignup(form({ next: "https://evil.example" }))).rejects.toThrow("REDIRECT /entrada");
+    await expect(finishQuickSignup(form({ next: "/personalities" }))).rejects.toThrow("REDIRECT /entrada");
   });
 
   it("0141: 'Já anotei' de conta nova (pendente da Presidência) vai direto para a tela de status", async () => {
@@ -310,7 +311,7 @@ describe("Google no mesmo e-mail de um cadastro rápido (e-mail nunca verificado
   it("troca a senha gerada, marca verificado e derruba as outras sessões (quem cadastrou o e-mail alheio perde o acesso)", async () => {
     state.user = { ...quick, identities: [{ provider: "email" }, { provider: "google" }] };
     const res = await callback();
-    expect(res.headers.get("location")).toMatch(/\/personalities$/);
+    expect(res.headers.get("location")).toMatch(/\/entrada$/);
     expect(state.updateUserCalls).toHaveLength(1);
     const [id, attrs] = state.updateUserCalls[0];
     expect(id).toBe(quick.id);

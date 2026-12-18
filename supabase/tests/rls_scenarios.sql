@@ -23363,5 +23363,248 @@ select tests.ok('S153 regra desligada: o mesmo convite volta a passar; cada muda
 update public.app_settings set value = (select v::jsonb from t_s153 where k = 'experiment.open')
  where key = 'experiment.open' and exists (select 1 from t_s153 where k = 'experiment.open');
 
+
+-- ================================================================ S154 · Números públicos das redes e seguir a própria página (0154: A15, D12, A7)
+-- D12: YouTube, Instagram, TikTok e Spotify; o que não vem de API oficial a equipe preenche com data e origem. Nada de
+-- tabela nova: as contas do Casting (talent_social_accounts, 0065) ganham Spotify, ouvintes mensais, origem e de onde veio o
+-- número. A página pública do Hero mostra só o que a equipe confirmou, por uma função que só o servidor do site chama (a
+-- lista do visitante segue com 18). A7: ninguém segue a própria página. Os dados ficam para o rollback.
+select tests.su();
+create temp table t_s154 (k text primary key, v text);
+grant all on t_s154 to anon, authenticated, service_role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('c1540000-0000-4000-8000-000000000002', 'gestor@industria-s154.test', '{"full_name":"Gestor S154"}', '{"provider":"email","providers":["email"]}'),
+  ('c1540000-0000-4000-8000-000000000003', 'equipe@industria-s154.test', '{"full_name":"Equipe S154"}', '{"provider":"email","providers":["email"]}'),
+  ('c1540000-0000-4000-8000-000000000004', 'dona.s154@gmail.com', '{"full_name":"Dona S154"}', '{"provider":"email","providers":["email"]}'),
+  ('c1540000-0000-4000-8000-000000000005', 'fa.s154@gmail.com', '{"full_name":"Fa S154"}', '{"provider":"email","providers":["email"]}'),
+  ('c1540000-0000-4000-8000-000000000006', 'gestora@outra-s154.test', '{"full_name":"Gestora Outra S154"}', '{"provider":"email","providers":["email"]}'),
+  ('c1540000-0000-4000-8000-000000000007', 'adm.s154@groscoveultra.com', '{"full_name":"Adm S154"}', '{"provider":"email","providers":["email"]}'),
+  ('c1540000-0000-4000-8000-000000000008', 'talento.s154@gmail.com', '{"full_name":"Talento S154"}', '{"provider":"email","providers":["email"]}');
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S154' where user_id::text like 'c1540000-%';
+insert into public.role_assignments (user_id, role, scope_type) values ('c1540000-0000-4000-8000-000000000007', 'admin', 'global');
+insert into public.agencies (id, slug, name) values
+  ('c1540000-0000-4000-8000-0000000000a1', 's154-industria', 'Industria S154'),
+  ('c1540000-0000-4000-8000-0000000000a2', 's154-outra', 'Outra Industria S154'),
+  ('c1540000-0000-4000-8000-0000000000a3', 's154-vitrine', 'Vitrine S154');
+update public.agencies set is_demo = true where id = 'c1540000-0000-4000-8000-0000000000a3';
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-000000000002', 'manager', 'Gestor S154'),
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-000000000003', 'staff', 'Equipe S154'),
+  ('c1540000-0000-4000-8000-0000000000a2', 'c1540000-0000-4000-8000-000000000006', 'manager', 'Gestora Outra S154');
+insert into public.creator_profiles (id, slug, name, status, user_id, is_fictional) values
+  ('c1540000-0000-4000-8000-0000000000c1', 's154-dona', 'Dona S154', 'active', 'c1540000-0000-4000-8000-000000000004', false),
+  ('c1540000-0000-4000-8000-0000000000c2', 's154-arquivado', 'Arquivado S154', 'active', null, false),
+  ('c1540000-0000-4000-8000-0000000000c3', 's154-revogado', 'Revogado S154', 'active', null, false),
+  ('c1540000-0000-4000-8000-0000000000c4', 's154-vitrine', 'Vitrine S154', 'active', null, false),
+  ('c1540000-0000-4000-8000-0000000000c5', 's154-pendente', 'Pendente S154', 'pending', null, false);
+insert into public.talent_profiles (id, agency_id, display_name, user_id, creator_id, consent_at) values
+  ('c1540000-0000-4000-8000-0000000000e1', 'c1540000-0000-4000-8000-0000000000a1', 'Dona S154', null, 'c1540000-0000-4000-8000-0000000000c1', now()),
+  ('c1540000-0000-4000-8000-0000000000e2', 'c1540000-0000-4000-8000-0000000000a1', 'Arquivado S154', null, 'c1540000-0000-4000-8000-0000000000c2', now()),
+  ('c1540000-0000-4000-8000-0000000000e3', 'c1540000-0000-4000-8000-0000000000a1', 'Talento S154', 'c1540000-0000-4000-8000-000000000008', null, now()),
+  ('c1540000-0000-4000-8000-0000000000e4', 'c1540000-0000-4000-8000-0000000000a1', 'Revogado S154', null, 'c1540000-0000-4000-8000-0000000000c3', now()),
+  ('c1540000-0000-4000-8000-0000000000e5', 'c1540000-0000-4000-8000-0000000000a3', 'Vitrine S154', null, 'c1540000-0000-4000-8000-0000000000c4', now()),
+  ('c1540000-0000-4000-8000-0000000000e6', 'c1540000-0000-4000-8000-0000000000a1', 'Pendente S154', null, 'c1540000-0000-4000-8000-0000000000c5', now());
+-- quem já seguia a própria página (antes da 0154): sai quando a migração roda de novo, e a contagem pública acompanha
+insert into public.hero_favorites (user_id, creator_id) values ('c1540000-0000-4000-8000-000000000004', 'c1540000-0000-4000-8000-0000000000c1');
+insert into t_s154 select 'followers_before', coalesce((select followers from public.creator_follower_counts where creator_id = 'c1540000-0000-4000-8000-0000000000c1'), 0)::text;
+\ir ../migrations/0154_numeros_publicos_e_seguir.sql
+select tests.su();
+
+-- 1) estrutura e permissões
+select tests.ok('S154 estrutura: contas do Casting com Spotify, ouvintes mensais, origem, de onde veio o número, última leitura e motivo (sem tabela nova)',
+  (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'talent_social_accounts'
+     and column_name in ('monthly_listeners', 'origin', 'metric_source', 'collected_at', 'collect_error')) = 5
+  and (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+         and relname like any (array['%public_number%', '%social_metric%', '%network_number%'])) = 0
+  and pg_get_constraintdef((select oid from pg_constraint where conname = 'talent_social_accounts_network_check')) like '%spotify%'
+  and not exists (select 1 from pg_constraint where conname = 'deliverables_network_check' and pg_get_constraintdef(oid) like '%spotify%'));
+select tests.ok('S154 funções: leitura pública e coleta só para o service role (security definer, search_path fixo); a gravação segue para quem tem login; a lista do visitante segue com 18 (S14)',
+  (select bool_and(p.prosecdef and p.proconfig @> array['search_path=""']) from pg_proc p
+     where p.oid in ('public.hero_public_numbers(uuid)'::regprocedure, 'public.talent_social_collect_queue(text, integer)'::regprocedure,
+                     'public.talent_social_collected(jsonb)'::regprocedure, 'public.talent_social_save(uuid, uuid, jsonb)'::regprocedure))
+  and has_function_privilege('service_role', 'public.hero_public_numbers(uuid)', 'execute')
+  and has_function_privilege('service_role', 'public.talent_social_collect_queue(text, integer)', 'execute')
+  and has_function_privilege('service_role', 'public.talent_social_collected(jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.hero_public_numbers(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.hero_public_numbers(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.talent_social_collect_queue(text, integer)', 'execute')
+  and not has_function_privilege('authenticated', 'public.talent_social_collected(jsonb)', 'execute')
+  and has_function_privilege('authenticated', 'public.talent_social_save(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.talent_social_save(uuid, uuid, jsonb)', 'execute')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18);
+select tests.ok('S154 contas antigas continuam valendo: número digitado à mão, sem origem (a origem passa a ser pedida só na gravação nova)',
+  (select count(*) from public.talent_social_accounts where metric_source <> 'manual' or collect_error is not null or collected_at is not null
+     or monthly_listeners is not null) = 0);
+
+-- 2) a equipe grava com data e origem (D12)
+select tests.login('c1540000-0000-4000-8000-000000000002', 'gestor@industria-s154.test');
+insert into t_s154 select 'ig', public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null,
+  jsonb_build_object('network', 'instagram', 'handle', '@dona.s154', 'url', 'https://www.instagram.com/dona.s154', 'followers', 120000,
+                     'as_of', current_date - 3, 'origin', ' Perfil público no Instagram '))::text;
+insert into t_s154 select 'yt', public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null,
+  jsonb_build_object('network', 'youtube', 'handle', '@donas154', 'url', 'https://www.youtube.com/@donas154', 'as_of', current_date))::text;
+insert into t_s154 select 'sp', public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null,
+  jsonb_build_object('network', 'spotify', 'handle', 'donas154', 'followers', 3000, 'monthly_listeners', 45000,
+                     'as_of', current_date - 1, 'origin', 'Spotify for Artists'))::text;
+insert into t_s154 select 'x', public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null,
+  jsonb_build_object('network', 'x', 'handle', 'donas154', 'followers', 900, 'as_of', current_date, 'origin', 'Perfil público no X'))::text;
+select tests.expect_error('S154 Gestor: número do TikTok sem origem é recusado (D12)',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, '{"network": "tiktok", "handle": "donas154", "followers": 5000, "as_of": "2026-12-01"}'::jsonb)$q$,
+  'origin_required');
+select tests.expect_error('S154 ... ouvintes mensais só no Spotify',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'monthly_listeners', 10, 'as_of', current_date, 'origin', 'Painel'))$q$,
+  'invalid_input');
+select tests.expect_error('S154 ... origem com mais de 140 caracteres',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'followers', 10, 'as_of', current_date, 'origin', repeat('a', 141)))$q$,
+  'invalid_input');
+select tests.expect_error('S154 ... origem com quebra de linha',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'followers', 10, 'as_of', current_date, 'origin', E'linha\noutra'))$q$,
+  'invalid_input');
+select tests.expect_error('S154 ... data no futuro continua recusada',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'followers', 10, 'as_of', current_date + 1, 'origin', 'Painel'))$q$,
+  'invalid_input');
+select tests.su();
+select tests.ok('S154 Gestor: a origem fica sem espaços nas pontas; o número digitado é "manual"; Spotify com seguidores e ouvintes mensais; conta sem número não pede origem',
+  (select origin = 'Perfil público no Instagram' and metric_source = 'manual' and followers = 120000 and as_of = current_date - 3 and declared_side = 'agency'
+     from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'ig'))
+  and (select network = 'spotify' and followers = 3000 and monthly_listeners = 45000 and origin = 'Spotify for Artists'
+         from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'sp'))
+  and (select followers is null and origin is null from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'yt'))
+  and not exists (select 1 from public.talent_social_accounts where talent_id = 'c1540000-0000-4000-8000-0000000000e1' and network = 'tiktok'));
+select tests.ok('S154 cada gravação fica na auditoria (com a origem)',
+  (select count(*) from public.admin_audit where action = 'talent.social_save' and actor_id = 'c1540000-0000-4000-8000-000000000002') = 4
+  and exists (select 1 from public.admin_audit where action = 'talent.social_save' and resource_id = (select v from t_s154 where k = 'sp')
+                and after_data ->> 'origin' = 'Spotify for Artists'));
+
+select tests.login('c1540000-0000-4000-8000-000000000003', 'equipe@industria-s154.test');
+select tests.expect_error('S154 equipe sem cargo de Gestor não grava (regra do Casting, 0065)',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'followers', 10, 'as_of', current_date, 'origin', 'Painel'))$q$,
+  'forbidden');
+select tests.ok('S154 ... mas vê as contas da Indústria, com a origem', (select count(*) from public.talent_social_accounts where talent_id = 'c1540000-0000-4000-8000-0000000000e1' and origin is not null) = 3);
+select tests.login('c1540000-0000-4000-8000-000000000006', 'gestora@outra-s154.test');
+select tests.expect_error('S154 Gestora de outra Indústria não grava no talento dos outros',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null, jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'followers', 10, 'as_of', current_date, 'origin', 'Painel'))$q$,
+  'not_found');
+select tests.ok('S154 ... nem vê as contas', (select count(*) from public.talent_social_accounts where talent_id = 'c1540000-0000-4000-8000-0000000000e1') = 0);
+select tests.login('c1540000-0000-4000-8000-000000000007', 'adm.s154@groscoveultra.com');
+insert into t_s154 select 'tt', public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null,
+  jsonb_build_object('network', 'tiktok', 'handle', 'donas154', 'url', 'https://www.tiktok.com/@donas154', 'followers', 64000, 'as_of', current_date - 10,
+                     'origin', 'Perfil público no TikTok'))::text;
+-- o Hero (dona da página) declara no media kit: sem origem, lado do talento (fica interno)
+select tests.login('c1540000-0000-4000-8000-000000000004', 'dona.s154@gmail.com');
+insert into t_s154 select 'tt2', public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', null,
+  jsonb_build_object('network', 'tiktok', 'handle', 'donas154.extra', 'followers', 999999, 'as_of', current_date))::text;
+select tests.login('c1540000-0000-4000-8000-000000000008', 'talento.s154@gmail.com');
+insert into t_s154 select 'login', public.talent_social_save('c1540000-0000-4000-8000-0000000000e3', null,
+  jsonb_build_object('network', 'youtube', 'handle', '@talentos154', 'followers', 1500, 'as_of', current_date))::text;
+select tests.su();
+select tests.ok('S154 o ADM da plataforma grava como a Indústria (com origem); o Hero e o talento com login gravam sem origem, do lado deles',
+  (select declared_side = 'agency' and origin = 'Perfil público no TikTok' from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'tt'))
+  and (select declared_side = 'talent' and origin is null and followers = 999999 from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'tt2'))
+  and (select declared_side = 'talent' and origin is null from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'login')));
+
+-- 3) a página pública (A15): só o servidor do site lê; só o que a equipe confirmou
+select tests.anon();
+select tests.expect_error('S154 visitante não chama a leitura dos números (o servidor do site chama)', $q$select * from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c1')$q$, 'permission denied');
+select tests.login('c1540000-0000-4000-8000-000000000005', 'fa.s154@gmail.com');
+select tests.expect_error('S154 ... nem quem tem login', $q$select * from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c1')$q$, 'permission denied');
+select tests.ok('S154 ... e o fã também não lê as contas do Casting', (select count(*) from public.talent_social_accounts where talent_id = 'c1540000-0000-4000-8000-0000000000e1') = 0);
+select tests.su();
+select tests.ok('S154 página da Dona: Instagram, TikTok (da equipe) e Spotify, na ordem da D12; fora o YouTube sem número, o X (fora das quatro redes) e o TikTok declarado pela própria Hero',
+  (select string_agg(x.network || ':' || coalesce(x.followers::text, '-') || ':' || coalesce(x.monthly_listeners::text, '-') || ':' || x.metric_source, ',' order by x.ord)
+     from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c1') with ordinality as x(network, handle, url, followers, monthly_listeners, as_of, metric_source, ord))
+  = 'instagram:120000:-:manual,tiktok:64000:-:manual,spotify:3000:45000:manual');
+select tests.ok('S154 a leitura pública não traz a origem digitada (é da equipe)',
+  not exists (select 1 from information_schema.routines r join information_schema.parameters p on p.specific_name = r.specific_name
+              where r.routine_schema = 'public' and r.routine_name = 'hero_public_numbers' and p.parameter_name = 'origin'));
+insert into public.talent_social_accounts (agency_id, talent_id, network, handle, followers, source, as_of, declared_side, origin) values
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-0000000000e2', 'instagram', 'arquivado.s154', 5000, 'declared', current_date, 'agency', 'Perfil'),
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-0000000000e4', 'instagram', 'revogado.s154', 5000, 'declared', current_date, 'agency', 'Perfil'),
+  ('c1540000-0000-4000-8000-0000000000a3', 'c1540000-0000-4000-8000-0000000000e5', 'instagram', 'vitrine.s154', 5000, 'declared', current_date, 'agency', 'Perfil'),
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-0000000000e6', 'instagram', 'pendente.s154', 5000, 'declared', current_date, 'agency', 'Perfil');
+update public.talent_profiles set archived_at = now() where id = 'c1540000-0000-4000-8000-0000000000e2';
+update public.talent_profiles set consent_revoked_at = now() where id = 'c1540000-0000-4000-8000-0000000000e4';
+select tests.ok('S154 nada aparece para talento arquivado, com consentimento revogado, da vitrine de demonstração ou de página fora do ar',
+  (select count(*) from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c2')) = 0
+  and (select count(*) from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c3')) = 0
+  and (select count(*) from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c4')) = 0
+  and (select count(*) from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c5')) = 0
+  and (select count(*) from public.hero_public_numbers(gen_random_uuid())) = 0);
+
+-- 4) leitura automática (cron diário): YouTube e Instagram pela API oficial, primeiro o que vai para a página pública
+insert into public.talent_social_accounts (agency_id, talent_id, network, handle, followers, source, as_of, declared_side, origin) values
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-0000000000e2', 'youtube', '@arquivados154', 10, 'declared', current_date, 'agency', 'Perfil'),
+  ('c1540000-0000-4000-8000-0000000000a1', 'c1540000-0000-4000-8000-0000000000e4', 'youtube', '@revogados154', 10, 'declared', current_date, 'agency', 'Perfil'),
+  ('c1540000-0000-4000-8000-0000000000a3', 'c1540000-0000-4000-8000-0000000000e5', 'youtube', '@vitrines154', 10, 'declared', current_date, 'agency', 'Perfil');
+with q as (select id from public.talent_social_collect_queue('youtube', 1000))
+select tests.ok('S154 fila do YouTube: primeiro a conta da Indústria da página ativa, depois a do talento com login; fora o arquivado, o consentimento revogado, a vitrine e as outras redes',
+  (select array_agg(x.id::text order by x.ord) from public.talent_social_collect_queue('youtube', 1000) with ordinality as x(id, handle, url, ord)
+     where x.id in ((select v::uuid from t_s154 where k = 'yt'), (select v::uuid from t_s154 where k = 'login')))
+  = array[(select v from t_s154 where k = 'yt'), (select v from t_s154 where k = 'login')]
+  and not exists (select 1 from q join public.talent_social_accounts a on a.id = q.id where a.talent_id in
+        ('c1540000-0000-4000-8000-0000000000e2', 'c1540000-0000-4000-8000-0000000000e4', 'c1540000-0000-4000-8000-0000000000e5'))
+  and (select count(*) from public.talent_social_collect_queue('tiktok', 10)) = 0
+  and (select count(*) from public.talent_social_collect_queue('spotify', 10)) = 0
+  and (select count(*) from public.talent_social_collect_queue('instagram', 1)) = 1);
+select tests.login('c1540000-0000-4000-8000-000000000002', 'gestor@industria-s154.test');
+select tests.expect_error('S154 a gravação da leitura automática é só do service role (o Gestor não grava "API")',
+  $q$select public.talent_social_collected('[]'::jsonb)$q$, 'permission denied');
+select tests.su();
+insert into t_s154 select 'collected', public.talent_social_collected(jsonb_build_array(
+    jsonb_build_object('id', (select v from t_s154 where k = 'yt'), 'followers', 351000),
+    jsonb_build_object('id', (select v from t_s154 where k = 'ig'), 'error', 'not_available'),
+    jsonb_build_object('id', (select v from t_s154 where k = 'sp'), 'followers', 1)))::text;
+select tests.ok('S154 leitura do YouTube: o número vira "api" com a data de hoje (fuso da Groscove) e sem origem; no Instagram a API não deu o número: guarda o motivo e mantém o que a equipe digitou; Spotify não é lido por API',
+  (select v::int from t_s154 where k = 'collected') = 2
+  and (select followers = 351000 and metric_source = 'api' and origin is null and collect_error is null and collected_at is not null
+            and as_of = (now() at time zone 'America/Sao_Paulo')::date
+         from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'yt'))
+  and (select followers = 120000 and metric_source = 'manual' and origin = 'Perfil público no Instagram' and collect_error = 'not_available' and collected_at is not null
+         from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'ig'))
+  and (select followers = 3000 and collected_at is null from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'sp')));
+select tests.expect_error('S154 leitura inválida: número e motivo juntos', $q$select public.talent_social_collected('[{"id": "c1540000-0000-4000-8000-0000000000e1", "followers": 1, "error": "hidden"}]'::jsonb)$q$, 'invalid_input');
+select tests.expect_error('S154 ... motivo desconhecido', $q$select public.talent_social_collected('[{"id": "c1540000-0000-4000-8000-0000000000e1", "error": "quebrou"}]'::jsonb)$q$, 'invalid_input');
+select tests.expect_error('S154 ... número negativo', $q$select public.talent_social_collected('[{"id": "c1540000-0000-4000-8000-0000000000e1", "followers": -1}]'::jsonb)$q$, 'invalid_input');
+select tests.expect_error('S154 ... número quebrado', $q$select public.talent_social_collected('[{"id": "c1540000-0000-4000-8000-0000000000e1", "followers": 1.5}]'::jsonb)$q$, 'invalid_input');
+select tests.expect_error('S154 ... sem lista', $q$select public.talent_social_collected('{"id": "x"}'::jsonb)$q$, 'invalid_input');
+select tests.ok('S154 fila depois da leitura: a conta lida hoje vai para o fim (a nunca lida do talento com login passa na frente)',
+  (select array_agg(x.id::text order by x.ord) from public.talent_social_collect_queue('youtube', 1000) with ordinality as x(id, handle, url, ord)
+     where x.id in ((select v::uuid from t_s154 where k = 'yt'), (select v::uuid from t_s154 where k = 'login')))
+  = array[(select v from t_s154 where k = 'login'), (select v from t_s154 where k = 'yt')]);
+select tests.ok('S154 página da Dona depois da leitura: YouTube (API) entra na frente, na ordem da D12',
+  (select string_agg(x.network || ':' || coalesce(x.followers::text, '-') || ':' || x.metric_source, ',' order by x.ord)
+     from public.hero_public_numbers('c1540000-0000-4000-8000-0000000000c1') with ordinality as x(network, handle, url, followers, monthly_listeners, as_of, metric_source, ord))
+  = 'youtube:351000:api,instagram:120000:manual,tiktok:64000:manual,spotify:3000:manual');
+select tests.login('c1540000-0000-4000-8000-000000000002', 'gestor@industria-s154.test');
+select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', (select v::uuid from t_s154 where k = 'ig'),
+  jsonb_build_object('network', 'instagram', 'handle', 'dona.s154', 'url', 'https://www.instagram.com/dona.s154', 'followers', 125000,
+                     'as_of', current_date, 'origin', 'Perfil público no Instagram'));
+select tests.expect_error('S154 corrigir o número que veio da API também pede a origem',
+  $q$select public.talent_social_save('c1540000-0000-4000-8000-0000000000e1', (select v::uuid from t_s154 where k = 'yt'), jsonb_build_object('network', 'youtube', 'handle', '@donas154', 'followers', 360000, 'as_of', current_date))$q$,
+  'origin_required');
+select tests.su();
+select tests.ok('S154 corrigir à mão depois da API: volta a "manual" e limpa o motivo (a próxima leitura tenta de novo)',
+  (select followers = 125000 and metric_source = 'manual' and collect_error is null from public.talent_social_accounts where id = (select v::uuid from t_s154 where k = 'ig')));
+
+-- 5) seguir (A7): a dona não segue a própria página
+select tests.ok('S154 quem já seguia a própria página deixou de seguir quando a migração rodou, e a contagem pública acompanhou',
+  not exists (select 1 from public.hero_favorites where user_id = 'c1540000-0000-4000-8000-000000000004' and creator_id = 'c1540000-0000-4000-8000-0000000000c1')
+  and coalesce((select followers from public.creator_follower_counts where creator_id = 'c1540000-0000-4000-8000-0000000000c1'), 0)
+      = (select v::int from t_s154 where k = 'followers_before') - 1);
+select tests.login('c1540000-0000-4000-8000-000000000004', 'dona.s154@gmail.com');
+select tests.expect_error('S154 a dona não segue a própria página',
+  $q$insert into public.hero_favorites (user_id, creator_id) values ('c1540000-0000-4000-8000-000000000004', 'c1540000-0000-4000-8000-0000000000c1')$q$,
+  'row-level security');
+insert into public.hero_favorites (user_id, creator_id) values ('c1540000-0000-4000-8000-000000000004', 'c1540000-0000-4000-8000-0000000000c2');
+select tests.ok('S154 ... mas segue as outras', exists (select 1 from public.hero_favorites where creator_id = 'c1540000-0000-4000-8000-0000000000c2'));
+select tests.login('c1540000-0000-4000-8000-000000000005', 'fa.s154@gmail.com');
+insert into public.hero_favorites (user_id, creator_id) values ('c1540000-0000-4000-8000-000000000005', 'c1540000-0000-4000-8000-0000000000c1');
+select tests.expect_error('S154 ... ninguém segue página fora do ar (regra da 0054 mantida)',
+  $q$insert into public.hero_favorites (user_id, creator_id) values ('c1540000-0000-4000-8000-000000000005', 'c1540000-0000-4000-8000-0000000000c5')$q$,
+  'row-level security');
+select tests.su();
+select tests.ok('S154 o fã segue a Dona e a contagem pública sobe',
+  (select followers from public.creator_follower_counts where creator_id = 'c1540000-0000-4000-8000-0000000000c1') = (select v::int from t_s154 where k = 'followers_before'));
+
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

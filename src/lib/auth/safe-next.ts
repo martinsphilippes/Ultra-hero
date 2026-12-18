@@ -1,8 +1,12 @@
 // Caminhos para onde não faz sentido voltar após autenticar (/reset-password é destino legítimo da recuperação).
 const BLOCKED_PREFIXES = ["/auth/", "/login", "/signup", "/forgot-password"];
 
-/** Para onde todo login vai quando não há um destino pedido: a aba Hero. */
-export const LOGIN_HOME = "/personalities";
+/** A aba Hero (todos os Heros): onde fica quem não tem portal e o visitante que escolheu explorar. */
+export const HERO_TAB = "/personalities";
+
+/** D7 (Roadmap Belgos + Groscove v2): ponto de entrada depois do login — o Portal de quem tem portal; a aba Hero para os
+ *  demais (src/app/entrada/page.tsx decide). Todo login sem destino pedido vai para cá. */
+export const LOGIN_HOME = "/entrada";
 
 // Garante que `next` é um caminho relativo da mesma origem (evita open redirect).
 export function safeNext(next: unknown, fallback = "/"): string {
@@ -15,4 +19,11 @@ export function safeNext(next: unknown, fallback = "/"): string {
     return fallback;
   }
   return next;
+}
+
+/** Destino depois do login: o `next` pedido (seguro) ou a entrada (D7). A aba Hero sozinha não conta como destino
+ *  pedido: o "Entrar" de quem estava só olhando os Heros leva ao Portal de quem tem portal, como qualquer login. */
+export function safeLoginNext(next: unknown): string {
+  const target = safeNext(next, LOGIN_HOME);
+  return target === HERO_TAB ? LOGIN_HOME : target;
 }
