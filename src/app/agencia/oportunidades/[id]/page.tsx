@@ -16,6 +16,7 @@ import { formatDateTime } from "@/i18n/format";
 import { listAgencyBrands } from "@/lib/agency/queries";
 import { agencyCan } from "@/lib/agency/roles";
 import { requireAgency } from "@/lib/agency/server";
+import { PriorApprovalPanel } from "@/components/prior-approval/PriorApprovalPanel";
 import { formatCents } from "@/lib/deals/schemas";
 import { centsToBrl } from "@/lib/money/brl-input";
 import { choiceFromHeroInfo } from "@/lib/sponsorship/hero-pick";
@@ -93,6 +94,8 @@ export default async function AgencySponsorshipPage({ params }: Props) {
       </Link>
       <PageHeader title={o.title} description={o.audience === "all" ? t("audienceAll") : t("audienceSelected", { count: o.targetIds.length })} actions={<SponsorshipStatusBadge status={o.status} closedReason={o.closedReason} />} />
       {o.status === "draft" ? <SponsorshipDraftPanel id={o.id} hero={o.hero} /> : null}
+      {/* 0148: a oferta de cotas e as contrapropostas que esperam (ou passaram pela) aprovação da Presidência */}
+      <PriorApprovalPanel scope="sponsorship" id={o.id} agencyId={ctx.agency.id} />
       <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
         <HeroCard hero={o.hero} side="agency" />
         <SponsorshipFacts o={o} timeZone={tz} hidePerks />

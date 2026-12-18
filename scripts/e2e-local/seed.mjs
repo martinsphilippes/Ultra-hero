@@ -14,6 +14,8 @@ export const ACCOUNTS = [
   { key: "GROSCOVE", email: "groscove.e2e@groscove.test", name: "Gestora Groscove E2E", agencyRole: "admin" },
   { key: "GROSCOVE_STAFF", email: "equipe.e2e@groscove.test", name: "Equipe Groscove E2E", agencyRole: "staff" },
   { key: "BELGOS", email: "belgos.e2e@belgos.test", name: "Parceira Belgos E2E", agencyRole: null },
+  // 0148: a Presidência (quem decide a aprovação prévia; também aprova cadastros, 0141)
+  { key: "PRESIDENCY", email: "presidencia.e2e@groscove.test", name: "Presidência E2E", agencyRole: "admin", presidency: true },
   { key: "OUTSIDER", email: "fora.e2e@example.test", name: "Pessoa de Fora E2E", agencyRole: null },
 ];
 
@@ -56,6 +58,7 @@ try {
         await tx`insert into public.role_assignments (user_id, role, scope_type, scope_id)
                  values (${id}, 'agency', 'agency', ${agency}) on conflict (user_id, role, scope_id) do update set revoked_at = null`;
       }
+      if (account.presidency) await tx`insert into public.access_approvers (user_id) values (${id}) on conflict do nothing`;
       await tx`select public.account_claims_sync(${id})`;
     });
     lines.push(`E2E_${account.key}_EMAIL=${account.email}`);

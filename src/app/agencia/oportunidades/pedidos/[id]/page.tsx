@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AgencyCallReply, AgencyProposalBuilder } from "@/components/brand-call/AgencyCallPanels";
 import { CallSummary } from "@/components/brand-call/CallSummary";
 import { CallStatusBadge, CallTimeline, DeliverablesText } from "@/components/brand-call/shared";
+import { PriorApprovalPanel } from "@/components/prior-approval/PriorApprovalPanel";
 import { ProposalBadgeView } from "@/components/sponsorship/NegotiationView";
 import { ValueTermsView } from "@/components/value-model/ValueTermsView";
 import { Badge, PageHeader } from "@/components/ui";
@@ -51,6 +52,8 @@ export default async function AgencyBrandCallPage({ params }: Props) {
         }
       />
       <p className="type-caption text-fg-muted">{t("privacy")}</p>
+      {/* 0148: proposta e contraproposta que esperam (ou passaram pela) aprovação da Presidência */}
+      <PriorApprovalPanel scope="brand_call" id={call.id} agencyId={ctx.agency.id} />
       <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
         <div className="flex flex-col gap-3">
           <CallSummary call={call} budget={canValues ? "values" : "masked"} showBrand />

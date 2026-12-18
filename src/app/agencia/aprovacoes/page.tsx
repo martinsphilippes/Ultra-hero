@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { UserCheck } from "lucide-react";
+import type { ReactNode } from "react";
+import { ShieldCheck, UserCheck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDateTime } from "@/i18n/format";
-import { canApproveAccess, getPresidencyQueue } from "@/lib/access/presidency";
+import { PriorApprovalCard } from "@/components/prior-approval/PriorApprovalCard";
+import { PriorApprovalRulesForm } from "@/components/prior-approval/PriorApprovalForms";
+import { canApproveAccess, getPresidencyPendingCount, getPresidencyQueue } from "@/lib/access/presidency";
 import type { QueueItem } from "@/lib/access/status";
+import { getPriorApprovalPendingCount, getPriorApprovalQueue, getPriorApprovalRules } from "@/lib/prior-approval/server";
 import { cn } from "@/lib/utils";
 import { DecisionForm } from "./DecisionForm";
 
@@ -18,27 +22,45 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("queue") };
 }
 
-type SearchParams = Promise<{ aba?: string }>;
+type SearchParams = Promise<{ aba?: string; ver?: string }>;
+
+const pill = (active: boolean) =>
+  cn(
+    "inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold",
+    active ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-surface text-fg-muted hover:text-fg",
+  );
 
 // Fila de aprovação (0141/0146): toda conta nova espera aqui. Abrem a tela a Presidência e os ADMs (admin da plataforma e
 // Adm da indústria Groscove); o banco confere de novo a identidade em cada leitura e em cada decisão
 // (presidency_access_queue / presidency_access_decide). Vale a primeira decisão; "Decididos" mostra quem decidiu.
+// 0148: a mesma tela tem a seção "Envios para marcas" (?aba=envios): o que a Indústria Groscove quer mandar para a marca
+// espera a Presidência; sem decisão no prazo, vai também aos ADMs (as mesmas pessoas que aprovam cadastros).
 export default async function AccessApprovalsPage({ searchParams }: { searchParams: SearchParams }) {
   if (!(await canApproveAccess())) redirect("/agencia");
-  const { aba } = await searchParams;
+  const { aba, ver } = await searchParams;
+  const section = aba === "envios" ? "sends" : "accounts";
+  const [ta, accountsCount, sendsCount] = await Promise.all([getTranslations("priorApproval.tabs"), getPresidencyPendingCount(), getPriorApprovalPendingCount()]);
+
+  const sections = (
+    <nav aria-label={ta("sectionsLabel")} className="flex flex-wrap gap-2" data-testid="approvals-sections">
+      <Link href="/agencia/aprovacoes" aria-current={section === "accounts" ? "page" : undefined} className={pill(section === "accounts")} data-testid="approvals-section-accounts">
+        {ta("accounts")}
+        {accountsCount ? <Badge size="sm" variant="accent">{accountsCount}</Badge> : null}
+      </Link>
+      <Link href="/agencia/aprovacoes?aba=envios" aria-current={section === "sends" ? "page" : undefined} className={pill(section === "sends")} data-testid="approvals-section-sends">
+        {ta("sends")}
+        {sendsCount ? <Badge size="sm" variant="accent">{sendsCount}</Badge> : null}
+      </Link>
+    </nav>
+  );
+
+  if (section === "sends") return <SendsSection view={ver === "decididos" ? "decided" : "pending"} sections={sections} />;
+
   const view = aba === "decididos" ? "decided" : "pending";
   const [t, locale, queue] = await Promise.all([getTranslations("access"), getLocale() as Promise<Locale>, getPresidencyQueue(view)]);
 
   const tab = (key: "pending" | "decided", href: string, label: string) => (
-    <Link
-      href={href}
-      aria-current={view === key ? "page" : undefined}
-      className={cn(
-        "inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold",
-        view === key ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-surface text-fg-muted hover:text-fg",
-      )}
-      data-testid={`approvals-tab-${key}`}
-    >
+    <Link href={href} aria-current={view === key ? "page" : undefined} className={pill(view === key)} data-testid={`approvals-tab-${key}`}>
       {label}
     </Link>
   );
@@ -46,6 +68,7 @@ export default async function AccessApprovalsPage({ searchParams }: { searchPara
   return (
     <div className="flex flex-col gap-5" data-testid="presidency-approvals">
       <PageHeader title={t("queue.title")} description={t("queue.description")} />
+      {sections}
       <p className="type-body-sm text-fg-muted">{t("queue.emailHint")}</p>
       <nav aria-label={t("queue.tabsLabel")} className="flex flex-wrap gap-2">
         {tab("pending", "/agencia/aprovacoes", t("queue.tabPending"))}
@@ -66,6 +89,64 @@ export default async function AccessApprovalsPage({ searchParams }: { searchPara
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+// Envios para marcas (0148): a fila de quem decide (a Presidência vê tudo; o ADM, o que passou do prazo) ou os decididos.
+// Aprovar envia na hora, em nome de quem pediu; recusar e pedir ajuste não enviam. A regra fica embaixo: só a Presidência muda.
+async function SendsSection({ view, sections }: { view: "pending" | "decided"; sections: ReactNode }) {
+  const [t, queue, rules] = await Promise.all([getTranslations("priorApproval"), getPriorApprovalQueue(view), getPriorApprovalRules()]);
+  const hours = rules?.hours ?? 24;
+
+  return (
+    <div className="flex flex-col gap-5" data-testid="prior-approvals">
+      <PageHeader title={t("queue.title")} description={t("queue.description")} />
+      {sections}
+      {queue.available ? (
+        <p className="type-body-sm text-fg-muted" data-testid="prior-approvals-role" data-role={queue.role}>
+          {queue.role === "presidency" ? t("queue.rolePresidency", { hours }) : t("queue.roleAdmin")}
+        </p>
+      ) : null}
+      <nav aria-label={t("tabs.viewsLabel")} className="flex flex-wrap gap-2">
+        <Link href="/agencia/aprovacoes?aba=envios" aria-current={view === "pending" ? "page" : undefined} className={pill(view === "pending")} data-testid="prior-approvals-tab-pending">
+          {t("tabs.pending")}
+        </Link>
+        <Link
+          href="/agencia/aprovacoes?aba=envios&ver=decididos"
+          aria-current={view === "decided" ? "page" : undefined}
+          className={pill(view === "decided")}
+          data-testid="prior-approvals-tab-decided"
+        >
+          {t("tabs.decided")}
+        </Link>
+      </nav>
+      {!queue.available ? (
+        <div className="rounded-2xl border border-border bg-surface" data-testid="module-unavailable">
+          <EmptyState icon={<ShieldCheck />} title={t("queue.unavailable")} />
+        </div>
+      ) : queue.items.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-surface p-4 type-body-sm text-fg-muted" data-testid="prior-approvals-empty">
+          {view === "pending" ? t("queue.emptyPending") : t("queue.emptyDecided")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3" data-testid="prior-approvals-list">
+          {queue.items.map((item) => (
+            <li key={item.id}>
+              <PriorApprovalCard item={item} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {rules?.canEdit && rules.agencyId ? (
+        <details className="rounded-2xl border border-border bg-surface p-4" data-testid="prior-approval-rules-panel">
+          <summary className="cursor-pointer text-base font-semibold text-fg">{t("rules.title")}</summary>
+          <div className="mt-3 flex flex-col gap-3">
+            <p className="type-body-sm text-fg-muted">{t("rules.description")}</p>
+            <PriorApprovalRulesForm agencyId={rules.agencyId} rules={rules} />
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

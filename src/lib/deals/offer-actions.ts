@@ -6,11 +6,14 @@ import { z } from "zod";
 import { agencyFail } from "@/lib/agency/errors";
 import { requireAgency } from "@/lib/agency/server";
 import { requireBrand } from "@/lib/brand-portal/server";
+import { pendingApprovalMessage, withPriorApproval, type Gated } from "@/lib/prior-approval/server";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_HEROES_LIMIT, validateTerms } from "@/lib/value-model/model";
 
 // Proposta da marca no negócio (0106): a agência (só Adm) aceita ou contrapropõe; a marca (só o dono) aceita,
 // contrapropõe ou recusa a contraproposta. As RPCs conferem papel, vez e etapa de novo; aqui só a forma.
+// 0148: na Indústria com aprovação prévia, a contraproposta da agência espera a Presidência (o pedido guarda os mesmos
+// dados e, aprovado, o banco envia em nome de quem pediu).
 
 export type OfferResult = { ok: true; message: string; status: string } | { ok: false; error: string };
 
@@ -58,9 +61,27 @@ async function run(side: "agency" | "brand", input: Input): Promise<OfferResult>
   };
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc(side === "agency" ? "agency_deal_offer_reply" : "brand_deal_offer_reply", args);
+    const send = () => supabase.rpc(side === "agency" ? "agency_deal_offer_reply" : "brand_deal_offer_reply", args);
+    const { data, error, pendingApproval }: Gated<unknown> =
+      side === "agency" && counter
+        ? await withPriorApproval(
+            supabase,
+            "deal_offer_counter",
+            {
+              deal: args.p_deal,
+              amount_cents: args.p_amount_cents,
+              value_model: args.p_value_model,
+              max_heroes: args.p_max_heroes,
+              period_start: args.p_period_start,
+              period_end: args.p_period_end,
+              note: args.p_note,
+            },
+            send,
+          )
+        : await send();
     if (error) return agencyFail(error);
     refresh(d.dealId, d.requestId);
+    if (pendingApproval) return { ok: true, status: "pending_approval", message: await pendingApprovalMessage(pendingApproval.escalated) };
     const status = String(data ?? "");
     const t = await getTranslations("dealOffer.done");
     return { ok: true, status, message: t(status === "agreed" ? "agreed" : status === "declined" ? "declined" : "countered") };

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { agencyFail } from "@/lib/agency/errors";
 import { requireUser } from "@/lib/auth/session";
+import { schedulePushDispatch } from "@/lib/push/schedule";
 import { createClient } from "@/lib/supabase/server";
 import { PLAN_FIELDS, PLAN_FILE_MAX_BYTES, PRIORITIES, PROJECT_STATUSES, STEP_STATUSES, canBeContract, guessPlanMime } from "./format";
 
@@ -18,7 +19,8 @@ const uuid = z.uuid();
 const number = z.number().int().min(1).max(999);
 const cents = z.number().int().min(0).max(100_000_000_000).nullable();
 
-/** As duas portas do plano (Groscove e parceira) mostram o mesmo projeto: as duas se atualizam. */
+/** As duas portas do plano (Groscove e parceira) mostram o mesmo projeto: as duas se atualizam. 0148: os avisos que a
+ *  mudança gerou (situação, prazo, responsáveis, comentário, arquivo) saem por push logo depois da resposta. */
 function revalidatePlan(n?: number) {
   revalidatePath(BASE);
   revalidatePath(PARTNER_BASE);
@@ -26,6 +28,7 @@ function revalidatePlan(n?: number) {
     revalidatePath(`${BASE}/${n}`);
     revalidatePath(`${PARTNER_BASE}/${n}`);
   }
+  schedulePushDispatch();
 }
 
 const planSchema = z.object(Object.fromEntries(PLAN_FIELDS.map((f) => [f, z.string().trim().max(1000)])) as Record<(typeof PLAN_FIELDS)[number], z.ZodString>).partial();
@@ -226,6 +229,7 @@ export async function addPlanPartnerMemberAction(input: { partnerId: string; ema
   const { error } = await supabase.rpc("group_project_partner_member_add", { p_partner: parsed.data.partnerId, p_email: parsed.data.email, p_name: parsed.data.name || null });
   if (error) return agencyFail(error);
   revalidatePath(PARTNERS_PATH);
+  schedulePushDispatch();
   return { ok: true };
 }
 

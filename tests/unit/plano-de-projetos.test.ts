@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { icuArgumentNames } from "../../scripts/icu-arguments";
 import { agencyNavKeys } from "@/lib/agency/roles";
 import { PLAN_FIELDS, STAGE_KEYS, countByPriority, formatScore, nextStepStatus, parsePlan, progressPercent } from "@/lib/group-projects/format";
 
@@ -245,7 +246,10 @@ describe("sino (avisos do plano e tokens)", () => {
       const kinds = msgs(locale, "inbox").kinds as Record<string, { title: string; body: string }>;
       for (const [kind, text] of Object.entries(kinds)) {
         for (const s of [text.title, text.body]) {
-          for (const m of s.matchAll(/\{\s*([a-zA-Z_]+)\s*[,}]/g)) expect(known.has(m[1]), `${locale} ${kind}: {${m[1]}}`).toBe(true);
+          // argumentos de verdade (o texto de um ramo de select, mesmo de uma palavra só, não conta)
+          const names = icuArgumentNames(s);
+          expect(names, `${locale} ${kind}: ICU que não fecha`).not.toBeNull();
+          for (const name of names ?? []) expect(known.has(name), `${locale} ${kind}: {${name}}`).toBe(true);
         }
       }
     }

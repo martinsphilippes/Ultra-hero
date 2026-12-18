@@ -3,6 +3,7 @@ import { FileSignature } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { TermsPanel } from "@/components/execution/TermsPanel";
 import { DealPaymentPlanCard } from "@/components/finance/PaymentPlan";
+import { PriorApprovalPanel } from "@/components/prior-approval/PriorApprovalPanel";
 import { EmptyState } from "@/components/ui";
 import { zonedDayKey } from "@/lib/calendar/grid";
 import { listDealTalents } from "@/lib/deals/queries";
@@ -48,6 +49,8 @@ export default async function DealTermsPage({ params }: Props) {
       {plan && plan.enabled && ["approved", "contracting", "production", "closed"].includes(deal.stage) ? (
         <DealPaymentPlanCard dealId={deal.id} view={plan} today={zonedDayKey(new Date(), ctx.agency.timezone || "America/Sao_Paulo")} />
       ) : null}
+      {/* 0148: termos que esperam (ou passaram pela) aprovação da Presidência antes de ir para a marca */}
+      <PriorApprovalPanel scope="deal" id={deal.id} agencyId={ctx.agency.id} actions={["terms_send"]} />
       <TermsPanel portal="agency" dealId={deal.id} stage={deal.stage} terms={exec.data?.terms ?? []} canEdit={canEdit} isManager={isManager} talents={confirmed.map((x) => ({ dealTalentId: x.id, name: x.talent.name, hasLogin: x.talent.hasLogin }))} segments={segmentRows ?? []} agencyId={ctx.agency.id} canStoreDocs={!ctx.agency.isDemo} />
     </div>
   );

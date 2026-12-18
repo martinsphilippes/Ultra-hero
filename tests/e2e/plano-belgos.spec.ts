@@ -190,6 +190,10 @@ test.describe("plano de projetos com a Belgos (0147)", () => {
     await page.goto("/projetos/avisos?aba=avisos");
     await expect(page.getByTestId("inbox-item").filter({ hasText: "Acesso ao Plano de projetos da Groscove" })).toBeVisible();
     await expect(page.getByTestId("inbox-item").filter({ hasText: "Uma microetapa ficou com você" }).first()).toBeVisible();
+    // 0148: o comentário e o anexo que a Groscove abriu para a Belgos chegam no sino (um aviso, ou um só com a contagem)
+    await expect(
+      page.getByTestId("inbox-item").filter({ hasText: /Comentário novo|Arquivo novo|novidades em/ }).filter({ hasText: PROJECT_NAME }).first(),
+    ).toBeVisible();
     // aba Portal: com um portal só (o da organização parceira), abre direto no plano
     await page.goto("/portais");
     await expect(page).toHaveURL(/\/projetos\/plano$/);

@@ -107,7 +107,8 @@
     "already_signed": "These terms have already been signed.",
     "terms_changed": "The terms changed while you were reading. Open them again and check.",
     "invalid_tax_id": "Invalid CPF or CNPJ. Check the numbers.",
-    "name_required": "Type your full name (first and last name)."
+    "name_required": "Type your full name (first and last name).",
+    "approval_pending": "This send is already waiting for approval. Wait for the decision."
   },
   "values": {
     "demoLockedKit": "Example industry: the public link stays off (preview only)."

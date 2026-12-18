@@ -10,12 +10,15 @@ import { requireUser } from "@/lib/auth/session";
 import { requireBrand } from "@/lib/brand-portal/server";
 import { toZonedIso } from "@/lib/deals/schemas";
 import { rightsPayload } from "@/lib/offer/rights";
+import { pendingApprovalMessage, withPriorApproval } from "@/lib/prior-approval/server";
 import { createClient } from "@/lib/supabase/server";
 import { talentFail } from "@/lib/talent/errors";
 import { closeSchema, decideSchema, publishSchema, recordAcceptanceSchema, submitSchema, taskDecideSchema, taskSaveSchema, taskStatusSchema, termsSchema, type TaskSaveInput } from "./vocab";
 
 // Execução (0068): termos, contratação, tarefas e entregas. O servidor valida a forma e chama as RPCs; o banco
 // decide o lado (agência, marca ou creator) e as transições. Nada aqui carrega valor.
+// 0148: na Indústria com aprovação prévia, mandar os termos e a entrega para a marca espera a Presidência (o pedido guarda
+// os mesmos dados; aprovado, o banco envia em nome de quem pediu — inclusive pelo lado do Hero).
 
 export type ExecResult = { ok: true; message: string; id?: string; count?: number } | { ok: false; error: string };
 export type ExecPortal = "agency" | "brand" | "office";
@@ -56,11 +59,14 @@ export async function sendTermsAction(input: { termsId: string; dealId: string }
   if (!parsed.success) return agencyFail("invalid_input");
   try {
     const supabase = await createClient();
-    const { error } = await supabase.rpc("agency_terms_send", { p_terms: parsed.data.termsId });
+    const { error, pendingApproval } = await withPriorApproval(supabase, "terms_send", { terms: parsed.data.termsId }, () =>
+      supabase.rpc("agency_terms_send", { p_terms: parsed.data.termsId }),
+    );
     if (error) return agencyFail(error);
+    revalidateDeal("agency", parsed.data.dealId);
+    if (pendingApproval) return { ok: true, message: await pendingApprovalMessage(pendingApproval.escalated) };
     // termos para assinar: marca (dono) e influenciadores também por e-mail (0084)
     await dispatchWorkEmails();
-    revalidateDeal("agency", parsed.data.dealId);
     const t = await getTranslations("agency.terms");
     return { ok: true, message: t("sent") };
   } catch (error) {
@@ -198,13 +204,21 @@ export async function submitDeliverableAction(portal: "agency" | "office", input
   try {
     const supabase = await createClient();
     // com checklist (o creator sempre manda; a agência pelo creator sem login pode não mandar)
-    const { data, error } = d.checks
-      ? await supabase.rpc("deliverable_submit_checked", { p_deliverable: d.deliverableId, p_url: d.url || "", p_document: d.documentId || null, p_note: d.note || "", p_checks: d.checks })
-      : await supabase.rpc("deliverable_submit", { p_deliverable: d.deliverableId, p_url: d.url || undefined, p_document: d.documentId || undefined, p_note: d.note || undefined });
+    const send = async () =>
+      d.checks
+        ? await supabase.rpc("deliverable_submit_checked", { p_deliverable: d.deliverableId, p_url: d.url || "", p_document: d.documentId || null, p_note: d.note || "", p_checks: d.checks })
+        : await supabase.rpc("deliverable_submit", { p_deliverable: d.deliverableId, p_url: d.url || undefined, p_document: d.documentId || undefined, p_note: d.note || undefined });
+    const { data, error, pendingApproval } = await withPriorApproval(
+      supabase,
+      "deliverable_submit",
+      { deliverable: d.deliverableId, url: d.url || null, document: d.documentId || null, note: d.note || "", checks: d.checks ?? null },
+      send,
+    );
     if (error) return fail(portal, error);
+    revalidateDeal(portal, input.dealId, input.requestId, input.dealTalentId);
+    if (pendingApproval) return { ok: true, message: await pendingApprovalMessage(pendingApproval.escalated) };
     // entrega aguardando a marca: também por e-mail (0084)
     await dispatchWorkEmails();
-    revalidateDeal(portal, input.dealId, input.requestId, input.dealTalentId);
     const t = await getTranslations("commercial.deliverables");
     return { ok: true, message: t("submitted"), id: data ?? undefined };
   } catch (error) {

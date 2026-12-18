@@ -12,6 +12,7 @@ import { PaymentPlanSummary } from "@/components/finance/PaymentPlan";
 import { CampaignCreate } from "@/components/hero-work/CampaignCreate";
 import { CampaignPublishedToast } from "@/components/hero-work/CampaignPublishedToast";
 import { MusicPanel } from "@/components/media/MusicPanel";
+import { PriorApprovalPanel } from "@/components/prior-approval/PriorApprovalPanel";
 import { TrackingPanel } from "@/components/media/TrackingPanel";
 import { ConflictAlert } from "@/components/offer/ConflictAlert";
 import { CounterofferPanel } from "@/components/offer/CounterofferPanel";
@@ -276,6 +277,8 @@ export default async function OpportunityPage({ params, searchParams }: Props) {
                   </div>
                 ) : null}
               </section>
+              {/* 0148: na Groscove, a entrega do Hero passa pela aprovação da Presidência antes de ir para a marca */}
+              <PriorApprovalPanel scope="deal" id={o.deal.id} agencyId={null} actions={["deliverable_submit"]} />
               <section id="entregas" className={`${card} scroll-mt-20`} aria-labelledby="opp-execution" data-testid="opportunity-execution">
                 <h3 id="opp-execution" className="text-base font-semibold text-fg">
                   {tx("deliverablesTitle")}

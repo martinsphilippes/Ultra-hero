@@ -764,6 +764,10 @@
       "office_updates": {
         "label": "Avisos do Portal do Hero",
         "description": "Oportunidades, tarefas e entregas da indústria que cuida da sua carreira."
+      },
+      "work_updates": {
+        "label": "Avisos de trabalho",
+        "description": "Aprovação de envios, plano de projetos, tarefas e rodadas de negociação. No celular, chegam com o canal Push ligado."
       }
     },
     "transactional": {

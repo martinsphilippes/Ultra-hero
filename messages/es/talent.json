@@ -107,7 +107,8 @@
     "already_signed": "Estos términos ya fueron firmados.",
     "terms_changed": "Los términos cambiaron mientras leías. Ábrelos de nuevo y revisa.",
     "invalid_tax_id": "CPF o CNPJ inválido. Revisa los números.",
-    "name_required": "Escribe tu nombre completo (nombre y apellido)."
+    "name_required": "Escribe tu nombre completo (nombre y apellido).",
+    "approval_pending": "Este envío ya está esperando la aprobación. Espera la decisión."
   },
   "values": {
     "demoLockedKit": "Industria de ejemplo: el enlace público queda desactivado (solo la vista previa)."

@@ -2,6 +2,7 @@ import { getOriginFromRequest } from "@/lib/auth/origin";
 import { drainEmailOutbox } from "@/lib/email/outbox";
 import { collectYouTubeMetrics } from "@/lib/media/youtube-collect";
 import { drainPushOutbox } from "@/lib/push/dispatch";
+import { escalatePriorApprovals } from "@/lib/push/scans";
 import { runCronJob } from "../_lib/cron";
 import { cleanupAgencyDocOrphans, cleanupPlanOrphans, cleanupRoomOrphans } from "../_lib/agency-docs";
 
@@ -16,6 +17,7 @@ import { cleanupAgencyDocOrphans, cleanupPlanOrphans, cleanupRoomOrphans } from 
 // 0108: condições de pagamento — refaz o previsto, acompanha as datas relativas (entrega/publicação) e avisa o repasse
 // ao Hero (3 dias antes, no dia e vencido) para o Hero e para o Adm.
 // 0111: ciclos dos serviços recorrentes (recurrence_scan) e lembrete de insights do publipost (insights_reminder_scan).
+// 0148: prazo do plano de projetos (group_project_due_scan) e escalada da aprovação prévia (prior_approval_escalate_scan).
 // Cada passo que depende da 0069 pula com "not_migrated" enquanto a migração não chega ao banco.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -108,6 +110,18 @@ async function handler(request: Request) {
     } else {
       out.insights = insights.data;
     }
+    // 0148: plano de projetos — microetapa e projeto vencendo em até 3 dias e atrasados (um aviso por estado e prazo)
+    const planDue = await admin.rpc("group_project_due_scan");
+    if (planDue.error) {
+      if (!NOT_MIGRATED.has(planDue.error.code ?? "")) throw new Error(planDue.error.message);
+      out.plan_due_skipped = "not_migrated";
+    } else {
+      out.plan_due_notified = Number(planDue.data ?? 0);
+    }
+    // 0148: aprovação prévia sem decisão da Presidência no prazo vai também aos ADMs (a Presidência é avisada)
+    const escalated = await escalatePriorApprovals(admin);
+    if (escalated === "not_migrated") out.prior_approvals_skipped = "not_migrated";
+    else out.prior_approvals_escalated = escalated;
     try {
       Object.assign(out, await collectYouTubeMetrics(admin));
     } catch (error) {

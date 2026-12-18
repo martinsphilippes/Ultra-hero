@@ -4,7 +4,11 @@ import { BellRing } from "lucide-react";
 import { NotificationPreferencesForm } from "@/components/me/NotificationPreferencesForm";
 import { DEFAULT_NOTIFICATION_PREFERENCES, NOTIFICATION_PREFERENCE_KEYS, type NotificationPreferences } from "@/components/me/notifications/constants";
 import { PageHeader } from "@/components/ui";
+import { canApproveAccess } from "@/lib/access/presidency";
+import { getAgencyContext } from "@/lib/agency/server";
 import { getRoles, requireUser } from "@/lib/auth/session";
+import { myPlanPartner } from "@/lib/group-projects/queries";
+import { getTalentContext } from "@/lib/talent/server";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +21,17 @@ export async function generateMetadata(): Promise<Metadata> {
 // Mensagens transacionais não têm opt-out e aparecem só como leitura.
 export default async function NotificationsPage() {
   const user = await requireUser("/profile/notifications");
-  const [t, tc, roles] = await Promise.all([getTranslations("me.notifications"), getTranslations("common"), getRoles()]);
+  const [t, tc, roles, agency, talent, partner, approver] = await Promise.all([
+    getTranslations("me.notifications"),
+    getTranslations("common"),
+    getRoles(),
+    getAgencyContext(),
+    getTalentContext(),
+    myPlanPartner(),
+    canApproveAccess(),
+  ]);
+  // 0148: "avisos de trabalho" para quem trabalha numa Indústria, é Hero dela, é parceiro do plano ou aprova
+  const work = agency.state === "ok" || talent.state === "ok" || partner !== null || approver;
   const supabase = await createClient();
   // "*": num banco sem a 0061 a coluna auction_outbid ainda não existe (fica com o padrão, desligada)
   const { data, error } = await supabase.from("notification_preferences").select("*").eq("user_id", user.id).maybeSingle();
@@ -42,7 +56,7 @@ export default async function NotificationsPage() {
         </div>
       </section>
 
-      <NotificationPreferencesForm initial={initial} roles={roles.map((r) => r.role)} />
+      <NotificationPreferencesForm initial={initial} roles={[...roles.map((r) => r.role), ...(work ? ["work"] : [])]} />
     </div>
   );
 }

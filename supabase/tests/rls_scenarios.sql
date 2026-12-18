@@ -15,6 +15,14 @@ create or replace function public.access_approver_ids()
 returns setof uuid language sql stable security definer set search_path = '' as $$
   select a.user_id from public.access_approvers a
 $$;
+-- 0148: os avisos do plano por gatilho e a aprovação prévia só entram na S148 (as seções antigas reaplicam migrações com a
+-- lista de tipos de aviso da época, sem os tipos novos): gatilhos desligados e a regra da Groscove do seed desligada até lá.
+-- O \ir da S148 recria tudo; o rollback do fim desfaz.
+alter table public.group_project_steps disable trigger trg_group_project_steps_notify;
+alter table public.group_projects disable trigger trg_group_projects_notify;
+alter table public.group_project_comments disable trigger trg_group_project_comments_notify;
+alter table public.group_project_files disable trigger trg_group_project_files_notify;
+update public.prior_approval_settings set enabled = false;
 
 create schema if not exists tests;
 grant usage on schema tests to anon, authenticated;
@@ -20847,6 +20855,566 @@ delete from public.agencies where id::text like 'c1470000-%';
 update public.agencies set slug = 'groscove' where slug = 'groscove-antes-s147';
 delete from auth.users where id::text like 'c1470000-%';
 drop table t_s147;
+
+-- ================================================================ S148 · Aprovação prévia pela Presidência e avisos do plano e de trabalho (0148)
+-- O que a Indústria Groscove manda para a marca (contraproposta, proposta, oferta de cotas, entrega e termos) espera a
+-- Presidência: a função de envio recusa com approval_required; o pedido valida a seco (a própria função roda e é
+-- desfeita), guarda o resumo e avisa. Aprovar envia em nome de quem pediu; recusar e pedir ajuste não enviam; sempre com
+-- comentário. Em 24 h vai também aos ADMs e a Presidência é avisada. Nada se apaga. Plano: avisos por gatilho (situação,
+-- prazo, responsáveis, comentário, arquivo) sem repetição e a varredura de prazo. Push de trabalho na fila da 0054.
+select tests.su();
+update public.agencies set slug = 'groscove-antes-s148' where slug = 'groscove';
+insert into auth.users (id, email) values
+  ('c1480000-0000-4000-8000-000000000001', 'jon@s148.test'),
+  ('c1480000-0000-4000-8000-000000000002', 'ana@s148.test'),
+  ('c1480000-0000-4000-8000-000000000003', 'gil@s148.test'),
+  ('c1480000-0000-4000-8000-000000000004', 'caio@s148.test'),
+  ('c1480000-0000-4000-8000-000000000005', 'xavier@s148.test'),
+  ('c1480000-0000-4000-8000-000000000006', 'hugo@s148.test'),
+  ('c1480000-0000-4000-8000-000000000007', 'bia@s148.test'),
+  ('c1480000-0000-4000-8000-000000000008', 'ze@s148.test'),
+  ('c1480000-0000-4000-8000-000000000009', 'paula@belgos-s148.test'),
+  ('c1480000-0000-4000-8000-000000000010', 'rui@belgos-s148.test'),
+  ('c1480000-0000-4000-8000-000000000011', 'otto@s148.test');
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S148' where user_id::text like 'c1480000-%';
+insert into public.agencies (id, slug, name) values
+  ('c1480000-0000-4000-8000-0000000000a1', 'groscove', 'Groscove S148'),
+  ('c1480000-0000-4000-8000-0000000000a2', 's148-outra', 'Outra S148');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  ('c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-000000000001', 'admin', 'Jon S148'),
+  ('c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-000000000002', 'admin', 'Ana S148'),
+  ('c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-000000000003', 'manager', 'Gil S148'),
+  ('c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-000000000004', 'staff', 'Caio S148'),
+  ('c1480000-0000-4000-8000-0000000000a2', 'c1480000-0000-4000-8000-000000000011', 'admin', 'Otto S148');
+insert into public.role_assignments (user_id, role, scope_type) values ('c1480000-0000-4000-8000-000000000005', 'admin', 'global');
+insert into public.access_approvers (user_id) values ('c1480000-0000-4000-8000-000000000001');
+insert into public.brands (id, slug, name, site_url) values ('c1480000-0000-4000-8000-0000000000b1', 's148-marca', 'Marca S148', 'https://m.s148.test');
+insert into public.agency_brands (agency_id, brand_id) values ('c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1');
+insert into public.brand_members (brand_id, user_id, role, display_name) values
+  ('c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-000000000007', 'owner', 'Bia S148');
+insert into public.talent_profiles (id, agency_id, display_name, user_id, consent_at) values
+  ('c1480000-0000-4000-8000-0000000000c1', 'c1480000-0000-4000-8000-0000000000a1', 'Hugo S148', 'c1480000-0000-4000-8000-000000000006', now() - interval '30 days');
+insert into public.campaign_requests (id, agency_id, brand_id, origin, title, status, submitted_at, deliverables, period_start, period_end) values
+  ('c1480000-0000-4000-8000-0000000000d1', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'brand', 'Oferta S148', 'converted', now() - interval '3 days',
+   '[{"kind": "reels", "quantity": 1, "network": "instagram"}]', current_date + 10, current_date + 20),
+  ('c1480000-0000-4000-8000-0000000000d2', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'brand', 'Entrega S148', 'converted', now() - interval '9 days',
+   '[{"kind": "reels", "quantity": 1, "network": "instagram"}]', current_date - 5, current_date + 20),
+  ('c1480000-0000-4000-8000-0000000000d3', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'brand', 'Termos S148', 'converted', now() - interval '6 days',
+   '[{"kind": "reels", "quantity": 1, "network": "instagram"}]', current_date + 5, current_date + 20);
+insert into public.campaign_request_budgets (agency_id, brand_id, request_id, budget_min_cents, budget_max_cents) values
+  ('c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000d1', 200000, 300000);
+insert into public.deals (id, agency_id, brand_id, request_id, title, stage, brand_visible, owner_id) values
+  ('c1480000-0000-4000-8000-0000000000e1', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000d1', 'Negócio Oferta S148', 'consultation', true, 'c1480000-0000-4000-8000-000000000003'),
+  ('c1480000-0000-4000-8000-0000000000e2', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000d2', 'Negócio Entrega S148', 'production', true, 'c1480000-0000-4000-8000-000000000003'),
+  ('c1480000-0000-4000-8000-0000000000e3', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000d3', 'Negócio Termos S148', 'approved', true, 'c1480000-0000-4000-8000-000000000003');
+insert into public.deal_talents (id, agency_id, deal_id, talent_id, status, consulted_at) values
+  ('c1480000-0000-4000-8000-0000000000f1', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000e1', 'c1480000-0000-4000-8000-0000000000c1', 'interested', now() - interval '1 day'),
+  ('c1480000-0000-4000-8000-0000000000f2', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000e2', 'c1480000-0000-4000-8000-0000000000c1', 'contracted', now() - interval '8 days'),
+  ('c1480000-0000-4000-8000-0000000000f3', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000e3', 'c1480000-0000-4000-8000-0000000000c1', 'proposed', now() - interval '5 days');
+insert into public.deliverables (id, agency_id, brand_id, deal_id, deal_talent_id, talent_id, kind, network, title) values
+  ('c1480000-0000-4000-8000-000000000071', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000e2',
+   'c1480000-0000-4000-8000-0000000000f2', 'c1480000-0000-4000-8000-0000000000c1', 'reels', 'instagram', 'Reels S148'),
+  ('c1480000-0000-4000-8000-000000000072', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000e2',
+   'c1480000-0000-4000-8000-0000000000f2', 'c1480000-0000-4000-8000-0000000000c1', 'stories', 'instagram', 'Stories S148');
+insert into public.deal_terms (id, agency_id, brand_id, deal_id, version, summary) values
+  ('c1480000-0000-4000-8000-000000000081', 'c1480000-0000-4000-8000-0000000000a1', 'c1480000-0000-4000-8000-0000000000b1', 'c1480000-0000-4000-8000-0000000000e3', 1,
+   'Termos do negócio S148: uso por 6 meses no Instagram.');
+-- a Groscove de teste ganha a regra (a 0148 semeia a agência de slug groscove) e os gatilhos do plano voltam
+\ir ../migrations/0148_aprovacao_previa_avisos.sql
+alter table public.group_project_steps enable trigger trg_group_project_steps_notify;
+alter table public.group_projects enable trigger trg_group_projects_notify;
+alter table public.group_project_comments enable trigger trg_group_project_comments_notify;
+alter table public.group_project_files enable trigger trg_group_project_files_notify;
+create temp table t_s148 (k text primary key, v text);
+grant all on t_s148 to anon, authenticated, service_role;
+
+select tests.ok('S148 estrutura: tabelas com RLS e fechadas para a API, funções do site só para quem entra, internas fechadas, search_path fixo',
+  (select bool_and(c.relrowsecurity) from pg_class c where c.oid in ('public.prior_approval_settings'::regclass, 'public.prior_approvals'::regclass, 'public.prior_approval_events'::regclass))
+  and not has_table_privilege('authenticated', 'public.prior_approvals', 'select')
+  and not has_table_privilege('authenticated', 'public.prior_approval_events', 'select')
+  and not has_table_privilege('authenticated', 'public.prior_approval_settings', 'select')
+  and not has_table_privilege('anon', 'public.prior_approvals', 'select')
+  and has_function_privilege('authenticated', 'public.prior_approval_request(text, jsonb, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.prior_approval_decide(uuid, text, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.prior_approvals_queue(text)', 'execute')
+  and not has_function_privilege('anon', 'public.prior_approval_request(text, jsonb, text)', 'execute')
+  and not has_function_privilege('anon', 'public.prior_approvals_queue(text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.prior_approval_gate(uuid, text, text, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.prior_approval_dispatch(text, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.prior_approval_escalate_scan()', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_due_scan()', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_notice(uuid, text, uuid, text, jsonb, text, boolean)', 'execute')
+  and has_function_privilege('service_role', 'public.group_project_due_scan()', 'execute')
+  and has_function_privilege('service_role', 'public.prior_approval_escalate_scan()', 'execute')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
+        and (p.proname like 'prior_approval%' or p.proname in ('group_project_people', 'group_project_notice', 'group_project_activity', 'group_project_due_scan',
+                                                               'group_project_steps_notify', 'group_projects_notify', 'group_project_comments_notify',
+                                                               'group_project_files_notify', 'inbox_kind_work_pushes'))
+        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')) = 0);
+select tests.ok('S148 as 7 funções de envio têm a trava, com o mesmo nome, assinatura e retorno',
+  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc like '%public.prior_approval_gate(%'
+     and p.proname in ('agency_deal_offer_reply', 'agency_brand_call_reply', 'agency_sponsorship_reply', 'agency_brand_call_proposal_send',
+                       'agency_sponsorship_publish', 'deliverable_submit_checked', 'agency_terms_send')) = 7
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('agency_deal_offer_reply', 'agency_brand_call_reply',
+       'agency_sponsorship_reply', 'agency_brand_call_proposal_send', 'agency_sponsorship_publish', 'deliverable_submit_checked', 'agency_terms_send', 'deliverable_submit')) = 8
+  and to_regprocedure('public.agency_deal_offer_reply(uuid, text, bigint, text, integer, date, date, text)') is not null
+  and to_regprocedure('public.deliverable_submit_checked(uuid, text, uuid, text, jsonb)') is not null);
+select tests.ok('S148 a Groscove nasce com a regra ligada (os 3 grupos, 24 h); a outra Indústria não tem regra',
+  exists (select 1 from public.prior_approval_settings s where s.agency_id = 'c1480000-0000-4000-8000-0000000000a1'
+          and s.enabled and s.offers and s.materials and s.contracts and s.escalate_after_hours = 24)
+  and not exists (select 1 from public.prior_approval_settings s where s.agency_id = 'c1480000-0000-4000-8000-0000000000a2'));
+select tests.ok('S148 quem decide: a Presidência; ADMs = Adm da Groscove e ADM da plataforma (fora a Presidência); os demais, ninguém',
+  public.prior_approval_role('c1480000-0000-4000-8000-000000000001') = 'presidency'
+  and public.prior_approval_role('c1480000-0000-4000-8000-000000000002') = 'admin'
+  and public.prior_approval_role('c1480000-0000-4000-8000-000000000005') = 'admin'
+  and public.prior_approval_role('c1480000-0000-4000-8000-000000000003') is null
+  and public.prior_approval_role('c1480000-0000-4000-8000-000000000011') is null
+  and public.prior_approval_role(null) is null);
+
+-- a trava: o Adm (que não é a Presidência) não envia a contraproposta direto; nada é gravado
+select tests.login('c1480000-0000-4000-8000-000000000002', 'ana@s148.test');
+select tests.ok('S148 regra para o Adm: vale para ele e ele não muda a regra',
+  public.prior_approval_rules('c1480000-0000-4000-8000-0000000000a1') @> '{"enabled": true, "offers": true, "materials": true, "contracts": true, "hours": 24, "applies_to_me": true, "can_edit": false}');
+select tests.expect_error('S148 Adm contrapropõe à marca: approval_required',
+  $q$select public.agency_deal_offer_reply('c1480000-0000-4000-8000-0000000000e1', 'counter', 350000, 'fixo', null, null, null, 'Inclui 2 Heros')$q$, 'approval_required');
+select tests.expect_error('S148 a trava vem depois da permissão: Adm sem a regra ainda recebe invalid_input pela ação inválida',
+  $q$select public.agency_deal_offer_reply('c1480000-0000-4000-8000-0000000000e1', 'decline', null, null, null, null, null, 'x')$q$, 'invalid_input');
+select tests.expect_error('S148 Adm não muda a regra (só a Presidência)',
+  $q$select public.prior_approval_settings_save('c1480000-0000-4000-8000-0000000000a1', '{"enabled": false}')$q$, 'forbidden');
+
+-- pedido: valida a seco, guarda o resumo, avisa a Presidência
+select tests.ok('S148 Adm pede a aprovação da contraproposta (aguardando, sem escalar)',
+  public.prior_approval_request('deal_offer_counter', '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 350000, "value_model": "fixo", "note": "Inclui 2 Heros"}', 'Jon, pode aprovar?')
+  @> '{"status": "pending", "escalated": false}');
+select tests.su();
+insert into t_s148 select 'pa1', id::text from public.prior_approvals where action = 'deal_offer_counter' and subject_id = 'c1480000-0000-4000-8000-0000000000e1' and status = 'pending';
+select tests.ok('S148 pedido guardado: grupo, item, quem pediu, nota, resumo com o que vai e o que a marca pediu, prazo de 24 h, evento "pedido"',
+  (select count(*) from public.prior_approvals a where a.id = (select v::uuid from t_s148 where k = 'pa1')
+     and a.agency_id = 'c1480000-0000-4000-8000-0000000000a1' and a.category = 'offers' and a.scope_type = 'deal' and a.scope_id = 'c1480000-0000-4000-8000-0000000000e1'
+     and a.deal_id = 'c1480000-0000-4000-8000-0000000000e1' and a.brand_id = 'c1480000-0000-4000-8000-0000000000b1' and a.title = 'Negócio Oferta S148'
+     and a.requester_id = 'c1480000-0000-4000-8000-000000000002' and a.requester_label = 'Ana S148' and a.requester_side = 'agency'
+     and a.request_note = 'Jon, pode aprovar?' and a.run_token is null and a.escalated_at is null
+     and a.escalate_at between now() + interval '23 hours 59 minutes' and now() + interval '24 hours 1 minute'
+     and a.summary @> '{"deal": "Negócio Oferta S148", "brand": "Marca S148", "proposal": {"amount_cents": 350000, "value_model": "fixo", "note": "Inclui 2 Heros"}, "current": {"amount_cents": 300000}}'
+     and a.args @> '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 350000}') = 1
+  and (select string_agg(e.event || ':' || e.actor_label || ':' || e.comment, ',' order by e.id) from public.prior_approval_events e
+        where e.approval_id = (select v::uuid from t_s148 where k = 'pa1')) = 'requested:Ana S148:Jon, pode aprovar?');
+select tests.ok('S148 a validação a seco não deixou rastro: nenhuma rodada, etapa igual, marca sem aviso',
+  not exists (select 1 from public.deal_offer_rounds where deal_id = 'c1480000-0000-4000-8000-0000000000e1')
+  and (select stage from public.deals where id = 'c1480000-0000-4000-8000-0000000000e1') = 'consultation'
+  and not exists (select 1 from public.inbox_notifications where user_id = 'c1480000-0000-4000-8000-000000000007'));
+select tests.ok('S148 a Presidência recebe um aviso (sem valor, leva à aba Envios); os ADMs ainda não',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000001' and n.kind = 'prior_approval_requested'
+     and n.link = '/agencia/aprovacoes?aba=envios' and n.entity_type = 'prior_approval' and n.entity_id = (select v::uuid from t_s148 where k = 'pa1')
+     and n.params @> '{"title": "Negócio Oferta S148", "action": "deal_offer_counter", "name": "Ana S148", "status": "new"}'
+     and n.params::text not like '%350000%' and n.read_at is null) = 1
+  and not exists (select 1 from public.inbox_notifications n where n.kind like 'prior_approval%'
+                  and n.user_id in ('c1480000-0000-4000-8000-000000000002', 'c1480000-0000-4000-8000-000000000005')));
+
+-- o mesmo item: o pedido novo de quem pediu substitui; o de outra pessoa espera; erro da função volta e nada muda
+select tests.login('c1480000-0000-4000-8000-000000000002', 'ana@s148.test');
+select tests.expect_error('S148 a validação a seco devolve o erro da própria função (valor por Hero sem máximo)',
+  $q$select public.prior_approval_request('deal_offer_counter', '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 100000, "value_model": "por_heroi"}')$q$,
+  'max_heroes_required');
+select tests.expect_error('S148 argumentos malformados: invalid_input',
+  $q$select public.prior_approval_request('deal_offer_counter', '{"deal": "não-é-id", "amount_cents": 1}')$q$, 'invalid_input');
+select tests.expect_error('S148 ação desconhecida: invalid_input',
+  $q$select public.prior_approval_request('deal_accept', '{"deal": "c1480000-0000-4000-8000-0000000000e1"}')$q$, 'invalid_input');
+select tests.ok('S148 Adm troca o próprio pedido (valor novo): o anterior fica "substituído" no histórico',
+  public.prior_approval_request('deal_offer_counter', '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 340000, "value_model": "fixo", "note": "Inclui 2 Heros"}')
+  @> '{"status": "pending"}');
+select tests.su();
+insert into t_s148 select 'pa2', id::text from public.prior_approvals where action = 'deal_offer_counter' and subject_id = 'c1480000-0000-4000-8000-0000000000e1' and status = 'pending';
+select tests.ok('S148 substituído: o anterior não aguarda mais, o novo aponta para ele e o aviso antigo saiu como lido',
+  (select status from public.prior_approvals where id = (select v::uuid from t_s148 where k = 'pa1')) = 'superseded'
+  and (select previous_id from public.prior_approvals where id = (select v::uuid from t_s148 where k = 'pa2')) = (select v::uuid from t_s148 where k = 'pa1')
+  and (select string_agg(e.event, ',' order by e.id) from public.prior_approval_events e where e.approval_id = (select v::uuid from t_s148 where k = 'pa1')) = 'requested,superseded'
+  and (select read_at is not null from public.inbox_notifications where entity_id = (select v::uuid from t_s148 where k = 'pa1') and user_id = 'c1480000-0000-4000-8000-000000000001')
+  and (select count(*) from public.prior_approvals where action = 'deal_offer_counter' and subject_id = 'c1480000-0000-4000-8000-0000000000e1' and status = 'pending') = 1);
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.expect_error('S148 outra pessoa pedindo o mesmo item espera a decisão (approval_pending)',
+  $q$select public.prior_approval_request('deal_offer_counter', '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 330000}')$q$, 'approval_pending');
+select tests.login('c1480000-0000-4000-8000-000000000008', 'ze@s148.test');
+select tests.expect_error('S148 quem não é da Indústria não descobre o item', $q$select public.prior_approval_request('deal_offer_counter', '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 1}')$q$, 'not_found');
+select tests.login('c1480000-0000-4000-8000-000000000007', 'bia@s148.test');
+select tests.expect_error('S148 a marca não pede aprovação', $q$select public.prior_approval_request('terms_send', '{"terms": "c1480000-0000-4000-8000-000000000081"}')$q$, 'not_found');
+select tests.anon();
+select tests.expect_error('S148 visitante não pede', $q$select public.prior_approval_request('terms_send', '{"terms": "c1480000-0000-4000-8000-000000000081"}')$q$, 'permission denied');
+
+-- quem acompanha pelo item: o gestor vê sem valor; o Adm, com; o colaborador fora do negócio não vê
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.ok('S148 gestor do negócio acompanha o pedido sem valores',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_for('deal', 'c1480000-0000-4000-8000-0000000000e1') -> 'items') i
+    where i ->> 'status' = 'pending' and (i ->> 'values_visible')::boolean = false and i::text not like '%amount_cents%'
+      and i -> 'summary' -> 'proposal' ->> 'value_model' = 'fixo' and (i ->> 'can_decide')::boolean = false) = 1);
+select tests.expect_error('S148 gestor não abre a fila de quem decide', $q$select public.prior_approvals_queue('pending')$q$, 'forbidden');
+select tests.login('c1480000-0000-4000-8000-000000000004', 'caio@s148.test');
+select tests.ok('S148 colaborador fora do negócio não vê os pedidos do negócio',
+  jsonb_array_length(public.prior_approvals_for('deal', 'c1480000-0000-4000-8000-0000000000e1') -> 'items') = 0);
+select tests.login('c1480000-0000-4000-8000-000000000002', 'ana@s148.test');
+select tests.ok('S148 Adm (quem pediu) vê com valores e pode retirar; não decide o próprio',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_for('deal', 'c1480000-0000-4000-8000-0000000000e1') -> 'items') i
+    where i ->> 'status' = 'pending' and (i ->> 'values_visible')::boolean and (i -> 'summary' -> 'proposal' ->> 'amount_cents')::bigint = 340000
+      and (i ->> 'mine')::boolean and (i ->> 'can_withdraw')::boolean and not (i ->> 'can_decide')::boolean
+      and i ->> 'link' = '/agencia/negocios/c1480000-0000-4000-8000-0000000000e1#deal-offer') = 1);
+select tests.ok('S148 Adm (ADM) não vê o pedido na fila antes do prazo', not exists (
+  select 1 from jsonb_array_elements(public.prior_approvals_queue('pending') -> 'items') i where i ->> 'id' = (select v from t_s148 where k = 'pa2')));
+select tests.expect_error('S148 ninguém decide o próprio pedido', format($q$select public.prior_approval_decide(%L, 'approve', 'ok, vai')$q$, (select v from t_s148 where k = 'pa2')), 'forbidden');
+
+-- fila da Presidência e decisões
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.ok('S148 a Presidência vê o pedido na fila, com valores, e pode decidir; a regra não vale para ela e ela pode mudá-la',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_queue('pending') -> 'items') i
+    where i ->> 'id' = (select v from t_s148 where k = 'pa2') and (i ->> 'can_decide')::boolean and (i ->> 'values_visible')::boolean
+      and i ->> 'requester_label' = 'Ana S148' and jsonb_array_length(i -> 'events') = 1) = 1
+  and public.prior_approvals_queue('pending') ->> 'role' = 'presidency'
+  and public.prior_approval_rules('c1480000-0000-4000-8000-0000000000a1') @> '{"applies_to_me": false, "can_edit": true}');
+select tests.ok('S148 cartão do painel: a Presidência conta os envios que esperam', public.prior_approvals_pending_count() = 1);
+select tests.ok('S148 regra sem Indústria: é a da Groscove, e a Presidência pode mudar (tela da fila vazia)',
+  public.prior_approval_rules() @> '{"agency_id": "c1480000-0000-4000-8000-0000000000a1", "enabled": true, "can_edit": true}');
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.ok('S148 cartão do painel: quem não decide recebe nulo', public.prior_approvals_pending_count() is null);
+select tests.ok('S148 regra sem Indústria para a equipe da Groscove: vale para ela, sem poder mudar',
+  public.prior_approval_rules() @> '{"agency_id": "c1480000-0000-4000-8000-0000000000a1", "applies_to_me": true, "can_edit": false}');
+select tests.login('c1480000-0000-4000-8000-000000000011', 'otto@s148.test');
+select tests.ok('S148 regra sem Indústria para quem não é da Groscove: nada (nem o id da Indústria)',
+  public.prior_approval_rules() @> '{"enabled": false, "applies_to_me": false, "can_edit": false}' and public.prior_approval_rules() ->> 'agency_id' is null);
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.login('c1480000-0000-4000-8000-000000000005', 'xavier@s148.test');
+select tests.ok('S148 cartão do painel: o ADM só conta o que passou do prazo', public.prior_approvals_pending_count() = 0);
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.expect_error('S148 decidir exige comentário', format($q$select public.prior_approval_decide(%L, 'reject', ' ')$q$, (select v from t_s148 where k = 'pa2')), 'comment_required');
+select tests.expect_error('S148 decisão desconhecida', format($q$select public.prior_approval_decide(%L, 'talvez', 'hum')$q$, (select v from t_s148 where k = 'pa2')), 'invalid_input');
+select tests.ok('S148 a Presidência pede ajuste com comentário',
+  public.prior_approval_decide((select v::uuid from t_s148 where k = 'pa2'), 'changes', 'Reduza para 320 mil') @> '{"status": "changes_requested"}');
+select tests.expect_error('S148 vale a primeira decisão (already_decided)', format($q$select public.prior_approval_decide(%L, 'approve', 'ok')$q$, (select v from t_s148 where k = 'pa2')), 'already_decided');
+select tests.su();
+select tests.ok('S148 ajuste: nada foi enviado; quem pediu é avisado com o link do negócio; o aviso da Presidência saiu como lido; histórico com o comentário',
+  not exists (select 1 from public.deal_offer_rounds where deal_id = 'c1480000-0000-4000-8000-0000000000e1')
+  and (select count(*) from public.prior_approvals a where a.id = (select v::uuid from t_s148 where k = 'pa2') and a.status = 'changes_requested'
+         and a.decided_by = 'c1480000-0000-4000-8000-000000000001' and a.decided_role = 'presidency' and a.decided_label = 'Jon S148'
+         and a.decision_comment = 'Reduza para 320 mil' and a.executed_at is null and a.failure_code is null) = 1
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.kind = 'prior_approval_decided'
+         and n.link = '/agencia/negocios/c1480000-0000-4000-8000-0000000000e1#deal-offer'
+         and n.params @> '{"decision": "changes", "name": "Jon S148", "action": "deal_offer_counter"}') = 1
+  and (select read_at is not null from public.inbox_notifications where entity_id = (select v::uuid from t_s148 where k = 'pa2') and user_id = 'c1480000-0000-4000-8000-000000000001' and kind = 'prior_approval_requested')
+  and (select string_agg(e.event || ':' || e.comment, ',' order by e.id) from public.prior_approval_events e where e.approval_id = (select v::uuid from t_s148 where k = 'pa2'))
+      = 'requested:,changes_requested:Reduza para 320 mil');
+
+-- novo pedido ajustado; passa das 24 h; vai aos ADMs e a Presidência é avisada; um ADM aprova e o envio sai em nome de quem pediu
+select tests.login('c1480000-0000-4000-8000-000000000002', 'ana@s148.test');
+select public.prior_approval_request('deal_offer_counter', '{"deal": "c1480000-0000-4000-8000-0000000000e1", "amount_cents": 320000, "value_model": "fixo", "note": "Inclui 2 Heros"}', 'Ajustado');
+select tests.su();
+insert into t_s148 select 'pa3', id::text from public.prior_approvals where action = 'deal_offer_counter' and subject_id = 'c1480000-0000-4000-8000-0000000000e1' and status = 'pending';
+select tests.ok('S148 o pedido ajustado aponta para o que pediu ajuste',
+  (select previous_id from public.prior_approvals where id = (select v::uuid from t_s148 where k = 'pa3')) = (select v::uuid from t_s148 where k = 'pa2'));
+select tests.login('c1480000-0000-4000-8000-000000000005', 'xavier@s148.test');
+select tests.expect_error('S148 ADM não decide antes do prazo (not_yet)', format($q$select public.prior_approval_decide(%L, 'approve', 'ok')$q$, (select v from t_s148 where k = 'pa3')), 'not_yet');
+select tests.su();
+update public.prior_approvals set escalate_at = now() - interval '1 minute' where id = (select v::uuid from t_s148 where k = 'pa3');
+insert into t_s148 values ('scan1', public.prior_approval_escalate_scan()::text);
+insert into t_s148 values ('scan2', public.prior_approval_escalate_scan()::text);
+select tests.ok('S148 a varredura escala o que passou do prazo (uma vez)',
+  (select v::int from t_s148 where k = 'scan1') >= 1 and (select v::int from t_s148 where k = 'scan2') = 0
+  and (select escalated_at is not null from public.prior_approvals where id = (select v::uuid from t_s148 where k = 'pa3'))
+  and (select string_agg(e.event, ',' order by e.id) from public.prior_approval_events e where e.approval_id = (select v::uuid from t_s148 where k = 'pa3')) = 'requested,escalated');
+select tests.ok('S148 escalado: o ADM da plataforma recebe o pedido; quem pediu (também ADM) não; a Presidência recebe "passou do prazo"',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000005' and n.kind = 'prior_approval_requested'
+     and n.entity_id = (select v::uuid from t_s148 where k = 'pa3') and n.params ->> 'status' = 'escalated') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002'
+                  and n.kind in ('prior_approval_requested', 'prior_approval_escalated'))
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000001' and n.kind = 'prior_approval_escalated'
+     and n.entity_id = (select v::uuid from t_s148 where k = 'pa3') and n.link = '/agencia/aprovacoes?aba=envios') = 1);
+select tests.login('c1480000-0000-4000-8000-000000000005', 'xavier@s148.test');
+select tests.ok('S148 depois do prazo o ADM vê o pedido na fila e pode decidir',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_queue('pending') -> 'items') i
+    where i ->> 'id' = (select v from t_s148 where k = 'pa3') and (i ->> 'can_decide')::boolean) = 1);
+select tests.ok('S148 o ADM aprova: o envio sai na hora, como a Adm que pediu, e quem decidiu volta a ser ele',
+  public.prior_approval_decide((select v::uuid from t_s148 where k = 'pa3'), 'approve', 'Aprovado na ausência do Jon') @> '{"status": "approved"}'
+  and auth.uid() = 'c1480000-0000-4000-8000-000000000005');
+select tests.su();
+select tests.ok('S148 aprovado e enviado: a rodada é da Adm (nome e conta dela), com o valor ajustado; a etapa andou; a marca foi avisada',
+  (select count(*) from public.deal_offer_rounds r where r.deal_id = 'c1480000-0000-4000-8000-0000000000e1' and r.side = 'agency' and r.action = 'counter'
+     and r.amount_cents = 320000 and r.actor_id = 'c1480000-0000-4000-8000-000000000002' and r.actor_label = 'Ana S148' and r.note = 'Inclui 2 Heros') = 1
+  and (select stage from public.deals where id = 'c1480000-0000-4000-8000-0000000000e1') = 'proposal_sent'
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000007' and n.kind = 'proposal_received') = 1);
+select tests.ok('S148 o pedido guarda quem decidiu (ADM), o comentário e o envio; histórico completo; quem pediu e a Presidência são avisados',
+  (select count(*) from public.prior_approvals a where a.id = (select v::uuid from t_s148 where k = 'pa3') and a.status = 'approved'
+     and a.decided_by = 'c1480000-0000-4000-8000-000000000005' and a.decided_role = 'admin' and a.executed_at is not null and a.run_token is null) = 1
+  and (select string_agg(e.event || ':' || e.actor_label, ',' order by e.id) from public.prior_approval_events e where e.approval_id = (select v::uuid from t_s148 where k = 'pa3'))
+      like 'requested:Ana S148,escalated:,approved:%,sent:Ana S148'
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.kind = 'prior_approval_decided'
+         and n.entity_id = (select v::uuid from t_s148 where k = 'pa3') and n.params ->> 'decision' = 'approved') = 1
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000001' and n.kind = 'prior_approval_decided'
+         and n.entity_id = (select v::uuid from t_s148 where k = 'pa3') and n.params ->> 'status' = 'by_admin') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.entity_id = (select v::uuid from t_s148 where k = 'pa3')
+                  and n.kind in ('prior_approval_requested', 'prior_approval_escalated') and n.read_at is null)
+  and exists (select 1 from public.admin_audit x where x.action = 'prior_approval.decide' and x.resource_id = (select v from t_s148 where k = 'pa3')
+              and x.actor_id = 'c1480000-0000-4000-8000-000000000005'));
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.expect_error('S148 a Presidência envia direto (a trava não vale para ela): cai na regra da função, não na aprovação',
+  $q$select public.agency_deal_offer_reply('c1480000-0000-4000-8000-0000000000e1', 'counter', 310000, 'fixo', null, null, null, null)$q$, 'invalid_state');
+select tests.ok('S148 decididos: a Presidência vê o histórico com quem decidiu',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_queue('decided') -> 'items') i
+    where i ->> 'id' in ((select v from t_s148 where k = 'pa1'), (select v from t_s148 where k = 'pa2'), (select v from t_s148 where k = 'pa3'))) = 3);
+
+-- histórico: não se apaga nem se reescreve (nem pelo dono do banco); só sai junto com a Indústria
+select tests.su();
+select tests.expect_error('S148 pedido não se apaga', format($q$delete from public.prior_approvals where id = %L$q$, (select v from t_s148 where k = 'pa3')), 'history_immutable');
+select tests.expect_error('S148 decisão não se reescreve', format($q$update public.prior_approvals set decision_comment = 'outro' where id = %L$q$, (select v from t_s148 where k = 'pa3')), 'history_immutable');
+select tests.expect_error('S148 decidido não volta a aguardar', format($q$update public.prior_approvals set status = 'pending' where id = %L$q$, (select v from t_s148 where k = 'pa3')), 'history_immutable');
+select tests.expect_error('S148 o que define o pedido não muda nem aguardando', format($q$update public.prior_approvals set args = '{}' where id = %L$q$, (select v from t_s148 where k = 'pa1')), 'history_immutable');
+select tests.expect_error('S148 evento não se altera', format($q$update public.prior_approval_events set comment = 'x' where approval_id = %L$q$, (select v from t_s148 where k = 'pa3')), 'history_immutable');
+select tests.expect_error('S148 evento não se apaga', format($q$delete from public.prior_approval_events where approval_id = %L$q$, (select v from t_s148 where k = 'pa3')), 'history_immutable');
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.expect_error('S148 nem a Presidência lê as tabelas direto', $q$select count(*) from public.prior_approvals$q$, 'permission denied');
+
+-- entrega do Hero: vai para a marca, então espera; mudou depois do pedido → aprovado, mas não enviado; retirar; enviar
+select tests.login('c1480000-0000-4000-8000-000000000006', 'hugo@s148.test');
+select tests.expect_error('S148 Hero envia a entrega: approval_required (nada muda)',
+  $q$select public.deliverable_submit_checked('c1480000-0000-4000-8000-000000000071', 'https://example.com/reels-v1', null, 'Primeira versão', '["ad_label", "brand_mention", "follows_brief"]')$q$, 'approval_required');
+select tests.ok('S148 regra para o Hero da Indústria: vale para ele', public.prior_approval_rules('c1480000-0000-4000-8000-0000000000a1') @> '{"enabled": true, "applies_to_me": true}');
+select tests.ok('S148 Hero pede a aprovação da entrega (lado Hero)',
+  public.prior_approval_request('deliverable_submit', '{"deliverable": "c1480000-0000-4000-8000-000000000071", "url": "https://example.com/reels-v1", "note": "Primeira versão", "checks": ["ad_label", "brand_mention", "follows_brief"]}')
+  @> '{"status": "pending"}');
+select tests.su();
+insert into t_s148 select 'pd1', id::text from public.prior_approvals where action = 'deliverable_submit' and subject_id = 'c1480000-0000-4000-8000-000000000071' and status = 'pending';
+select tests.ok('S148 pedido do Hero: grupo materiais, lado Hero, resumo com a entrega e a versão que vai; a entrega segue planejada',
+  (select count(*) from public.prior_approvals a where a.id = (select v::uuid from t_s148 where k = 'pd1') and a.category = 'materials'
+     and a.requester_side = 'talent' and a.requester_label = 'Hugo S148' and a.deal_talent_id = 'c1480000-0000-4000-8000-0000000000f2'
+     and a.summary @> '{"deliverable": "Reels S148", "revision": 1, "url": "https://example.com/reels-v1", "hero": "Hugo S148", "brand": "Marca S148"}') = 1
+  and (select status from public.deliverables where id = 'c1480000-0000-4000-8000-000000000071') = 'planned'
+  and not exists (select 1 from public.deliverable_versions where deliverable_id = 'c1480000-0000-4000-8000-000000000071'));
+select tests.login('c1480000-0000-4000-8000-000000000006', 'hugo@s148.test');
+select tests.ok('S148 o Hero acompanha o próprio pedido pela entrega',
+  (select count(*) from jsonb_array_elements(public.prior_approvals_for('deliverable', 'c1480000-0000-4000-8000-000000000071') -> 'items') i
+    where (i ->> 'mine')::boolean and i ->> 'status' = 'pending') = 1);
+select tests.su();
+update public.deliverables set title = 'Reels S148', revision = revision + 1 where id = 'c1480000-0000-4000-8000-000000000071';
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.ok('S148 a entrega mudou depois do pedido: aprovado, mas não enviado (changed_after_request)',
+  public.prior_approval_decide((select v::uuid from t_s148 where k = 'pd1'), 'approve', 'Pode ir') @> '{"status": "failed", "failure_code": "changed_after_request"}');
+select tests.su();
+select tests.ok('S148 falhou: nada foi para a marca, histórico com "aprovado" e "não enviado", o Hero é avisado no portal dele',
+  (select status from public.deliverables where id = 'c1480000-0000-4000-8000-000000000071') = 'planned'
+  and (select string_agg(e.event || ':' || e.comment, ',' order by e.id) from public.prior_approval_events e where e.approval_id = (select v::uuid from t_s148 where k = 'pd1'))
+      = 'requested:,approved:Pode ir,send_failed:changed_after_request'
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000006' and n.kind = 'prior_approval_decided'
+         and n.link = '/creator/escritorio/oportunidades/c1480000-0000-4000-8000-0000000000f2' and n.params ->> 'decision' = 'failed') = 1);
+select tests.login('c1480000-0000-4000-8000-000000000006', 'hugo@s148.test');
+select public.prior_approval_request('deliverable_submit', '{"deliverable": "c1480000-0000-4000-8000-000000000071", "url": "https://example.com/reels-v1", "note": "De novo", "checks": ["ad_label", "brand_mention", "follows_brief"]}');
+select tests.su();
+insert into t_s148 select 'pd2', id::text from public.prior_approvals where action = 'deliverable_submit' and subject_id = 'c1480000-0000-4000-8000-000000000071' and status = 'pending';
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.expect_error('S148 só quem pediu retira', format($q$select public.prior_approval_withdraw(%L)$q$, (select v from t_s148 where k = 'pd2')), 'not_found');
+select tests.login('c1480000-0000-4000-8000-000000000006', 'hugo@s148.test');
+select tests.ok('S148 o Hero retira o pedido', public.prior_approval_withdraw((select v::uuid from t_s148 where k = 'pd2'), 'Vou trocar o arquivo') @> '{"status": "withdrawn"}');
+select tests.expect_error('S148 retirado não se decide', format($q$select public.prior_approval_withdraw(%L)$q$, (select v from t_s148 where k = 'pd2')), 'already_decided');
+select public.prior_approval_request('deliverable_submit', '{"deliverable": "c1480000-0000-4000-8000-000000000071", "url": "https://example.com/reels-v2", "note": "Arquivo novo", "checks": ["ad_label", "brand_mention", "follows_brief"]}');
+select tests.su();
+insert into t_s148 select 'pd3', id::text from public.prior_approvals where action = 'deliverable_submit' and subject_id = 'c1480000-0000-4000-8000-000000000071' and status = 'pending';
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.ok('S148 a Presidência aprova a entrega do Hero', public.prior_approval_decide((select v::uuid from t_s148 where k = 'pd3'), 'approve', 'Ficou ótimo') @> '{"status": "approved"}');
+select tests.su();
+select tests.ok('S148 entrega enviada pelo lado do Hero (versão dele), a marca é avisada; retirado e aprovado ficam no histórico',
+  (select status from public.deliverables where id = 'c1480000-0000-4000-8000-000000000071') = 'submitted'
+  and (select count(*) from public.deliverable_versions v where v.deliverable_id = 'c1480000-0000-4000-8000-000000000071' and v.submitted_side = 'talent'
+         and v.submitted_by = 'c1480000-0000-4000-8000-000000000006' and v.url = 'https://example.com/reels-v2') = 1
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000007' and n.kind = 'deliverable_submitted') = 1
+  and (select string_agg(a.status, ',' order by a.created_at) from public.prior_approvals a where a.subject_id = 'c1480000-0000-4000-8000-000000000071') = 'failed,withdrawn,approved');
+
+-- termos: o gestor recebe a trava; a validação a seco mostra o que falta (condições de pagamento) e nada é guardado
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.expect_error('S148 gestor envia os termos: approval_required', $q$select public.agency_terms_send('c1480000-0000-4000-8000-000000000081')$q$, 'approval_required');
+select tests.expect_error('S148 o pedido dos termos sem condições de pagamento volta com o erro da função',
+  $q$select public.prior_approval_request('terms_send', '{"terms": "c1480000-0000-4000-8000-000000000081"}')$q$, 'payment_terms_required');
+select tests.su();
+select tests.ok('S148 nada guardado para os termos', not exists (select 1 from public.prior_approvals where action = 'terms_send'));
+
+-- a chave: só a Presidência, só a Groscove; desligar o grupo libera o envio
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select tests.expect_error('S148 a regra só existe para a Groscove', $q$select public.prior_approval_settings_save('c1480000-0000-4000-8000-0000000000a2', '{"enabled": true}')$q$, 'not_supported');
+select tests.expect_error('S148 prazo fora de 1 a 168 h', $q$select public.prior_approval_settings_save('c1480000-0000-4000-8000-0000000000a1', '{"hours": 0}')$q$, 'invalid_input');
+select tests.ok('S148 a Presidência desliga os termos (contratos)',
+  public.prior_approval_settings_save('c1480000-0000-4000-8000-0000000000a1', '{"contracts": false}') @> '{"enabled": true, "contracts": false, "offers": true}');
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.expect_error('S148 com contratos desligado, os termos seguem direto para a regra da função',
+  $q$select public.agency_terms_send('c1480000-0000-4000-8000-000000000081')$q$, 'payment_terms_required');
+select tests.expect_error('S148 com contratos desligado, pedir aprovação não se aplica',
+  $q$select public.prior_approval_request('terms_send', '{"terms": "c1480000-0000-4000-8000-000000000081"}')$q$, 'not_required');
+select tests.login('c1480000-0000-4000-8000-000000000001', 'jon@s148.test');
+select public.prior_approval_settings_save('c1480000-0000-4000-8000-0000000000a1', '{"contracts": true}');
+select tests.su();
+select tests.ok('S148 a mudança da regra fica na auditoria', (select count(*) from public.admin_audit x where x.action = 'prior_approval.settings'
+  and x.resource_id = 'c1480000-0000-4000-8000-0000000000a1' and x.actor_id = 'c1480000-0000-4000-8000-000000000001') = 2);
+
+-- sem Presidência disponível: o pedido já nasce com os ADMs; push de trabalho para quem tem aparelho e push ligado
+insert into public.notification_preferences (user_id, channel_push) values ('c1480000-0000-4000-8000-000000000005', true)
+  on conflict (user_id) do update set channel_push = true;
+insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[s148xavier0001]', 'c1480000-0000-4000-8000-000000000005', 'android');
+delete from public.access_approvers;
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select tests.ok('S148 sem Presidência disponível, o pedido já nasce com os ADMs (o gestor envia a entrega pelo lado da Indústria)',
+  public.prior_approval_request('deliverable_submit', '{"deliverable": "c1480000-0000-4000-8000-000000000072", "url": "https://example.com/stories"}')
+  @> '{"status": "pending", "escalated": true}');
+select tests.su();
+insert into public.access_approvers (user_id) values ('c1480000-0000-4000-8000-000000000001');
+insert into t_s148 select 'pd4', id::text from public.prior_approvals where action = 'deliverable_submit' and subject_id = 'c1480000-0000-4000-8000-000000000072' and status = 'pending';
+select tests.ok('S148 nasceu escalado: prazo agora, evento de escalada, aviso aos ADMs (Ana e Xavier)',
+  (select escalated_at is not null and escalate_at <= now() and requester_side = 'agency' from public.prior_approvals where id = (select v::uuid from t_s148 where k = 'pd4'))
+  and (select string_agg(e.event, ',' order by e.id) from public.prior_approval_events e where e.approval_id = (select v::uuid from t_s148 where k = 'pd4')) = 'requested,escalated'
+  and (select count(distinct n.user_id) from public.inbox_notifications n where n.entity_id = (select v::uuid from t_s148 where k = 'pd4') and n.kind = 'prior_approval_requested'
+         and n.user_id in ('c1480000-0000-4000-8000-000000000002', 'c1480000-0000-4000-8000-000000000005')) = 2);
+select tests.ok('S148 push de trabalho: o aviso do ADM com aparelho entrou na fila (tipo work, um por aviso); sem aparelho, nada',
+  (select count(*) from public.push_outbox o join public.inbox_notifications n on n.id = (o.payload ->> 'notification_id')::uuid
+    where o.user_id = 'c1480000-0000-4000-8000-000000000005' and o.kind = 'work' and o.dedupe_key = 'work:' || n.id::text
+      and n.entity_id = (select v::uuid from t_s148 where k = 'pd4') and n.user_id = o.user_id) = 1
+  and not exists (select 1 from public.push_outbox o where o.user_id = 'c1480000-0000-4000-8000-000000000002')
+  and public.inbox_kind_work_pushes('prior_approval_requested') and public.inbox_kind_work_pushes('group_project_updated')
+  and public.inbox_kind_work_pushes('task_assigned') and not public.inbox_kind_work_pushes('message_received')
+  and (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'notification_preferences' and column_name = 'work_updates') = 'true');
+update public.notification_preferences set work_updates = false where user_id = 'c1480000-0000-4000-8000-000000000005';
+select tests.ok('S148 "avisos de trabalho" desligado: o push não entra (o sino continua)', not public.push_allowed('c1480000-0000-4000-8000-000000000005', 'work')
+  and public.push_allowed('c1480000-0000-4000-8000-000000000005', 'work') is not null);
+
+-- plano: avisos por gatilho, sem repetir e no link do lado de cada um
+insert into public.group_project_partners (id, agency_id, name) values ('c1480000-0000-4000-8000-0000000000aa', 'c1480000-0000-4000-8000-0000000000a1', 'Belgos S148');
+insert into public.group_project_partner_members (partner_id, user_id, display_name) values
+  ('c1480000-0000-4000-8000-0000000000aa', 'c1480000-0000-4000-8000-000000000009', 'Paula Belgos'),
+  ('c1480000-0000-4000-8000-0000000000aa', 'c1480000-0000-4000-8000-000000000010', 'Rui Belgos');
+insert into public.group_projects (id, agency_id, number, name, priority, owner_id, partner_id) values
+  ('c1480000-0000-4000-8000-0000000000ab', 'c1480000-0000-4000-8000-0000000000a1', 1, 'Projeto Um S148', 'important', 'c1480000-0000-4000-8000-000000000002', null),
+  ('c1480000-0000-4000-8000-0000000000ac', 'c1480000-0000-4000-8000-0000000000a1', 2, 'Projeto Dois S148', 'urgent', 'c1480000-0000-4000-8000-000000000002', 'c1480000-0000-4000-8000-0000000000aa');
+insert into public.group_project_steps (project_id, stage, position, title) values
+  ('c1480000-0000-4000-8000-0000000000ab', 1, 1, 'Etapa A'), ('c1480000-0000-4000-8000-0000000000ab', 1, 2, 'Etapa B'),
+  ('c1480000-0000-4000-8000-0000000000ac', 1, 1, 'Etapa C');
+insert into t_s148 select 'step_' || s.title, s.id::text from public.group_project_steps s where s.project_id in ('c1480000-0000-4000-8000-0000000000ab', 'c1480000-0000-4000-8000-0000000000ac');
+insert into public.notification_preferences (user_id, channel_push) values ('c1480000-0000-4000-8000-000000000002', true)
+  on conflict (user_id) do update set channel_push = true;
+insert into t_s148 select 'ana_before', coalesce(jsonb_agg(n.id), '[]'::jsonb)::text from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002';
+insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[s148ana000001]', 'c1480000-0000-4000-8000-000000000002', 'ios');
+update public.inbox_notifications set read_at = now() where user_id::text like 'c1480000-%' and read_at is null;
+
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select public.group_project_step_save((select v::uuid from t_s148 where k = 'step_Etapa A'), '{"owner_id": "c1480000-0000-4000-8000-000000000004"}');
+select tests.su();
+select tests.ok('S148 plano: quem virou responsável recebe só o "você é responsável" (0147); o responsável do projeto fica sabendo da troca',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000004' and n.read_at is null and n.kind = 'group_project_assigned') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000004' and n.kind = 'group_project_updated')
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.read_at is null and n.kind = 'group_project_updated'
+         and n.link = '/agencia/plano-de-projetos/1#etapa-1-1' and n.entity_id = 'c1480000-0000-4000-8000-0000000000ab'
+         and n.params @> '{"project": "Projeto Um S148", "step": "Etapa A", "change": "owner", "count": "1"}') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000003' and n.kind like 'group_project%' and n.read_at is null));
+select tests.login('c1480000-0000-4000-8000-000000000004', 'caio@s148.test');
+select public.group_project_step_set('c1480000-0000-4000-8000-0000000000ab', 1, 1, 'doing', 'Comecei');
+select tests.su();
+select tests.ok('S148 plano: a situação mudou; quem fez não recebe; o aviso não lido do mesmo item soma (um aviso, contagem 2)',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.read_at is null and n.kind = 'group_project_updated') = 1
+  and (select n.params @> '{"change": "status", "status": "doing", "count": "2"}' from public.inbox_notifications n
+        where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.read_at is null and n.kind = 'group_project_updated')
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000004' and n.kind = 'group_project_updated'));
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select public.group_project_step_save((select v::uuid from t_s148 where k = 'step_Etapa A'), jsonb_build_object('due_on', current_date + 10));
+select public.group_project_step_save((select v::uuid from t_s148 where k = 'step_Etapa A'), '{"partner_id": "c1480000-0000-4000-8000-0000000000aa"}');
+select tests.su();
+select tests.ok('S148 plano: prazo novo avisa o responsável; organização nova na microetapa: as pessoas dela recebem só o "responsável"',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000004' and n.kind = 'group_project_updated' and n.read_at is null
+     and n.params @> '{"change": "owner", "count": "2"}') = 1
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000009' and n.kind = 'group_project_assigned' and n.read_at is null) = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id in ('c1480000-0000-4000-8000-000000000009', 'c1480000-0000-4000-8000-000000000010')
+                  and n.kind = 'group_project_updated'));
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select public.group_project_step_save((select v::uuid from t_s148 where k = 'step_Etapa A'), '{"owner_id": ""}');
+select tests.su();
+select tests.ok('S148 plano: quem saiu da microetapa recebe "você saiu"; a parceira que ficou recebe a troca no link dela (/projetos/plano)',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000004' and n.kind = 'group_project_updated' and n.read_at is null
+     and n.params @> '{"change": "unassigned", "count": "3"}') = 1
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000009' and n.kind = 'group_project_updated' and n.read_at is null
+     and n.link = '/projetos/plano/1#etapa-1-1' and n.params @> '{"change": "owner"}') = 1);
+
+update public.inbox_notifications set read_at = now() where user_id::text like 'c1480000-%' and read_at is null;
+select tests.login('c1480000-0000-4000-8000-000000000009', 'paula@belgos-s148.test');
+select public.group_project_comment_add('c1480000-0000-4000-8000-0000000000ab', (select v::uuid from t_s148 where k = 'step_Etapa A'), 'Pronto do nosso lado', false);
+select public.group_project_comment_add('c1480000-0000-4000-8000-0000000000ab', (select v::uuid from t_s148 where k = 'step_Etapa A'), 'Mais um detalhe', false);
+select tests.login('c1480000-0000-4000-8000-000000000003', 'gil@s148.test');
+select public.group_project_comment_add('c1480000-0000-4000-8000-0000000000ac', null, 'Só a equipe vê', true);
+select tests.su();
+select tests.ok('S148 plano: comentário avisa as pessoas do projeto e da microetapa, menos quem escreveu; o segundo soma no mesmo aviso',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.kind = 'group_project_activity' and n.read_at is null
+     and n.entity_id = 'c1480000-0000-4000-8000-0000000000ab' and n.link = '/agencia/plano-de-projetos/1#etapa-1-1'
+     and n.params @> '{"what": "comment", "name": "Paula Belgos", "step": "Etapa A", "count": "2"}') = 1
+  and (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000010' and n.kind = 'group_project_activity' and n.read_at is null
+     and n.link = '/projetos/plano/1#etapa-1-1') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000009' and n.kind = 'group_project_activity'));
+select tests.ok('S148 plano: comentário "só equipe" avisa só a Groscove',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and n.kind = 'group_project_activity'
+     and n.entity_id = 'c1480000-0000-4000-8000-0000000000ac' and n.params ->> 'name' = 'Gil S148') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id in ('c1480000-0000-4000-8000-000000000009', 'c1480000-0000-4000-8000-000000000010')
+                  and n.kind = 'group_project_activity' and n.entity_id = 'c1480000-0000-4000-8000-0000000000ac'));
+insert into public.group_project_files (id, project_id, agency_id, path, name, mime, size_bytes, uploaded_by, uploader_partner_id) values
+  ('c1480000-0000-4000-8000-0000000000ad', 'c1480000-0000-4000-8000-0000000000ac', 'c1480000-0000-4000-8000-0000000000a1',
+   'c1480000-0000-4000-8000-0000000000a1/plan/c1480000-0000-4000-8000-0000000000ac/c1480000-0000-4000-8000-0000000000ad.pdf', 'Proposta Belgos.pdf',
+   'application/pdf', 1000, 'c1480000-0000-4000-8000-000000000009', 'c1480000-0000-4000-8000-0000000000aa');
+select tests.ok('S148 plano: arquivo reservado ainda não avisa', not exists (select 1 from public.inbox_notifications n where n.params ->> 'title' = 'Proposta Belgos.pdf'));
+update public.group_project_files set status = 'published', published_at = now() where id = 'c1480000-0000-4000-8000-0000000000ad';
+select tests.ok('S148 plano: arquivo publicado avisa as pessoas do projeto (menos quem enviou)',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000010' and n.kind = 'group_project_activity'
+     and n.entity_id = 'c1480000-0000-4000-8000-0000000000ac' and n.params @> '{"what": "file", "title": "Proposta Belgos.pdf", "name": "Paula Belgos"}'
+     and n.link = '/projetos/plano/2') = 1
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000009' and n.params ->> 'title' = 'Proposta Belgos.pdf'));
+
+-- varredura de prazo: vence em até 3 dias / atrasado, uma vez por prazo e situação; importação em lote silencia os gatilhos
+update public.inbox_notifications set read_at = now() where user_id::text like 'c1480000-%' and read_at is null;
+select set_config('app.group_project_quiet', 'on', true);
+update public.group_project_steps set owner_id = 'c1480000-0000-4000-8000-000000000004', due_on = (now() at time zone 'America/Sao_Paulo')::date + 1
+ where id = (select v::uuid from t_s148 where k = 'step_Etapa B');
+update public.group_project_steps set partner_id = 'c1480000-0000-4000-8000-0000000000aa', due_on = (now() at time zone 'America/Sao_Paulo')::date - 1
+ where id = (select v::uuid from t_s148 where k = 'step_Etapa C');
+select set_config('app.group_project_quiet', '', true);
+select tests.ok('S148 plano: com o silêncio da importação, os gatilhos não avisam', not exists (
+  select 1 from public.inbox_notifications n where n.user_id::text like 'c1480000-%' and n.read_at is null));
+select public.group_project_due_scan();
+select tests.ok('S148 prazo: vence em breve avisa o responsável; atrasado avisa as pessoas da microetapa e o responsável do projeto',
+  (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000004' and n.kind = 'group_project_due'
+     and n.params @> '{"step": "Etapa B", "status": "soon"}' and n.link = '/agencia/plano-de-projetos/1#etapa-1-2') = 1
+  and (select count(distinct n.user_id) from public.inbox_notifications n where n.kind = 'group_project_due' and n.params @> '{"step": "Etapa C", "status": "late"}'
+         and n.user_id in ('c1480000-0000-4000-8000-000000000002', 'c1480000-0000-4000-8000-000000000009', 'c1480000-0000-4000-8000-000000000010')) = 3
+  and (select n.link from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000009' and n.kind = 'group_project_due') = '/projetos/plano/2#etapa-1-1');
+insert into t_s148 select 'due_count', count(*)::text from public.inbox_notifications n where n.kind = 'group_project_due' and n.user_id::text like 'c1480000-%';
+select public.group_project_due_scan();
+select tests.ok('S148 prazo: a varredura do dia seguinte não repete o aviso',
+  (select count(*) from public.inbox_notifications n where n.kind = 'group_project_due' and n.user_id::text like 'c1480000-%') = (select v::int from t_s148 where k = 'due_count'));
+update public.group_projects set status = 'paused' where id = 'c1480000-0000-4000-8000-0000000000ab';
+select tests.ok('S148 plano: projeto pausado avisa as pessoas do projeto e de todas as microetapas',
+  (select count(distinct n.user_id) from public.inbox_notifications n where n.kind = 'group_project_updated' and n.entity_id = 'c1480000-0000-4000-8000-0000000000ab'
+     and n.read_at is null and n.params @> '{"step": "", "change": "status", "status": "paused"}'
+     and n.user_id in ('c1480000-0000-4000-8000-000000000002', 'c1480000-0000-4000-8000-000000000004', 'c1480000-0000-4000-8000-000000000009', 'c1480000-0000-4000-8000-000000000010')) = 4
+  and (select n.link from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000009' and n.kind = 'group_project_updated' and n.read_at is null) = '/projetos/plano/1');
+select tests.ok('S148 push de trabalho: cada aviso novo do plano para quem tem aparelho entrou uma vez na fila; somar no mesmo aviso não manda outro push',
+  (select count(*) from public.push_outbox o where o.user_id = 'c1480000-0000-4000-8000-000000000002' and o.kind = 'work')
+  = (select count(*) from public.inbox_notifications n where n.user_id = 'c1480000-0000-4000-8000-000000000002' and public.inbox_kind_work_pushes(n.kind)
+       and n.id::text not in (select jsonb_array_elements_text(v::jsonb) from t_s148 where k = 'ana_before'))
+  and not exists (select 1 from public.push_outbox o where o.user_id = 'c1480000-0000-4000-8000-000000000002' and o.kind = 'work'
+       and not exists (select 1 from public.inbox_notifications n where n.id = (o.payload ->> 'notification_id')::uuid and n.user_id = o.user_id
+                         and o.dedupe_key = 'work:' || n.id::text))
+  and (select count(*) from public.push_outbox o where o.user_id = 'c1480000-0000-4000-8000-000000000002' and o.kind = 'work') >= 3);
+
+-- excluir a Indústria leva o histórico junto (única forma de sumir com ele)
+delete from public.push_tokens where user_id::text like 'c1480000-%';
+delete from public.deals where id::text like 'c1480000-%';
+delete from public.campaign_requests where id::text like 'c1480000-%';
+delete from public.talent_profiles where id::text like 'c1480000-%';
+select tests.ok('S148 negócio apagado: o pedido fica no histórico, só sem o vínculo',
+  (select count(*) from public.prior_approvals where agency_id = 'c1480000-0000-4000-8000-0000000000a1' and deal_id is null and action = 'deal_offer_counter') >= 3);
+delete from public.agencies where id = 'c1480000-0000-4000-8000-0000000000a1';
+select tests.ok('S148 excluir a Indústria leva junto os pedidos e o histórico', not exists (select 1 from public.prior_approvals where agency_id = 'c1480000-0000-4000-8000-0000000000a1')
+  and not exists (select 1 from public.prior_approval_events e where e.approval_id::text in (select v from t_s148 where k like 'p%')));
+delete from public.agencies where id::text like 'c1480000-%';
+delete from public.brands where id::text like 'c1480000-%';
+delete from public.admin_audit where resource_id like 'c1480000-%' or resource_id in (select v from t_s148);
+update public.agencies set slug = 'groscove' where slug = 'groscove-antes-s148';
+delete from auth.users where id::text like 'c1480000-%';
+drop table t_s148;
 
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;
