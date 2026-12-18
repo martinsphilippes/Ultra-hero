@@ -280,6 +280,10 @@
     "soonBody": "Casting segments, commission rules (Admin only) and commercial dates."
   },
   "errors": {
+    "partner_exists": "An organization with this name already exists.",
+    "already_partner": "This person is already in another partner organization. Remove them there first.",
+    "already_groscove": "This person is on the Groscove team and already sees the whole plan.",
+    "no_account": "There is no account with this email. Ask the person to sign up first.",
     "profile_conflict": "This email is already used by {kind, select, hero {a Hero account} brand {a Brand account} agency {an Industry account} other {another profile account}}. Use another email.",
     "demo_account_forbidden": "Example accounts can't join real industries.",
     "demo_locked": "The example industry has a fixed team and links.",

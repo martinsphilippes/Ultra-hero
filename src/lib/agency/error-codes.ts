@@ -1,5 +1,10 @@
 // Códigos de erro das RPCs do módulo (lógica pura, testável).
 export const AGENCY_ERROR_CODES = [
+  // plano de projetos com organizações parceiras (0147): nome repetido, pessoa sem conta, da Groscove ou já em outra
+  "partner_exists",
+  "already_partner",
+  "already_groscove",
+  "no_account",
   // Hero/Creator só pelo aplicativo (0141): cadastro e área do Hero fechados no navegador
   "creator_app_only",
   // ata de reunião (0138): CPF/dados bancários no texto, falta o mínimo para concluir, ata já concluída

@@ -3,7 +3,7 @@
     "title": "Projects plan"
   },
   "title": "Projects plan",
-  "description": "Groscove's projects in the official order, with priority, 5W2H sheet and the 30 micro-steps of each one.",
+  "description": "Groscove's projects in the official order, with priority, 5W2H sheet, the 30 micro-steps of each one, deadlines and owners.",
   "summary": "{count} projects · {percent}% of micro-steps done",
   "priorities": {
     "urgent": {
@@ -25,7 +25,14 @@
   },
   "filters": {
     "label": "Filter by priority",
-    "all": "All ({count})"
+    "all": "All ({count})",
+    "deadlines": "Filter by deadline",
+    "views": {
+      "late": "Overdue",
+      "soon": "Due within 3 days",
+      "mine_groscove": "With me",
+      "mine_partner": "My organization's"
+    }
   },
   "score": "Score {score}",
   "progress": "{done} of {total} · {percent}%",
@@ -54,7 +61,10 @@
     "due": "Deadline",
     "noDue": "Deadline to be defined",
     "edit": "Edit sheet",
-    "updated": "Updated on {date}"
+    "updated": "Updated on {date}",
+    "ownerGroscove": "Groscove owner",
+    "ownerPartner": "{partner} owner",
+    "partnerOrgOnly": "The whole organization (owner to be defined)"
   },
   "plan": {
     "what": "What?",
@@ -79,7 +89,21 @@
     "toggle": "Change the status of: {title}",
     "note": "Add note",
     "saveNote": "Save note",
-    "hint": "Tap the circle to move forward: to do → in progress → done."
+    "hint": "Tap the circle to move forward: to do → in progress → done.",
+    "due": {
+      "overdue": "Overdue · was due {date}",
+      "soon": "Due {date}",
+      "later": "Deadline {date}",
+      "done": "Deadline {date}",
+      "none": "No deadline"
+    },
+    "dueShort": {
+      "overdue": "overdue",
+      "soon": "due soon"
+    },
+    "groscoveOwner": "Groscove: {name}",
+    "details": "Conversation and files",
+    "extras": "({count})"
   },
   "editor": {
     "title": "Edit sheet",
@@ -96,6 +120,127 @@
     "goals": "Stage goals",
     "notes": "Notes",
     "save": "Save sheet",
-    "saved": "Sheet saved"
+    "saved": "Sheet saved",
+    "value": "Project value",
+    "partnerTitle": "Partner organization",
+    "partnerHint": "With an organization on the project, its people see this sheet and mark all micro-steps.",
+    "partner": "Organization",
+    "noPartner": "None"
+  },
+  "legend": "Priority colors",
+  "deadlines": {
+    "title": "Deadlines",
+    "late": "{count, plural, one {# overdue micro-step} other {# overdue micro-steps}}",
+    "soon": "{count, plural, one {# is due} other {# are due}} in the next 3 days",
+    "mine": {
+      "groscove": "{count, plural, one {# open micro-step with you} other {# open micro-steps with you}}",
+      "partner": "{count, plural, one {# open micro-step for your organization} other {# open micro-steps for your organization}}"
+    }
+  },
+  "emptyView": "No projects in this filter.",
+  "ownerGroscove": "Groscove: {name}",
+  "partnerLine": "{partner}: {name}",
+  "partnerLineOrg": "{partner}: owner to be defined",
+  "partnerSteps": "With {partners} on micro-steps",
+  "rowLate": "{count} overdue",
+  "rowSoon": "{count, plural, one {# due soon} other {# due soon}}",
+  "nextDue": "Next deadline: {date}",
+  "value": "Value: {value}",
+  "attention": {
+    "title": "Deadlines that need attention"
+  },
+  "stepEditor": {
+    "open": "Edit micro-step",
+    "title": "Edit micro-step",
+    "name": "Micro-step name",
+    "owner": "Groscove owner",
+    "ownerHint": "Gets the notice and can mark this micro-step.",
+    "none": "To be defined",
+    "partner": "Partner organization",
+    "partnerHint": "The organization sees the project and marks this micro-step. Nothing else.",
+    "noPartners": "No partner organization yet. The Adm adds them in Partner organizations.",
+    "partnerOwner": "{partner} owner",
+    "noMembers": "This organization has no people yet. The Adm adds them in Partner organizations.",
+    "orgOnly": "The whole organization",
+    "due": "Deadline",
+    "value": "Value",
+    "save": "Save micro-step"
+  },
+  "partnerView": {
+    "description": "Groscove projects that {partner} takes part in. Update what is yours: status, note, comments and files.",
+    "hint": "You update {partner}'s micro-steps: status, note and files. Comments are visible to Groscove and to your organization.",
+    "empty": "Groscove has not added {partner} to any project yet.",
+    "emptyHint": "When it does, you get a notice and the project shows up here."
+  },
+  "thread": {
+    "title": "Project conversation and files",
+    "hint": "Comments and files for the whole project. Each micro-step keeps its own inside it.",
+    "groscove": "Groscove",
+    "partner": "Partner organization",
+    "required": "Write the comment.",
+    "sent": "Comment sent.",
+    "fileRequired": "Choose a file.",
+    "badType": "File type not accepted. Send a PDF, Word document, image or spreadsheet.",
+    "tooLarge": "The file is larger than 20 MB.",
+    "uploadFailed": "The file was not sent. Try again.",
+    "uploaded": "File attached.",
+    "openFailed": "Could not open the file.",
+    "removeConfirm": "Remove \"{name}\"? It leaves the list; the record stays in the history.",
+    "removed": "File removed.",
+    "files": "Files ({count})",
+    "noFiles": "No files.",
+    "kinds": {
+      "document": "Document",
+      "contract": "Contract",
+      "image": "Image",
+      "spreadsheet": "Spreadsheet"
+    },
+    "internalBadge": "Groscove team only",
+    "remove": "Remove {name}",
+    "fileHint": "PDF, Word, image (JPG, PNG, WebP) or spreadsheet (XLSX, CSV), up to 20 MB.",
+    "contract": "This is a contract",
+    "internal": "Only the Groscove team sees it",
+    "attach": "Attach",
+    "comments": "Comments ({count})",
+    "noComments": "No comments.",
+    "commentLabel": "Comment",
+    "commentPlaceholder": "Write an update or a question",
+    "send": "Comment"
+  },
+  "partners": {
+    "link": "Partner organizations",
+    "title": "Partner organizations",
+    "description": "Organizations that work with Groscove on projects, such as Belgos. Each person only sees the projects where the organization has an owner.",
+    "back": "Projects plan",
+    "unavailable": "Available after the database update.",
+    "newName": "New organization",
+    "create": "Add",
+    "readOnly": "Only the Adm adds organizations and people.",
+    "failed": "That did not work. Try again.",
+    "created": "Organization added.",
+    "empty": "No organizations yet.",
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "projects": "{count, plural, =0 {In no projects} one {In # project} other {In # projects}}",
+    "members": "People ({count})",
+    "noMembers": "No people yet.",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name} from {partner}? Access ends right away; what they did stays in the history.",
+    "removed": "Person removed.",
+    "email": "Account email",
+    "emailHint": "The person needs a Groscove Ultra account with this email.",
+    "personName": "Name shown on the plan (optional)",
+    "add": "Add person",
+    "added": "Person added. They get a notice.",
+    "rename": "Organization name",
+    "saveName": "Save name",
+    "saved": "Name saved.",
+    "archive": "Archive",
+    "reactivate": "Reactivate",
+    "archiveConfirm": "Archive {partner}? Its people lose access to the plan until the organization is reactivated.",
+    "archived": "Organization archived.",
+    "reactivated": "Organization reactivated."
   }
 }

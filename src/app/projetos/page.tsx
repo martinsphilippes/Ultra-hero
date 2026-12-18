@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { FolderOpen } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { MessagesHomeCard } from "@/components/messaging/MessagesHomeCard";
 import { MyRoomsList } from "@/components/project-room/MyRoomsList";
 import { EmptyState, PageHeader } from "@/components/ui";
+import { myPlanPartner } from "@/lib/group-projects/queries";
 import { getMyRooms } from "@/lib/project-room/queries";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // "Meus projetos" do staff externo (0110): salas abertas em que a pessoa foi chamada, próxima diária e NDA pendente.
+// 0147: a pessoa de uma organização parceira da Groscove sem sala nenhuma vai direto ao Plano de projetos.
 export default async function MyProjectsPage() {
-  const [t, rooms] = await Promise.all([getTranslations("projectRoom.mine"), getMyRooms()]);
+  const [t, rooms, partner] = await Promise.all([getTranslations("projectRoom.mine"), getMyRooms(), myPlanPartner()]);
   const staff = rooms.items.filter((r) => r.side === "staff");
+  if (partner && staff.length === 0) redirect("/projetos/plano");
   return (
     <div className="flex flex-col gap-5" data-testid="my-projects">
       <PageHeader title={t("title")} description={t("description")} />

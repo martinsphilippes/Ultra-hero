@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { NAVIGATION_NUDGE_MS } from "@/components/ui/use-commit-nudge";
 
 // Resposta imediata ao clique: uma barra fina no topo aparece no mesmo instante em que a pessoa toca num link do app
 // e some quando a tela nova chega (muda o endereço). Sem isso, a tela antiga ficava parada até o servidor responder
@@ -10,6 +11,7 @@ export function NavigationProgress() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
+  const [, setNudge] = useState(0);
   const safety = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // chegou a tela nova: completa a barra e esconde
@@ -18,6 +20,15 @@ export function NavigationProgress() {
     const hide = setTimeout(() => setState((s) => (s === "done" ? "idle" : s)), 250);
     return () => clearTimeout(hide);
   }, [pathname, searchParams]);
+
+  // Enquanto a barra corre, um empurrão de tempos em tempos: às vezes a tela nova chega inteira e o React deixa a
+  // transição suspensa sem retomar, e ela só aparecia na próxima atualização de estado (ver use-commit-nudge). Se a
+  // tela ainda espera o servidor, o empurrão só repete a espera.
+  useEffect(() => {
+    if (state !== "loading") return;
+    const timer = window.setInterval(() => setNudge((n) => n + 1), NAVIGATION_NUDGE_MS);
+    return () => window.clearInterval(timer);
+  }, [state]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

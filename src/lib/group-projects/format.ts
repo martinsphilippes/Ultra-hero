@@ -62,3 +62,120 @@ export function parsePlan(v: unknown): Plan {
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------------------------------------------------
+// 0147: prazo, valor, organizações parceiras e anexos do plano
+
+/** Quem olha o plano: a equipe Groscove ou uma organização parceira (ex.: Belgos). */
+export const PLAN_SIDES = ["groscove", "partner"] as const;
+export type PlanSide = (typeof PLAN_SIDES)[number];
+export function isPlanSide(v: unknown): v is PlanSide {
+  return typeof v === "string" && (PLAN_SIDES as readonly string[]).includes(v);
+}
+
+/** Prazo próximo: vence hoje ou nos próximos 3 dias (a mesma janela que a lista usa no banco). */
+export const DUE_SOON_DAYS = 3;
+export type DueState = "overdue" | "soon" | "later" | "done" | "none";
+
+/** "Hoje" no fuso da Groscove, como "AAAA-MM-DD" (o banco usa o mesmo fuso para atrasado e próximo). */
+export function todayKey(now: Date = new Date(), timeZone = "America/Sao_Paulo"): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/** Soma dias a "AAAA-MM-DD" (conta em UTC: sem horário de verão no meio). */
+export function addDaysKey(key: string, days: number): string {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Dias de `from` até `to` (negativo quando `to` já passou). */
+export function daysUntil(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Situação do prazo: o que está concluído não atrasa; sem data, sem prazo. */
+export function dueState(dueOn: string | null | undefined, done: boolean, today: string): DueState {
+  if (!dueOn) return "none";
+  if (done) return "done";
+  if (dueOn < today) return "overdue";
+  if (dueOn <= addDaysKey(today, DUE_SOON_DAYS)) return "soon";
+  return "later";
+}
+
+/** Microetapas que pedem atenção (atrasadas primeiro, depois as que vencem logo), da mais antiga para a mais nova. */
+export function attentionSteps<T extends { due_on: string | null; status: StepStatus; stage: number; position: number }>(steps: readonly T[], today: string): Array<T & { due: "overdue" | "soon" }> {
+  const out: Array<T & { due: "overdue" | "soon" }> = [];
+  for (const s of steps) {
+    const due = dueState(s.due_on, s.status === "done", today);
+    if (due === "overdue" || due === "soon") out.push({ ...s, due });
+  }
+  return out.sort((a, b) => (a.due === b.due ? (a.due_on ?? "").localeCompare(b.due_on ?? "") || a.stage - b.stage || a.position - b.position : a.due === "overdue" ? -1 : 1));
+}
+
+/** Centavos vindos do banco (bigint chega como número ou texto); fora do intervalo ou inválido: null. */
+export function toCents(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isSafeInteger(n) && n >= 0 && n <= 100_000_000_000 ? n : null;
+}
+
+/** Filtros de prazo da lista (?ver=): atrasados, vencendo em até 3 dias e os com pendência minha. */
+export const PLAN_VIEWS = ["late", "soon", "mine"] as const;
+export type PlanView = (typeof PLAN_VIEWS)[number];
+export function isPlanView(v: unknown): v is PlanView {
+  return typeof v === "string" && (PLAN_VIEWS as readonly string[]).includes(v);
+}
+export function matchesView(p: { overdue: number; due_soon: number; mine_open: number }, view: PlanView | null): boolean {
+  if (view === "late") return p.overdue > 0;
+  if (view === "soon") return p.due_soon > 0;
+  if (view === "mine") return p.mine_open > 0;
+  return true;
+}
+
+// Anexos (0147): PDF, contrato, imagem e planilha, até 20 MB, no bucket privado agency-docs
+export const PLAN_FILE_MAX_BYTES = 20 * 1024 * 1024;
+export const PLAN_FILE_MIMES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/csv",
+] as const;
+export type PlanFileMime = (typeof PLAN_FILE_MIMES)[number];
+export const PLAN_FILE_KINDS = ["document", "contract", "image", "spreadsheet"] as const;
+export type PlanFileKind = (typeof PLAN_FILE_KINDS)[number];
+export function isPlanFileKind(v: unknown): v is PlanFileKind {
+  return typeof v === "string" && (PLAN_FILE_KINDS as readonly string[]).includes(v);
+}
+const PLAN_EXT: Record<string, PlanFileMime> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  csv: "text/csv",
+};
+/** O que o seletor de arquivo oferece. */
+export const PLAN_FILE_ACCEPT = [...Object.keys(PLAN_EXT).map((e) => `.${e}`), ...PLAN_FILE_MIMES].join(",");
+
+/** Tipo aceito a partir do que o navegador informou ou da extensão (o Windows manda CSV como "application/vnd.ms-excel"). */
+export function guessPlanMime(fileName: string, browserType: string): PlanFileMime | null {
+  if ((PLAN_FILE_MIMES as readonly string[]).includes(browserType)) return browserType as PlanFileMime;
+  const ext = fileName.toLowerCase().split(".").pop() ?? "";
+  return PLAN_EXT[ext] ?? null;
+}
+
+/** Só documento (PDF ou Word) pode ser marcado como contrato; imagem e planilha têm o próprio tipo. */
+export function canBeContract(mime: string | null): boolean {
+  return mime === "application/pdf" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+}
+
+/** Tamanho legível ("820 KB", "1,4 MB"). */
+export function formatFileSize(bytes: number, locale: string): string {
+  if (bytes >= 1024 * 1024) return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / (1024 * 1024))} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}

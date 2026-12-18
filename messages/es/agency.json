@@ -280,6 +280,10 @@
     "soonBody": "Segmentos del casting, reglas de comisión (solo Adm) y fechas comerciales."
   },
   "errors": {
+    "partner_exists": "Ya existe una organización con ese nombre.",
+    "already_partner": "Esta persona ya está en otra organización socia. Quítala de allí antes.",
+    "already_groscove": "Esta persona es del equipo Groscove y ya ve todo el plan.",
+    "no_account": "No hay una cuenta con ese correo. Pide a la persona que se registre primero.",
     "profile_conflict": "Este correo ya lo usa {kind, select, hero {una cuenta de Hero} brand {una cuenta de Marca} agency {una cuenta de Industria} other {una cuenta de otro perfil}}. Usa otro correo.",
     "demo_account_forbidden": "Las cuentas de ejemplo no entran en industrias reales.",
     "demo_locked": "La industria de ejemplo tiene equipo y vínculos fijos.",

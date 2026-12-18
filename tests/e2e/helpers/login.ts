@@ -64,3 +64,16 @@ export async function endSession(page: Page) {
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
 }
+
+/**
+ * Entra com e-mail e senha ("Já tenho conta"), indo direto para `next`. Usado pelos specs que rodam no Supabase local
+ * (scripts/e2e-local), com as contas criadas pelo seed de lá.
+ */
+export async function loginWithPassword(page: Page, email: string, password: string, next: string) {
+  await page.goto(`/login?mode=password&next=${encodeURIComponent(next)}`);
+  const box = page.getByTestId("have-password");
+  await box.getByLabel("E-mail").fill(email);
+  await box.locator('input[name="password"]').fill(password);
+  await box.getByRole("button", { name: "Entrar com senha" }).click();
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 30_000 });
+}

@@ -300,8 +300,12 @@
       "body": "{interest, select, yes {Tem interesse.} depends {Depende das marcas e condições.} other {Desta vez não.}} Veja todas as respostas."
     },
     "group_project_assigned": {
-      "title": "{role, select, owner {Você é o responsável por um projeto} other {Você entrou como apoio num projeto}}",
-      "body": "{project}. Veja a ficha e as microetapas no Plano de projetos."
+      "title": "{role, select, owner {Você é o responsável por um projeto} partner_owner {Você é o responsável da sua organização num projeto} partner {Sua organização entrou num projeto da Groscove} step_owner {Uma microetapa ficou com você} step_partner_owner {Uma microetapa ficou com você} other {Você entrou como apoio num projeto}}",
+      "body": "{role, select, step_owner {{project} · {step}. Veja o prazo e marque o andamento no Plano de projetos.} step_partner_owner {{project} · {step}. Veja o prazo e marque o andamento no Plano de projetos.} other {{project}. Veja a ficha e as microetapas no Plano de projetos.}}"
+    },
+    "group_project_partner_added": {
+      "title": "Acesso ao Plano de projetos da Groscove",
+      "body": "Você entrou como {partner}. Veja os projetos em que sua organização participa."
     },
     "creator_meeting_action": {
       "title": "{count, plural, one {Um encaminhamento da reunião com {talent} ficou com você} other {# encaminhamentos da reunião com {talent} ficaram com você}}",

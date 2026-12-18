@@ -15245,6 +15245,12 @@ drop table t_s105;
 -- o fim dele (fuso do tema), recalculada quando o evento muda; evento cancelado tira o tema; evento excluído congela a
 -- janela. Interruptor global e "restaurar padrão". Validação de cores, URLs (bucket theme-assets) e link da faixa.
 -- Sem função nova para anon (S14 segue 18), sem sobrecarga, search_path fixo.
+-- Os temas criados pela 0102 (Natal 2026 fica em vigor em dezembro) saem do ar antes do \ir: o "restaurar padrão" não os
+-- conta e a validação antiga da 0100 (sem /temas/) não os reprova. Assim o cenário passa em qualquer data; a S108 os
+-- publica de novo.
+select tests.su();
+create temp table t_s106_paused as select id from public.seasonal_themes where status = 'published' and id::text like 'b0102000-%';
+update public.seasonal_themes set status = 'draft' where id in (select id from t_s106_paused);
 \ir ../migrations/0100_temas_sazonais.sql
 select tests.su();
 insert into auth.users (id, email) values
@@ -15701,6 +15707,9 @@ drop table t_s107;
 -- migração não duplica nem sobrescreve ajuste do admin. Visitante só lê o que está em vigor; o admin pré-visualiza todos.
 \ir ../migrations/0102_temas_sazonais_criados.sql
 select tests.su();
+-- os temas da 0102 que a S106 tirou do ar voltam (a validação da 0102, com /temas/, já está de novo em vigor)
+update public.seasonal_themes set status = 'published' where id in (select id from t_s106_paused);
+drop table t_s106_paused;
 insert into auth.users (id, email) values ('a1080000-0000-4000-8000-000000000001','s108-admin@test.local'),('a1080000-0000-4000-8000-000000000002','s108-gestor@test.local');
 insert into public.role_assignments (user_id, role, scope_type) values ('a1080000-0000-4000-8000-000000000001','admin','global');
 create temp table t_s108 (k text primary key, v text);
@@ -20501,6 +20510,343 @@ delete from public.agency_members where agency_id::text like 'c1460000-%';
 delete from public.agencies where id::text like 'c1460000-%';
 update public.agencies set slug = 'groscove' where slug = 'groscove-antes-s146';
 delete from auth.users where id::text like 'c1460000-%';
+
+-- ================================================================ S147 · Plano com a Belgos: organizações parceiras, responsáveis, prazo, valor, comentários e anexos (0147)
+-- A Groscove (Adm) cadastra a organização parceira e as pessoas pela conta que já existe; o gestor põe a organização e o
+-- responsável dela no projeto ou na microetapa, com prazo e valor. A parceira vê só os projetos em que tem responsável,
+-- sem e-mail da equipe e sem o que é "só equipe"; marca o que é dela, comenta e anexa (bucket privado, só a própria
+-- reserva, URL pela mesma regra). As RPCs da 0137 continuam com os mesmos campos.
+\ir ../migrations/0147_plano_belgos_anexos.sql
+select tests.su();
+update public.agencies set slug = 'groscove-antes-s147' where slug = 'groscove';
+insert into auth.users (id, email) values
+  ('c1470000-0000-4000-8000-000000000001', 'adm@groscove-s147.test'),
+  ('c1470000-0000-4000-8000-000000000002', 'gestor@groscove-s147.test'),
+  ('c1470000-0000-4000-8000-000000000003', 'colab@groscove-s147.test'),
+  ('c1470000-0000-4000-8000-000000000004', 'dono@groscove-s147.test'),
+  ('c1470000-0000-4000-8000-000000000005', 'etapa@groscove-s147.test'),
+  ('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test'),
+  ('c1470000-0000-4000-8000-000000000007', 'bruno@belgos-s147.test'),
+  ('c1470000-0000-4000-8000-000000000008', 'carla@outra-s147.test'),
+  ('c1470000-0000-4000-8000-000000000009', 'pessoa@s147.test');
+insert into public.agencies (id, slug, name) values ('c1470000-0000-4000-8000-0000000000a1', 'groscove', 'Groscove S147');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  ('c1470000-0000-4000-8000-0000000000a1', 'c1470000-0000-4000-8000-000000000001', 'admin', 'Adm S147'),
+  ('c1470000-0000-4000-8000-0000000000a1', 'c1470000-0000-4000-8000-000000000002', 'manager', 'Gestor S147'),
+  ('c1470000-0000-4000-8000-0000000000a1', 'c1470000-0000-4000-8000-000000000003', 'staff', 'Colab S147'),
+  ('c1470000-0000-4000-8000-0000000000a1', 'c1470000-0000-4000-8000-000000000004', 'staff', 'Dono S147'),
+  ('c1470000-0000-4000-8000-0000000000a1', 'c1470000-0000-4000-8000-000000000005', 'staff', 'Etapa S147');
+insert into public.group_projects (id, agency_id, number, name, category, score, priority, objective, plan, stage_goals, owner_id) values
+  ('c1470000-0000-4000-8000-0000000000f7', 'c1470000-0000-4000-8000-0000000000a1', 7, 'Projeto com etapa da Belgos S147', 'Teste', 3.5, 'important', 'Objetivo 7',
+   '{"what":"O quê"}'::jsonb, array['m1', 'm2', 'm3', 'm4', 'm5'], 'c1470000-0000-4000-8000-000000000004'),
+  ('c1470000-0000-4000-8000-0000000000f8', 'c1470000-0000-4000-8000-0000000000a1', 8, 'Projeto interno S147', 'Teste', 2, 'structural', 'Objetivo 8',
+   '{}'::jsonb, array['m1', 'm2', 'm3', 'm4', 'm5'], null),
+  ('c1470000-0000-4000-8000-0000000000f9', 'c1470000-0000-4000-8000-0000000000a1', 9, 'Projeto da Belgos S147', 'Teste', 4, 'urgent', 'Objetivo 9',
+   '{}'::jsonb, array['m1', 'm2', 'm3', 'm4', 'm5'], 'c1470000-0000-4000-8000-000000000005');
+insert into public.group_project_steps (project_id, stage, position, title)
+select p, ((i - 1) / 6) + 1, ((i - 1) % 6) + 1, 'Microetapa ' || i
+from generate_series(1, 30) i, unnest(array['c1470000-0000-4000-8000-0000000000f7', 'c1470000-0000-4000-8000-0000000000f8', 'c1470000-0000-4000-8000-0000000000f9']::uuid[]) p;
+create temp table t_s147 (k text primary key, v text);
+grant all on t_s147 to anon, authenticated, service_role;
+insert into t_s147 select 'p' || g.number || '_' || s.stage || s.position, s.id::text from public.group_project_steps s join public.group_projects g on g.id = s.project_id
+ where g.agency_id = 'c1470000-0000-4000-8000-0000000000a1' and (s.stage, s.position) in ((1, 1), (2, 1), (3, 2), (3, 3));
+insert into t_s147 values ('hoje', ((now() at time zone 'America/Sao_Paulo')::date)::text);
+
+select tests.ok('S147 estrutura: microetapa com id único, campos novos no projeto e na microetapa, Belgos entra como organização da Groscove do seed',
+  (select count(*) = count(distinct id) and count(*) filter (where id is null) = 0 from public.group_project_steps)
+  and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'group_project_steps' and column_name = 'partner_owner_id')
+  and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'group_projects' and column_name = 'value_cents')
+  and exists (select 1 from public.group_project_partners p join public.agencies a on a.id = p.agency_id where a.slug = 'groscove-antes-s147' and p.name = 'Belgos'));
+
+-- organizações parceiras: só o Adm (ou o admin geral) cadastra ----------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000002', 'gestor@groscove-s147.test');
+select tests.expect_error('S147 gestor não cadastra organização parceira', $$select public.group_project_partner_save(null, 'Belgos', 'active')$$, 'forbidden');
+select tests.login('c1470000-0000-4000-8000-000000000001', 'adm@groscove-s147.test');
+insert into t_s147 values ('belgos', public.group_project_partner_save(null, 'Belgos', 'active')::text);
+insert into t_s147 values ('outra', public.group_project_partner_save(null, 'Outra Parceira', 'active')::text);
+select tests.expect_error('S147 nome repetido (sem diferença de maiúscula e espaço) é recusado',
+  $$select public.group_project_partner_save(null, ' belgos ', 'active')$$, 'partner_exists');
+select tests.expect_error('S147 conta que não existe', $$select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'belgos'), 'ninguem@s147.test', null)$$, 'no_account');
+select tests.expect_error('S147 quem é da equipe Groscove não entra como parceira',
+  $$select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'belgos'), 'colab@groscove-s147.test', null)$$, 'already_groscove');
+select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'belgos'), 'ANA@belgos-s147.test', 'Ana Belgos');
+select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'belgos'), 'bruno@belgos-s147.test', null);
+select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'outra'), 'carla@outra-s147.test', 'Carla Outra');
+select tests.expect_error('S147 uma organização ativa por pessoa',
+  $$select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'outra'), 'ana@belgos-s147.test', null)$$, 'already_partner');
+select tests.ok('S147 o Adm vê as organizações com as pessoas e os e-mails',
+  (select count(*) from jsonb_array_elements(public.group_project_partners_list()) p where p ->> 'name' = 'Belgos' and jsonb_array_length(p -> 'members') = 2
+     and (p -> 'members') @> '[{"email":"ana@belgos-s147.test","name":"Ana Belgos"}]'::jsonb) = 1);
+select tests.login('c1470000-0000-4000-8000-000000000002', 'gestor@groscove-s147.test');
+select tests.ok('S147 o gestor vê as organizações (para escolher no projeto), sem os e-mails',
+  jsonb_array_length(public.group_project_partners_list()) = 2
+  and not exists (select 1 from jsonb_array_elements(public.group_project_partners_list()) p, jsonb_array_elements(p -> 'members') m where m ->> 'email' is not null));
+select tests.login('c1470000-0000-4000-8000-000000000009', 'pessoa@s147.test');
+select tests.expect_error('S147 quem não é da Groscove não vê as organizações', $$select public.group_project_partners_list()$$, 'forbidden');
+select tests.su();
+select tests.ok('S147 a pessoa adicionada recebe o aviso com o link do plano',
+  (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000006' and kind = 'group_project_partner_added'
+     and link = '/projetos/plano' and params ->> 'partner' = 'Belgos') = 1);
+
+-- antes de ter responsável: a parceira não vê nada ---------------------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select tests.ok('S147 sem responsável em nenhum projeto, a lista da parceira vem vazia e a ficha não existe para ela',
+  public.group_projects_list() = '[]'::jsonb and public.group_project_get(7) is null and public.group_project_get(8) is null
+  and (public.group_project_partner_me() ->> 'name') = 'Belgos');
+select tests.login('c1470000-0000-4000-8000-000000000009', 'pessoa@s147.test');
+select tests.expect_error('S147 pessoa sem vínculo não vê a lista', $$select public.group_projects_list()$$, 'forbidden');
+select tests.expect_error('S147 nem a ficha', $$select public.group_project_get(7)$$, 'forbidden');
+select tests.ok('S147 e não é parceira', public.group_project_partner_me() is null);
+
+-- o gestor põe a Belgos no projeto 9 e numa microetapa do 7 ------------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000002', 'gestor@groscove-s147.test');
+select tests.expect_error('S147 responsável da organização precisa ser dela',
+  $$select public.group_project_save('c1470000-0000-4000-8000-0000000000f9', jsonb_build_object('partner_id', (select v from t_s147 where k = 'belgos'),
+    'partner_owner_id', 'c1470000-0000-4000-8000-000000000008'))$$, 'invalid_input');
+select tests.expect_error('S147 responsável da organização sem a organização é recusado',
+  $$select public.group_project_save('c1470000-0000-4000-8000-0000000000f8', '{"partner_owner_id":"c1470000-0000-4000-8000-000000000006"}'::jsonb)$$, 'invalid_input');
+select tests.expect_error('S147 valor negativo é recusado', $$select public.group_project_save('c1470000-0000-4000-8000-0000000000f9', '{"value_cents":-1}'::jsonb)$$, 'invalid_input');
+select public.group_project_save('c1470000-0000-4000-8000-0000000000f9', jsonb_build_object('partner_id', (select v from t_s147 where k = 'belgos'),
+  'partner_owner_id', 'c1470000-0000-4000-8000-000000000006', 'value_cents', 150000));
+select tests.expect_error('S147 responsável Groscove da microetapa precisa ser da equipe',
+  $$select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_21'), '{"owner_id":"c1470000-0000-4000-8000-000000000006"}'::jsonb)$$, 'invalid_input');
+select tests.expect_error('S147 título curto demais é recusado',
+  $$select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_21'), '{"title":"x"}'::jsonb)$$, 'invalid_input');
+select tests.expect_error('S147 prazo inválido é recusado',
+  $$select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_21'), '{"due_on":"31/12"}'::jsonb)$$, 'invalid_input');
+select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_21'), jsonb_build_object('title', 'Contrato com a Belgos',
+  'owner_id', 'c1470000-0000-4000-8000-000000000005', 'partner_id', (select v from t_s147 where k = 'belgos'),
+  'partner_owner_id', 'c1470000-0000-4000-8000-000000000007', 'due_on', ((select v::date from t_s147 where k = 'hoje') - 1)::text, 'value_cents', 5000));
+select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_32'), jsonb_build_object('partner_id', (select v from t_s147 where k = 'belgos'),
+  'due_on', ((select v::date from t_s147 where k = 'hoje') + 2)::text));
+select tests.ok('S147 um responsável de cada organização na mesma microetapa, numa linha só, com prazo e valor',
+  (select count(*) from jsonb_array_elements(public.group_project_get(7) -> 'steps') s where s ->> 'stage' = '2' and s ->> 'position' = '1') = 1
+  and (select s ->> 'owner_id' = 'c1470000-0000-4000-8000-000000000005' and s ->> 'partner_owner_id' = 'c1470000-0000-4000-8000-000000000007'
+         and s ->> 'title' = 'Contrato com a Belgos' and (s ->> 'value_cents')::bigint = 5000
+       from jsonb_array_elements(public.group_project_get(7) -> 'steps') s where s ->> 'stage' = '2' and s ->> 'position' = '1'));
+select tests.login('c1470000-0000-4000-8000-000000000003', 'colab@groscove-s147.test');
+select tests.expect_error('S147 o colaborador não edita a microetapa (gestor+)',
+  $$select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_21'), '{"value_cents":1}'::jsonb)$$, 'forbidden');
+select tests.ok('S147 a equipe vê os 3 projetos com alertas: 1 atrasada e 1 vencendo no 7, valor das microetapas somado',
+  jsonb_array_length(public.group_projects_list()) = 3
+  and (select (p ->> 'overdue')::int = 1 and (p ->> 'due_soon')::int = 1 and (p ->> 'steps_value_cents')::bigint = 5000 and p -> 'step_partners' = '["Belgos"]'::jsonb
+       from jsonb_array_elements(public.group_projects_list()) p where p ->> 'number' = '7')
+  and (select p ->> 'partner' = 'Belgos' and (p ->> 'value_cents')::bigint = 150000 and p ->> 'partner_owner' = 'Ana Belgos'
+       from jsonb_array_elements(public.group_projects_list()) p where p ->> 'number' = '9'));
+select tests.ok('S147 o responsável Groscove aparece pelo nome na lista',
+  (select p ->> 'owner' from jsonb_array_elements(public.group_projects_list()) p where p ->> 'number' = '9') = 'Etapa S147');
+select tests.su();
+select tests.ok('S147 avisos: responsável da Belgos no projeto, responsável da microetapa (dos dois lados) e a Belgos no projeto, sem repetir',
+  (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000006' and kind = 'group_project_assigned'
+     and params ->> 'role' = 'partner_owner' and link = '/projetos/plano/9') = 1
+  and (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000007' and kind = 'group_project_assigned'
+     and params ->> 'role' = 'partner' and link = '/projetos/plano/9') = 1
+  and (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000005' and kind = 'group_project_assigned'
+     and params ->> 'role' = 'step_owner' and link = '/agencia/plano-de-projetos/7' and params ->> 'step' = 'Contrato com a Belgos') = 1
+  and (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000007' and kind = 'group_project_assigned'
+     and link = '/projetos/plano/7') = 1
+  and (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000006' and kind = 'group_project_assigned'
+     and params ->> 'role' = 'partner' and link = '/projetos/plano/7') = 1
+  and (select count(*) from public.inbox_notifications where user_id = 'c1470000-0000-4000-8000-000000000008') = 1);
+
+-- o que a Belgos vê ---------------------------------------------------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select tests.ok('S147 a Belgos vê só os projetos em que tem responsável (7 pela microetapa, 9 pelo projeto), com as microetapas dela em aberto',
+  (select string_agg(p ->> 'number', ',' order by (p ->> 'number')::int) from jsonb_array_elements(public.group_projects_list()) p) = '7,9'
+  and (select (p ->> 'mine_open')::int from jsonb_array_elements(public.group_projects_list()) p where p ->> 'number' = '7') = 2
+  and (select bool_and(p ->> 'viewer_side' = 'partner') from jsonb_array_elements(public.group_projects_list()) p));
+select tests.ok('S147 o projeto interno não existe para ela',
+  public.group_project_get(8) is null);
+select tests.ok('S147 na ficha: lado parceiro, sem editar, marca a microetapa da Belgos e não as da Groscove',
+  (public.group_project_get(7) ->> 'viewer_side') = 'partner' and not (public.group_project_get(7) ->> 'can_edit')::boolean
+  and not (public.group_project_get(7) ->> 'can_mark')::boolean and (public.group_project_get(7) ->> 'can_contribute')::boolean
+  and (select (s ->> 'can_mark')::boolean from jsonb_array_elements(public.group_project_get(7) -> 'steps') s where s ->> 'id' = (select v from t_s147 where k = 'p7_21'))
+  and not (select (s ->> 'can_mark')::boolean from jsonb_array_elements(public.group_project_get(7) -> 'steps') s where s ->> 'id' = (select v from t_s147 where k = 'p7_11'))
+  and jsonb_array_length(public.group_project_get(7) -> 'steps') = 30
+  and (public.group_project_get(9) ->> 'can_mark')::boolean);
+select tests.ok('S147 ninguém da equipe Groscove aparece com e-mail para a parceira',
+  not exists (select 1 from jsonb_each(public.group_project_get(7) -> 'people') e where coalesce(e.value ->> 'name', '') like '%@%')
+  and not exists (select 1 from jsonb_each(public.group_project_get(9) -> 'people') e where coalesce(e.value ->> 'name', '') like '%@%')
+  and (public.group_project_get(7) -> 'people' -> 'c1470000-0000-4000-8000-000000000004' ->> 'name') = 'Dono S147'
+  and (public.group_project_get(7) -> 'people' -> 'c1470000-0000-4000-8000-000000000007' ->> 'partner') = 'Belgos');
+select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 2, 1, 'done', 'Contrato assinado');
+select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f9', 3, 3, 'doing', '');
+select tests.ok('S147 marca a microetapa dela e, no projeto da Belgos, qualquer microetapa',
+  (select s ->> 'status' = 'done' and s ->> 'note' = 'Contrato assinado' from jsonb_array_elements(public.group_project_get(7) -> 'steps') s
+    where s ->> 'id' = (select v from t_s147 where k = 'p7_21'))
+  and (select (p ->> 'doing')::int from jsonb_array_elements(public.group_projects_list()) p where p ->> 'number' = '9') = 1
+  and (select (p ->> 'overdue')::int from jsonb_array_elements(public.group_projects_list()) p where p ->> 'number' = '7') = 0);
+select tests.expect_error('S147 não marca microetapa da Groscove', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 1, 1, 'done', '')$$, 'forbidden');
+select tests.expect_error('S147 nem do projeto interno', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f8', 1, 1, 'done', '')$$, 'forbidden');
+select tests.expect_error('S147 microetapa que não existe', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 5, 9, 'done', '')$$, 'not_found');
+select tests.expect_error('S147 não edita a ficha', $$select public.group_project_save('c1470000-0000-4000-8000-0000000000f9', '{"priority":"structural"}'::jsonb)$$, 'forbidden');
+select tests.expect_error('S147 nem a microetapa (prazo e valor são do gestor)',
+  $$select public.group_project_step_save((select v::uuid from t_s147 where k = 'p7_21'), '{"due_on":""}'::jsonb)$$, 'forbidden');
+select tests.expect_error('S147 nem a lista de organizações', $$select public.group_project_partners_list()$$, 'forbidden');
+select tests.expect_error('S147 nem as tabelas', $$select count(*) from public.group_project_comments$$, 'permission denied');
+select tests.login('c1470000-0000-4000-8000-000000000008', 'carla@outra-s147.test');
+select tests.ok('S147 a outra organização não vê os projetos da Belgos', public.group_projects_list() = '[]'::jsonb and public.group_project_get(7) is null);
+select tests.expect_error('S147 nem marca', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 2, 1, 'todo', '')$$, 'forbidden');
+
+-- responsável Groscove da microetapa marca a dela; o colaborador sem papel, não -----------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000005', 'etapa@groscove-s147.test');
+select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 2, 1, 'doing', 'Falta a via assinada');
+select tests.expect_error('S147 o responsável da microetapa não marca outras do projeto', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 1, 1, 'done', '')$$, 'forbidden');
+select tests.login('c1470000-0000-4000-8000-000000000003', 'colab@groscove-s147.test');
+select tests.expect_error('S147 o colaborador sem papel não marca', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f7', 2, 1, 'done', '')$$, 'forbidden');
+
+-- comentários: só acrescentam; "só equipe" não chega à parceira ----------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f7', null, 'Enviamos a minuta hoje.', false);
+select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f7', (select v::uuid from t_s147 where k = 'p7_21'), 'Aguardando a assinatura.', false);
+select tests.expect_error('S147 a parceira não escreve "só equipe"',
+  $$select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f7', null, 'interno', true)$$, 'forbidden');
+select tests.expect_error('S147 comentário vazio é recusado', $$select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f7', null, '   ', false)$$, 'invalid_input');
+select tests.expect_error('S147 microetapa de outro projeto não serve',
+  $$select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f7', (select v::uuid from t_s147 where k = 'p9_11'), 'x', false)$$, 'not_found');
+select tests.expect_error('S147 projeto interno: não comenta', $$select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f8', null, 'x', false)$$, 'forbidden');
+select tests.login('c1470000-0000-4000-8000-000000000002', 'gestor@groscove-s147.test');
+select public.group_project_comment_add('c1470000-0000-4000-8000-0000000000f7', null, 'Margem combinada: só equipe.', true);
+select tests.ok('S147 a equipe vê os 3 comentários, com o lado de cada autor',
+  jsonb_array_length(public.group_project_get(7) -> 'comments') = 3
+  and (select count(*) from jsonb_array_elements(public.group_project_get(7) -> 'comments') c where c ->> 'side' = 'partner') = 2
+  and (select count(*) from jsonb_array_elements(public.group_project_get(7) -> 'comments') c where c ->> 'audience' = 'internal') = 1);
+select tests.login('c1470000-0000-4000-8000-000000000007', 'bruno@belgos-s147.test');
+select tests.ok('S147 a Belgos vê os 2 dela e não o "só equipe"',
+  jsonb_array_length(public.group_project_get(7) -> 'comments') = 2
+  and not exists (select 1 from jsonb_array_elements(public.group_project_get(7) -> 'comments') c where c ->> 'body' like '%Margem%'));
+select tests.ok('S147 não há como editar ou apagar comentário (só acrescentar)',
+  to_regprocedure('public.group_project_comment_delete(uuid)') is null and to_regprocedure('public.group_project_comment_update(uuid, text)') is null);
+
+-- anexos: reserva → envio (só a própria reserva) → publicar → abrir pela mesma regra ------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+insert into t_s147 values ('f1', public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', (select v::uuid from t_s147 where k = 'p7_21'),
+  '{"mime_type":"application/pdf","size_bytes":2048,"name":"Contrato Belgos.pdf","contract":true}')::text);
+select tests.ok('S147 a reserva escolhe o caminho privado <agência>/plan/<projeto>/<arquivo>.pdf',
+  ((select v::jsonb from t_s147 where k = 'f1') ->> 'path') = 'c1470000-0000-4000-8000-0000000000a1/plan/c1470000-0000-4000-8000-0000000000f7/'
+    || ((select v::jsonb from t_s147 where k = 'f1') ->> 'id') || '.pdf');
+select tests.expect_error('S147 não anexa em microetapa que não é dela',
+  $$select public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', (select v::uuid from t_s147 where k = 'p7_11'), '{"mime_type":"application/pdf","size_bytes":10,"name":"a.pdf"}')$$, 'forbidden');
+select tests.expect_error('S147 nem "só equipe"',
+  $$select public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', null, '{"mime_type":"application/pdf","size_bytes":10,"name":"a.pdf","internal":true}')$$, 'forbidden');
+select tests.expect_error('S147 tipo de arquivo fora da lista',
+  $$select public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', null, '{"mime_type":"application/x-msdownload","size_bytes":10,"name":"a.exe"}')$$, 'invalid_file_type');
+select tests.expect_error('S147 acima de 20 MB',
+  $$select public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', null, '{"mime_type":"application/pdf","size_bytes":30000000,"name":"a.pdf"}')$$, 'file_too_large');
+select tests.ok('S147 o Storage aceita o envio só da própria reserva pendente',
+  public.group_project_upload_allowed((select v::jsonb ->> 'path' from t_s147 where k = 'f1')));
+insert into storage.objects (bucket_id, name, owner_id, metadata)
+values ('agency-docs', (select v::jsonb ->> 'path' from t_s147 where k = 'f1'), auth.uid()::text, '{"mimetype":"application/pdf","size":2048}');
+insert into t_s147 values ('f3', public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', null,
+  '{"mime_type":"image/png","size_bytes":10,"name":"foto.png"}')::text);
+select tests.expect_error('S147 publicar antes de enviar o arquivo: arquivo faltando',
+  $$select public.group_project_file_publish((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f3'))$$, 'file_missing');
+select public.group_project_file_publish((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1'));
+select tests.login('c1470000-0000-4000-8000-000000000007', 'bruno@belgos-s147.test');
+select tests.ok('S147 outra pessoa (mesmo da Belgos) não envia para a reserva de quem reservou',
+  not public.group_project_upload_allowed((select v::jsonb ->> 'path' from t_s147 where k = 'f1')));
+select tests.expect_error('S147 nem pelo Storage',
+  $$insert into storage.objects (bucket_id, name, owner_id, metadata) values ('agency-docs', 'c1470000-0000-4000-8000-0000000000a1/plan/c1470000-0000-4000-8000-0000000000f7/c1470000-0000-4000-8000-0000000000e1.pdf', auth.uid()::text, '{}')$$, '42501');
+select tests.ok('S147 publicado: a Belgos abre (contrato na microetapa) e o Storage libera a leitura pela mesma regra',
+  (public.group_project_file_open((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1')) ->> 'name') = 'Contrato Belgos.pdf'
+  and public.group_project_path_readable((select v::jsonb ->> 'path' from t_s147 where k = 'f1'))
+  and (select count(*) from storage.objects where name = (select v::jsonb ->> 'path' from t_s147 where k = 'f1')) = 1
+  and (select f ->> 'kind' = 'contract' and f ->> 'step_id' = (select v from t_s147 where k = 'p7_21') from jsonb_array_elements(public.group_project_get(7) -> 'files') f));
+select tests.login('c1470000-0000-4000-8000-000000000008', 'carla@outra-s147.test');
+select tests.expect_error('S147 outra organização não abre', $$select public.group_project_file_open((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1'))$$, 'not_found');
+select tests.ok('S147 nem lê pelo Storage',
+  not public.group_project_path_readable((select v::jsonb ->> 'path' from t_s147 where k = 'f1'))
+  and (select count(*) from storage.objects where name = (select v::jsonb ->> 'path' from t_s147 where k = 'f1')) = 0);
+select tests.login('c1470000-0000-4000-8000-000000000009', 'pessoa@s147.test');
+select tests.expect_error('S147 pessoa sem vínculo não abre', $$select public.group_project_file_open((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1'))$$, 'not_found');
+select tests.login('c1470000-0000-4000-8000-000000000002', 'gestor@groscove-s147.test');
+insert into t_s147 values ('f2', public.group_project_file_reserve('c1470000-0000-4000-8000-0000000000f7', null,
+  '{"mime_type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","size_bytes":4096,"name":"Custos.xlsx","internal":true}')::text);
+insert into storage.objects (bucket_id, name, owner_id, metadata)
+values ('agency-docs', (select v::jsonb ->> 'path' from t_s147 where k = 'f2'), auth.uid()::text, '{"mimetype":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","size":4096}');
+select public.group_project_file_publish((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f2'));
+select tests.ok('S147 a equipe vê os 2 anexos (planilha "só equipe" incluída)',
+  jsonb_array_length(public.group_project_get(7) -> 'files') = 2
+  and (select f ->> 'kind' from jsonb_array_elements(public.group_project_get(7) -> 'files') f where f ->> 'name' = 'Custos.xlsx') = 'spreadsheet');
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select tests.ok('S147 a Belgos não vê o anexo "só equipe" nem o abre',
+  jsonb_array_length(public.group_project_get(7) -> 'files') = 1
+  and not public.group_project_path_readable((select v::jsonb ->> 'path' from t_s147 where k = 'f2')));
+select tests.expect_error('S147 nem remove o anexo da equipe', $$select public.group_project_file_remove((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f2'))$$, 'not_found');
+select tests.login('c1470000-0000-4000-8000-000000000007', 'bruno@belgos-s147.test');
+select tests.expect_error('S147 quem não enviou não remove (fora o gestor)', $$select public.group_project_file_remove((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1'))$$, 'forbidden');
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select public.group_project_file_remove((select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1'));
+select tests.ok('S147 quem enviou remove: some da ficha e ninguém abre mais',
+  jsonb_array_length(public.group_project_get(7) -> 'files') = 0
+  and not public.group_project_path_readable((select v::jsonb ->> 'path' from t_s147 where k = 'f1')));
+select tests.su();
+select tests.ok('S147 o registro do anexo removido fica (auditoria)',
+  (select status = 'removed' and removed_by = 'c1470000-0000-4000-8000-000000000006' from public.group_project_files
+    where id = (select (v::jsonb ->> 'id')::uuid from t_s147 where k = 'f1')));
+update public.group_project_files set created_at = now() - interval '25 hours' where status = 'pending' and project_id = 'c1470000-0000-4000-8000-0000000000f7';
+select tests.ok('S147 reserva esquecida há mais de 24 h vai para a limpeza do cron',
+  (select count(*) from public.group_project_file_orphans(1000) o where o like 'c1470000-0000-4000-8000-0000000000a1/plan/%') = 1
+  and public.group_project_file_orphans_purge(array(select o from public.group_project_file_orphans(1000) o where o like 'c1470000-%')) = 1);
+
+-- pessoa retirada perde o acesso na hora; voltar devolve ---------------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000001', 'adm@groscove-s147.test');
+select public.group_project_partner_member_remove((select v::uuid from t_s147 where k = 'belgos'), 'c1470000-0000-4000-8000-000000000006');
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select tests.expect_error('S147 retirada da organização, não vê mais a lista', $$select public.group_projects_list()$$, 'forbidden');
+select tests.expect_error('S147 nem marca', $$select public.group_project_step_set('c1470000-0000-4000-8000-0000000000f9', 3, 3, 'done', '')$$, 'forbidden');
+select tests.login('c1470000-0000-4000-8000-000000000001', 'adm@groscove-s147.test');
+select public.group_project_partner_member_add((select v::uuid from t_s147 where k = 'belgos'), 'ana@belgos-s147.test', null);
+select public.group_project_partner_save((select v::uuid from t_s147 where k = 'outra'), 'Outra Parceira', 'archived');
+select tests.login('c1470000-0000-4000-8000-000000000006', 'ana@belgos-s147.test');
+select tests.ok('S147 de volta, vê de novo (e o nome continua o que o Adm deu)',
+  jsonb_array_length(public.group_projects_list()) = 2
+  and (public.group_project_get(9) -> 'people' -> 'c1470000-0000-4000-8000-000000000006' ->> 'name') = 'Ana Belgos');
+select tests.login('c1470000-0000-4000-8000-000000000008', 'carla@outra-s147.test');
+select tests.expect_error('S147 organização arquivada perde o acesso', $$select public.group_projects_list()$$, 'forbidden');
+
+-- compatibilidade com o site publicado e permissões ---------------------------------------------------------------------------
+select tests.login('c1470000-0000-4000-8000-000000000004', 'dono@groscove-s147.test');
+select tests.ok('S147 a ficha mantém os campos da 0137 (site publicado continua igual)',
+  (select bool_and(s ? 'stage' and s ? 'position' and s ? 'title' and s ? 'status' and s ? 'note' and s ? 'updated_at')
+     from jsonb_array_elements(public.group_project_get(7) -> 'steps') s)
+  and public.group_project_get(7) ?& array['id', 'number', 'name', 'category', 'score', 'priority', 'objective', 'plan', 'stage_goals', 'owner_id',
+    'support_ids', 'status', 'due_on', 'notes', 'updated_at', 'can_edit', 'can_mark']
+  and (public.group_project_get(7) ->> 'can_mark')::boolean and not (public.group_project_get(7) ->> 'can_edit')::boolean
+  and (select bool_and(p ?& array['id', 'number', 'name', 'category', 'score', 'priority', 'status', 'due_on', 'owner_id', 'support_ids', 'owner',
+    'done', 'doing', 'total', 'updated_at']) from jsonb_array_elements(public.group_projects_list()) p));
+select tests.su();
+select tests.ok('S147 permissões: nada para anon; ajudantes internos e limpeza só no sistema; tabelas fechadas; políticas do Storage criadas',
+  not has_function_privilege('anon', 'public.group_project_step_save(uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.group_project_comment_add(uuid, uuid, text, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.group_project_file_reserve(uuid, uuid, jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.group_project_file_open(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.group_project_partner_me()', 'execute')
+  and not has_function_privilege('anon', 'public.group_project_partner_member_add(uuid, text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_side(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_my_partner()', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_person(uuid, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_file_orphans(int)', 'execute')
+  and not has_function_privilege('authenticated', 'public.group_project_file_orphans_purge(text[])', 'execute')
+  and has_function_privilege('authenticated', 'public.group_project_path_readable(text)', 'execute')
+  and not has_table_privilege('authenticated', 'public.group_project_files', 'select')
+  and not has_table_privilege('authenticated', 'public.group_project_partner_members', 'select')
+  and exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'agency_docs_plan_select')
+  and exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'agency_docs_plan_insert'));
+
+delete from storage.objects where name like 'c1470000-0000-4000-8000-0000000000a1/plan/%';
+delete from public.inbox_notifications where user_id::text like 'c1470000-%';
+delete from public.group_project_files where project_id::text like 'c1470000-%';
+delete from public.group_project_comments where project_id::text like 'c1470000-%';
+delete from public.group_projects where agency_id::text like 'c1470000-%';
+delete from public.group_project_partner_members where user_id::text like 'c1470000-%';
+delete from public.group_project_partners where agency_id::text like 'c1470000-%';
+delete from public.admin_audit where resource_id like 'c1470000-%' or resource_id in (select v from t_s147 where k in ('belgos', 'outra'));
+delete from public.agency_members where agency_id::text like 'c1470000-%';
+delete from public.agencies where id::text like 'c1470000-%';
+update public.agencies set slug = 'groscove' where slug = 'groscove-antes-s147';
+delete from auth.users where id::text like 'c1470000-%';
+drop table t_s147;
 
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

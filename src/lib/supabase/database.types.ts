@@ -157,6 +157,12 @@ export type Database = {
           note: string;
           updated_at: string;
           updated_by: string | null;
+          id: string;
+          owner_id: string | null;
+          partner_id: string | null;
+          partner_owner_id: string | null;
+          due_on: string | null;
+          value_cents: number | null;
         };
         Insert: {
           project_id: string;
@@ -167,6 +173,12 @@ export type Database = {
           note?: string;
           updated_at?: string;
           updated_by?: string | null;
+          id?: string;
+          owner_id?: string | null;
+          partner_id?: string | null;
+          partner_owner_id?: string | null;
+          due_on?: string | null;
+          value_cents?: number | null;
         };
         Update: {
           project_id?: string;
@@ -177,6 +189,12 @@ export type Database = {
           note?: string;
           updated_at?: string;
           updated_by?: string | null;
+          id?: string;
+          owner_id?: string | null;
+          partner_id?: string | null;
+          partner_owner_id?: string | null;
+          due_on?: string | null;
+          value_cents?: number | null;
         };
         Relationships: [];
       };
@@ -200,6 +218,9 @@ export type Database = {
           created_at: string;
           updated_at: string;
           updated_by: string | null;
+          partner_id: string | null;
+          partner_owner_id: string | null;
+          value_cents: number | null;
         };
         Insert: {
           id?: string;
@@ -220,6 +241,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           updated_by?: string | null;
+          partner_id?: string | null;
+          partner_owner_id?: string | null;
+          value_cents?: number | null;
         };
         Update: {
           id?: string;
@@ -240,6 +264,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           updated_by?: string | null;
+          partner_id?: string | null;
+          partner_owner_id?: string | null;
+          value_cents?: number | null;
         };
         Relationships: [];
       };
@@ -12677,6 +12704,20 @@ isOneToOne: false
       group_projects_list: { Args: Record<PropertyKey, never>; Returns: Json };
       group_project_members: { Args: Record<PropertyKey, never>; Returns: Json };
       group_project_can_edit: { Args: Record<PropertyKey, never>; Returns: boolean };
+      // 0147: organizações parceiras, microetapa com responsáveis, prazo e valor, comentários e anexos do plano
+      group_project_partner_me: { Args: Record<PropertyKey, never>; Returns: Json };
+      group_project_step_save: { Args: { p_step: string; p_data: Json }; Returns: undefined };
+      group_project_comment_add: { Args: { p_project: string; p_step: string | null; p_body: string; p_internal?: boolean }; Returns: string };
+      group_project_file_reserve: { Args: { p_project: string; p_step: string | null; p_meta: Json }; Returns: Json };
+      group_project_file_publish: { Args: { p_file: string }; Returns: undefined };
+      group_project_file_open: { Args: { p_file: string }; Returns: Json };
+      group_project_file_remove: { Args: { p_file: string }; Returns: undefined };
+      group_project_file_orphans: { Args: { p_limit?: number }; Returns: string[] };
+      group_project_file_orphans_purge: { Args: { p_paths: string[] }; Returns: number };
+      group_project_partners_list: { Args: Record<PropertyKey, never>; Returns: Json };
+      group_project_partner_save: { Args: { p_id: string | null; p_name: string; p_status?: string }; Returns: string };
+      group_project_partner_member_add: { Args: { p_partner: string; p_email: string; p_name?: string | null }; Returns: string };
+      group_project_partner_member_remove: { Args: { p_partner: string; p_user: string }; Returns: undefined };
       creator_universe_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
       creator_action_answers: { Args: { p_action: string }; Returns: Json };
       creator_idea_update: { Args: { p_id: string; p_status: string; p_note: string }; Returns: undefined };

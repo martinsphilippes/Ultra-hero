@@ -1,0 +1,53 @@
+# Supabase local para os E2E (sem Docker)
+
+Sobe um Supabase mínimo nesta máquina para rodar specs que **gravam no banco** ou que dependem de migrações que
+ainda não foram para produção (ex.: `tests/e2e/plano-belgos.spec.ts`, da 0147). Nada aqui toca o projeto publicado.
+
+| Peça | O que é | Porta |
+| --- | --- | --- |
+| Postgres | cluster `16/main` do sistema, banco `ultra_hero_e2e` (recriado a cada `up.sh`) | 5432 |
+| PostgREST | binário oficial v12.2.12 (release do GitHub, SHA-256 conferido) | 54330 |
+| Supabase Auth | binário oficial v2.177.0 (release do GitHub, SHA-256 conferido) | 54331 |
+| Portão (`gateway.mjs`) | faz o papel do Kong numa porta só: `/rest/v1`, `/auth/v1` e `/storage/v1` | 54321 |
+
+O armazenamento de arquivos é do próprio portão (disco em `.e2e-stack/files`), mas a gravação e a leitura passam
+pelo banco com o papel e as claims de quem chama, como a Storage API real: as políticas de `storage.objects` (por
+exemplo, `agency_docs_plan_select` e `agency_docs_plan_insert` da 0147) valem de verdade, e o tamanho e os tipos do
+bucket são conferidos. URL assinada e leitura pública também funcionam. Realtime não existe aqui (o sino cai na
+consulta de reserva a cada 30 s).
+
+## Uso
+
+```bash
+scripts/e2e-local/up.sh      # sobe (ou recria) tudo em ~15 s e grava .e2e-stack/env
+PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium \
+  scripts/e2e-local/run.sh tests/e2e/plano-belgos.spec.ts --project=desktop
+scripts/e2e-local/down.sh    # para os processos (o banco fica até o próximo up.sh)
+```
+
+- `run.sh` lê `.e2e-stack/env`, faz o `next build` apontando para o banco local (log em `.e2e-stack/logs`) e chama o
+  Playwright com os argumentos recebidos. `E2E_SKIP_BUILD=1` reaproveita o build anterior (só quando o código não
+  mudou). `E2E_TRACE=on` grava o rastro de cada teste. A porta 3100 precisa estar livre: o Playwright sobe o
+  `next start` deste build.
+- `up.sh` recria o banco do zero: migrações do Auth, `supabase/local/shim_supabase.sql` e **todas** as migrações do
+  repositório (log em `.e2e-stack/logs/migrations.log`), depois as contas de teste (`seed.mjs`). Rodar de novo
+  devolve tudo ao estado inicial.
+- Segredos locais (JWT, senhas do banco, senha das contas de teste) ficam em `.e2e-stack/secrets`, gerados uma vez,
+  e só valem neste banco. `.e2e-stack/` está no `.gitignore`.
+
+## Contas de teste (`seed.mjs`)
+
+| Variável | Conta | Papel |
+| --- | --- | --- |
+| `E2E_GROSCOVE_EMAIL` | Gestora Groscove E2E | Adm da Indústria Groscove |
+| `E2E_GROSCOVE_STAFF_EMAIL` | Equipe Groscove E2E | equipe (staff) da Groscove |
+| `E2E_BELGOS_EMAIL` | Parceira Belgos E2E | conta comum; vira pessoa da Belgos pelo próprio spec |
+| `E2E_OUTSIDER_EMAIL` | conta comum | sem portal |
+
+Todas aprovadas (0141), com o cadastro PJ completo da Indústria e o tour de boas-vindas já visto. A senha é
+`E2E_PASSWORD`.
+
+## Requisitos
+
+Postgres 16 com o cluster `16/main` (o mesmo do `npm run test:rls`), `curl`, `openssl`, `sha256sum` e acesso ao
+GitHub para baixar os dois binários na primeira vez (ficam em `.e2e-stack/bin`). Linux x86-64.
