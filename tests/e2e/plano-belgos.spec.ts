@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { loginWithPassword } from "./helpers/login";
 
 // Plano de projetos com a Belgos (Fase 1 do roadmap, 0147). A Groscove cadastra a pessoa da Belgos, divide a
@@ -15,6 +16,7 @@ const GROSCOVE = process.env.E2E_GROSCOVE_EMAIL ?? "";
 const STAFF = process.env.E2E_GROSCOVE_STAFF_EMAIL ?? "";
 const BELGOS = process.env.E2E_BELGOS_EMAIL ?? "";
 const OUTSIDER = process.env.E2E_OUTSIDER_EMAIL ?? "";
+const DB_URL = process.env.E2E_DB_URL ?? "";
 
 const PROJECT = 3; // "App Groscove Ultra Hero" (carga da 0137)
 const PROJECT_NAME = "App Groscove Ultra Hero";
@@ -111,6 +113,24 @@ async function comment(thread: Locator, body: string, internal = false) {
 test.describe("plano de projetos com a Belgos (0147)", () => {
   test.describe.configure({ mode: "serial" });
   test.skip(!PASSWORD || !GROSCOVE || !STAFF || !BELGOS || !OUTSIDER, "contas do Supabase local ausentes (scripts/e2e-local/up.sh)");
+
+  // A Belgos anda a microetapa 1.1 (a fazer → em andamento). Fase 8 (A10): a bateria começa sempre dela "a fazer", também
+  // quando roda de novo no mesmo banco (antes, a segunda rodada a levava a "concluída" e o teste falhava). Sem aviso a
+  // ninguém (app.group_project_quiet), como numa carga.
+  test.beforeAll(async () => {
+    if (!DB_URL) return;
+    const sql = postgres(DB_URL, { max: 1, onnotice: () => {} });
+    try {
+      await sql.begin(async (tx) => {
+        await tx`select set_config('app.trusted', 'on', true)`;
+        await tx`select set_config('app.group_project_quiet', 'on', true)`;
+        await tx`update public.group_project_steps s set status = 'todo' from public.group_projects p
+                 where p.id = s.project_id and p.number = ${PROJECT} and s.stage = 1 and s.position = 1 and s.status <> 'todo'`;
+      });
+    } finally {
+      await sql.end();
+    }
+  });
 
   test("Groscove: cadastra a pessoa da Belgos, divide a microetapa, põe prazo e valor, anexa e comenta", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "o fluxo grava no banco: roda uma vez (desktop), com a checagem de 390 px dentro dele");

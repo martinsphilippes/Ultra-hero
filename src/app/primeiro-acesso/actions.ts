@@ -1,7 +1,6 @@
 "use server";
 
 import { heroChannelBlocked } from "@/lib/access/server";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { agencyFail } from "@/lib/agency/errors";
 import { requireUser } from "@/lib/auth/session";
@@ -21,8 +20,10 @@ const optionalCnpj = z
   .optional()
   .refine((v) => !v || isValidCnpj(v), { message: "invalid_cnpj" });
 
+// Sem revalidatePath (Fase 8, A10): com ele, a resposta da action redesenhava /primeiro-acesso, já sem passo em aberto, e
+// a tela de "pronto" sumia, trocada por "Nada para criar". O botão dessa tela (e o "Agora não") faz uma navegação
+// completa, que carrega tudo de novo, inclusive o cache do roteador.
 function done(home: string): OnboardingResult {
-  revalidatePath("/", "layout");
   return { ok: true, home };
 }
 
@@ -119,7 +120,6 @@ export async function createHeroAction(input: { name: string }): Promise<Onboard
     const supabase = await createClient();
     const { error } = await supabase.rpc("creator_create_my_hero", { p_name: parsed.data.name });
     if (error) return agencyFail(error);
-    revalidatePath("/profile");
     return done("/heroi");
   } catch (error) {
     return agencyFail(error);

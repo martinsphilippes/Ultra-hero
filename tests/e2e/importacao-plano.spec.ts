@@ -161,6 +161,9 @@ test.describe("importação do Plano de projetos (0152)", () => {
 
     // mandar o mesmo arquivo de novo não cria nada: aviso de arquivo repetido e tudo "já existe"
     await page.goto("/agencia/plano-de-projetos/importar");
+    // Fase 8 (A10): o arquivo só entra com a tela pronta (hidratada); antes, com a bateria rodando de novo e o servidor
+    // ocupado, ele às vezes entrava antes e a prévia não aparecia
+    await page.waitForLoadState("networkidle");
     await page.getByTestId("plan-import-file").setInputFiles({ name: FILE, mimeType: "text/csv", buffer: planilha() });
     await expect(page.getByTestId("plan-import-same-file")).toContainText("2 projetos criados");
     await page.locator('[data-testid="plan-import-priority-map"][data-key="alta"] select').selectOption("important");
