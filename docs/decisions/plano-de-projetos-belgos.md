@@ -101,6 +101,10 @@ Router). Atualizar o Next fica para uma decisão à parte. Contorno, pequeno e r
   link, empurra a cada 0,7 s até a tela nova chegar. Em rodadas completas do spec, um clique logo depois do login e um
   no filtro "Com atraso" ficaram parados uma vez cada; isolado, sem o empurrão, não reproduziu (0 de 100 cliques). É
   prevenção pelo mesmo mecanismo comprovado nas ações.
+- **Desde 23/12/2026, no `Spinner`:** o mesmo defeito apareceu na tela de Aprovações (13 de 128 recusas ficaram paradas; com a
+  correção, nenhuma de 128, a mais lenta em 0,95 s).
+  Todo indicador de carregamento passou a empurrar a cada 0,7 s, então botão com `loading` e lista que carrega mais já
+  nascem cobertos. O hook fica para a ação que não mostra o `Spinner`.
 - O spec espera a rede assentar depois do login e espera o próprio item (arquivo, comentário) em vez do aviso.
 - Resultado: com tudo isso, 5 de 5 rodadas completas do spec passaram, cada uma com o banco recriado do zero.
 

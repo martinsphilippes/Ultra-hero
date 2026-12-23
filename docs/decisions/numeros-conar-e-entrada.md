@@ -88,6 +88,9 @@ funções que o visitante executa continua com 18 (S14).
 
 ## Entrada depois do login (D7)
 
+> **Substituída em 22/12/2026:** todos entram na Social, e a aba Hero saiu da barra. O que segue é o registro de como era;
+> a regra atual está em `social-onda-portal.md`.
+
 A página `/entrada` decide para onde a pessoa vai:
 
 | Situação | Destino |

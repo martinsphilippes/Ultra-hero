@@ -49,9 +49,14 @@
       "creatorAppOnly": "Creator access is exclusive to the Ultra Hero app. Open the app to continue.",
       "groscoveDomain": "This profile requires a Groscove Ultra e-mail. Sign out and sign in again with the e-mail Groscove provided to you.",
       "notPending": "This sign-up was already reviewed. Refresh the status.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "stageName": "Write 2 to 80 letters."
     },
-    "deleteAccount": "Delete my account"
+    "deleteAccount": "Delete my account",
+    "stageName": "Stage name",
+    "stageNameHint": "The name people know you by. If Groscove has already created your profile, this is how the team finds it.",
+    "stageNameSave": "Save name",
+    "stageNameSaved": "Name saved. The team sees it with your sign-up."
   },
   "appOnly": {
     "title": "Access through the app",
@@ -102,6 +107,81 @@
       "already_decided": "Someone else already decided this sign-up. Refresh the queue to see the decision."
     },
     "emailUnverified": "Email not verified",
-    "emailHint": "Sign-ups with email and password do not prove the person owns the email. Check before approving, especially Groscove emails."
+    "emailHint": "Sign-ups with email and password do not prove the person owns the email. Check before approving, especially Groscove emails.",
+    "approveUnlinked": "Approve without linking",
+    "approveUnlinkedText": "If it is the same person, they will end up with two profiles. Approve without linking anyway?",
+    "approveUnlinkedConfirm": "Approve without linking"
+  },
+  "link": {
+    "title": "Profiles",
+    "description": "One profile per person. Here you link the account of someone who has just joined to the profile Groscove had already created.",
+    "knownAs": "Known as: {name}",
+    "suggested": "{count, plural, one {Groscove already has a profile that may be this person} other {Groscove already has profiles that may be this person}}",
+    "match": {
+      "email": "Same email as the roster",
+      "name": "Same name",
+      "partial": "Similar name"
+    },
+    "noPage": "no page yet",
+    "contact": "Email on the roster: {email}",
+    "approveAndLink": "Approve and link to this profile",
+    "link": "Link to this profile",
+    "dismiss": "Not the same person",
+    "taken": "This profile already has an account ({email}). If it is the same person, reject this sign-up and ask them to sign in with that email.",
+    "takenApproved": "This profile already has an account ({email}). If it is the same person, ask them to sign in with that email.",
+    "confirmTitle": "Link {email} to the profile {name}?",
+    "confirmAccess": "The person will see this profile's proposals, amounts and documents.",
+    "confirmPerson": "The same name does not prove who the person is. Confirm with them through a contact Groscove already has.",
+    "confirmProven": "This account's email is verified and matches the one on the roster.",
+    "confirmPageRetired": "The page {page}, created by this account, goes offline. Its followers will follow this profile.",
+    "confirmPageKept": "The page {page}, created by this account, becomes the page of this profile.",
+    "confirm": "Confirm and link",
+    "cancel": "Cancel",
+    "linkedToast": "{email} now signs in to the profile {name}. To undo it, open Sign-ups › Decided.",
+    "dismissedToast": "Done: {name} will no longer be suggested for this account.",
+    "searchOpen": "Link to an existing profile",
+    "searchOther": "Look for another profile",
+    "searchLabel": "Hero name",
+    "search": "Search",
+    "searchNone": "No profile with that name.",
+    "linkedTo": "Linked to the profile {name}",
+    "undo": "Undo the link",
+    "undoText": "The account immediately loses access to this profile's proposals and documents. If the person had created a page, it comes back.",
+    "undoReason": "Why undo it?",
+    "undoConfirm": "Undo the link",
+    "undoneToast": "The account is no longer linked to the profile {name}.",
+    "claimsTitle": "“That's me” requests",
+    "claimsHint": "The person signed up, found their own profile and asked for access.",
+    "claimsEmpty": "No requests waiting.",
+    "claimLine": "Says they are {name}.",
+    "duplicatesTitle": "Accounts that may be duplicated",
+    "duplicatesHint": "Approved accounts with the same name or the same email as a profile that has no account yet.",
+    "duplicatesEmpty": "No duplicated accounts.",
+    "ownPage": "Created the page {name}",
+    "noOwnPage": "No page yet",
+    "card": {
+      "title": "“That's me” requests",
+      "count": "{count, plural, one {# person asked for their own profile} other {# people asked for their own profile}}",
+      "open": "Review"
+    },
+    "errors": {
+      "cannot_decide_self": "You cannot decide your own sign-up.",
+      "profile_not_found": "This profile no longer exists. Refresh the page.",
+      "profile_changed": "The person changed the profile they asked for. Check it again before deciding.",
+      "profile_conflict": "This account already belongs to a brand or an industry. The person needs another email to join as a hero.",
+      "already_decided": "Someone else already decided. Refresh the page to see the decision.",
+      "already_claimed": "This profile has already been linked to another account.",
+      "partner_suspended": "This profile is suspended. Reactivate the page before linking.",
+      "user_has_talent": "This account is already linked to another profile on the roster.",
+      "hero_email_taken": "This account already has another hero.",
+      "page_has_posts": "The page this account created already has posts. Agree with the team on which one stays before linking.",
+      "demo_account_forbidden": "A sample account cannot be linked to a profile.",
+      "justification_required": "Write the reason (at least 5 letters).",
+      "not_linked": "This account is not linked to any profile.",
+      "not_found": "Sign-up not found.",
+      "forbidden": "Only the Presidency and the admins can decide.",
+      "invalid_input": "Check the data.",
+      "unknown": "Could not save. Try again."
+    }
   }
 }

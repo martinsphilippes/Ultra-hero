@@ -3,15 +3,15 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { loginWithPassword } from "./helpers/login";
 
-// Fase 7 do roadmap (0154): números públicos das redes (A15, D12), seguir e busca na aba Hero (A7), entrada depois do
-// login (D7) e o guia de publicidade do CONAR (A16, D11).
+// Fase 7 do roadmap (0154): números públicos das redes (A15, D12), seguir e busca na lista de Heros (A7), entrada depois do
+// login (a Social, desde 22/12/2026) e o guia de publicidade do CONAR (A16, D11).
 //   • Casting: a Adm da Groscove cadastra o Spotify do Hero com ouvintes mensais; sem a origem do número a tela pede, com
 //     ela salva e mostra "Origem: …" (só a equipe vê a origem).
 //   • Página do Hero: "Nas redes" com YouTube (lido pela API oficial) e Spotify (informado pela equipe), na ordem da D12,
 //     cada um com a data e a origem; o visitante segue, o dono da página não (vê só a contagem).
-//   • Aba Hero: busca pelo nome sem acento; sem resultado, a tela diz e oferece limpar.
-//   • Entrada: a Indústria cai no portal; quem não tem portal, na aba Hero; o Hero do casting, no Portal do Hero. A aba
-//     Hero sozinha no ?next= não segura quem tem portal; outro destino pedido é respeitado.
+//   • Lista de Heros: busca pelo nome sem acento, da Social ou da própria lista; sem resultado, a tela diz e oferece limpar.
+//   • Entrada: todos entram na Social, com ou sem portal. A lista de Heros sozinha no ?next= (onde o app das lojas abre) não
+//     conta como destino pedido; outro destino pedido é respeitado.
 //   • CONAR: a equipe abre "Publicidade (CONAR)" no menu da Indústria; o Hero, pelo Como trabalhamos; Configurações tem
 //     a linha para os dois; a marca e quem não tem portal não veem.
 //
@@ -104,7 +104,7 @@ async function as(browser: Browser, email: string, next: string): Promise<Page> 
   return page;
 }
 
-/** Login sem destino pedido (o que a pessoa faz ao abrir "Entrar"): termina onde a entrada (D7) mandar. */
+/** Login sem destino pedido (o que a pessoa faz ao abrir "Entrar"): termina onde a entrada mandar (a Social). */
 async function loginPlain(browser: Browser, email: string, next?: string): Promise<Page> {
   const page = await newPage(browser);
   await page.goto(next ? `/login?mode=password&next=${encodeURIComponent(next)}` : "/login?mode=password");
@@ -117,6 +117,8 @@ async function loginPlain(browser: Browser, email: string, next?: string): Promi
 }
 
 async function axe(page: Page) {
+  // na troca de tela pelo menu, o título chega logo depois do conteúdo
+  await expect(page).toHaveTitle(/\S/);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 }
@@ -188,7 +190,7 @@ test("página do Hero: números das redes com data e origem; o visitante segue",
   await page.context().close();
 });
 
-test("dono da página: sem Seguir, só a contagem, na página e na aba Hero", async ({ browser }) => {
+test("dono da página: sem Seguir, só a contagem, na página e na lista de Heros", async ({ browser }) => {
   const page = await as(browser, HERO, `/personalities/${HERO_SLUG}`);
   await expect(page.getByTestId("hero-public-numbers")).toBeVisible();
   await expect(page.getByTestId("follow-button")).toHaveCount(0);
@@ -200,9 +202,19 @@ test("dono da página: sem Seguir, só a contagem, na página e na aba Hero", as
   await page.context().close();
 });
 
-test("aba Hero: busca pelo nome sem acento; sem resultado, oferece limpar", async ({ browser }) => {
+test("achar o Hero pela Social: busca pelo nome sem acento; sem resultado, oferece limpar", async ({ browser }) => {
   const page = await newPage(browser);
-  await page.goto("/personalities");
+  // a Social tem a busca no topo; ela abre a lista já filtrada
+  await page.goto("/inicio");
+  const finder = page.getByTestId("hero-finder-search");
+  await finder.getByRole("searchbox", { name: "Buscar Hero pelo nome" }).fill(`acao numeros ${RUN}`);
+  await finder.getByRole("searchbox", { name: "Buscar Hero pelo nome" }).press("Enter");
+  await expect(page).toHaveURL(/\/personalities\?q=acao\+numeros\+/);
+  await expect(page.getByRole("link", { name: new RegExp(HERO_NAME) }).first()).toBeVisible();
+
+  await page.goto("/inicio");
+  await page.getByTestId("hero-finder-all").click();
+  await expect(page).toHaveURL(/\/personalities$/);
   const search = page.getByTestId("hero-search");
   await search.getByRole("searchbox", { name: "Buscar Hero pelo nome" }).fill(`numeros acao ${RUN.toUpperCase()}`);
   await search.getByRole("button", { name: "Buscar" }).click();
@@ -220,25 +232,24 @@ test("aba Hero: busca pelo nome sem acento; sem resultado, oferece limpar", asyn
   await page.context().close();
 });
 
-test("entrada depois do login (D7): portal para quem tem portal, aba Hero para os demais", async ({ browser }) => {
+test("entrada depois do login: a Social, para quem tem e para quem não tem portal", async ({ browser }) => {
   const industry = await loginPlain(browser, ADM);
-  await expect(industry).toHaveURL(/\/agencia$/);
-  // com sessão, o endereço raiz também leva ao portal
+  await expect(industry).toHaveURL(/\/inicio$/);
+  await expect(industry.getByTestId("hero-finder")).toBeVisible();
+  // com sessão, o endereço raiz também leva à Social
   await industry.goto("/");
-  await expect(industry).toHaveURL(/\/agencia$/);
+  await expect(industry).toHaveURL(/\/inicio$/);
   await industry.context().close();
 
-  const hero = await loginPlain(browser, HERO);
-  await expect(hero).toHaveURL(/\/heroi$/);
-  await hero.context().close();
+  for (const who of [HERO, OUTSIDER]) {
+    const page = await loginPlain(browser, who);
+    await expect(page).toHaveURL(/\/inicio$/);
+    await page.context().close();
+  }
 
-  const outsider = await loginPlain(browser, OUTSIDER);
-  await expect(outsider).toHaveURL(/\/personalities$/);
-  await outsider.context().close();
-
-  // a aba Hero sozinha no ?next= não segura quem tem portal; outro destino pedido é respeitado
+  // a lista de Heros sozinha no ?next= não conta como destino pedido; outro destino é respeitado
   const tab = await loginPlain(browser, ADM, "/personalities");
-  await expect(tab).toHaveURL(/\/agencia$/);
+  await expect(tab).toHaveURL(/\/inicio$/);
   await tab.context().close();
   const asked = await loginPlain(browser, ADM, `/personalities?q=${RUN}`);
   await expect(asked).toHaveURL(new RegExp(`/personalities\\?q=${RUN}$`));
@@ -279,7 +290,7 @@ test("CONAR: o Hero lê no Como trabalhamos e em Configurações", async ({ brow
   await axe(page);
   await page.goto("/configuracoes");
   await expect(page.getByTestId("settings-ad-rules")).toHaveAttribute("href", "/heroi/como-trabalhamos/publicidade");
-  // área Social: o lembrete do CONAR está no feed (aparece quando a área abrir)
+  // Social: o lembrete do CONAR está no feed
   await page.goto("/inicio");
   await expect(page.getByTestId("social-ad-rules")).toHaveCount(1);
   await page.context().close();
@@ -298,6 +309,6 @@ test("CONAR: a marca e quem não tem portal não veem o guia", async ({ browser 
   const outsider = await as(browser, OUTSIDER, "/configuracoes");
   await expect(outsider.getByTestId("settings-ad-rules")).toHaveCount(0);
   await outsider.goto("/heroi/como-trabalhamos/publicidade");
-  await expect(outsider).toHaveURL(/\/personalities$/);
+  await expect(outsider).toHaveURL(/\/inicio$/);
   await outsider.context().close();
 });

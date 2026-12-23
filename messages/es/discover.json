@@ -14,6 +14,10 @@
     "educationalNote": "Todo el contenido es educativo y no sustituye la orientación profesional individual."
   },
   "home": {
+    "heroes": {
+      "title": "Heros",
+      "seeAll": "Ver todos"
+    },
     "feed": {
       "title": "Feed",
       "loading": "Cargando más publicaciones…",
@@ -24,12 +28,12 @@
       "end": "Viste todas las publicaciones",
       "emptyTitle": "Aún no hay publicaciones",
       "emptyDescription": "Los Heros todavía no publicaron nada.",
-      "emptyCta": "Ir a la Onda"
+      "emptyCta": "Ver los Heros"
     }
   },
   "explore": {
     "title": "Onda",
-    "description": "Lo que está pasando: solo las páginas liberadas por Groscove (portales, la propia Groscove y Heroes elegidos).",
+    "description": "Novedades, campañas y detrás de escena de Groscove.",
     "recipesDescription": "Recetas de los chefs con búsqueda por nombre, chef o ingrediente y filtros.",
     "search": {
       "label": "Buscar contenidos",
@@ -40,7 +44,9 @@
       "emptyTitle": "Nada encontrado",
       "emptyDescription": "Prueba otras palabras o quita algunos filtros.",
       "clearAllAction": "Borrar búsqueda",
-      "resultsHeading": "Resultados"
+      "resultsHeading": "Resultados",
+      "nothingYetTitle": "Todavía no hay nada en la Onda",
+      "nothingYetDescription": "Lo que publique Groscove aparece aquí."
     },
     "grid": {
       "loading": "Cargando más publicaciones…",
@@ -195,7 +201,8 @@
         "sourceApi": "API oficial",
         "sourceTeam": "informado por el equipo",
         "itemLabel": "{network} de {handle}: {numbers}. Datos del {date}, {source}."
-      }
+      },
+      "backOnda": "Onda"
     },
     "libraries": {
       "title": "Bibliotecas de {name}",
@@ -225,8 +232,11 @@
         "produtos": "Productos de {name} y productos vinculados a sus contenidos."
       }
     },
-    "eyebrow": "Quienes guían los contenidos",
     "notFoundTitle": "Hero no encontrado",
     "notFoundDescription": "La dirección puede haber cambiado o el perfil ya no está activo."
+  },
+  "publish": {
+    "bar": "Publicar foto o video",
+    "button": "Publicar"
   }
 }

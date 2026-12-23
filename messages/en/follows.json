@@ -33,7 +33,7 @@
     "countOne": "You follow 1 hero.",
     "countOther": "You follow {n} heroes.",
     "emptyTitle": "You don't follow any heroes yet",
-    "emptyDescription": "On the Hero tab, tap Follow on the heroes who inspire you.",
+    "emptyDescription": "Find heroes on Social and tap Follow.",
     "emptyCta": "See heroes",
     "listLabel": "Heroes you follow",
     "openHero": "See {name}'s profile",

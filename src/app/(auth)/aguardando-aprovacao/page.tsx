@@ -14,6 +14,7 @@ import { CHOOSABLE_PROFILES, type ChoosableProfile } from "@/lib/access/status";
 import { getUser } from "@/lib/auth/session";
 import { refreshAccessAction } from "./actions";
 import { PendingProfileChooser } from "./PendingProfileChooser";
+import { StageNameForm } from "./StageNameForm";
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +115,8 @@ export default async function PendingApprovalPage() {
           </dl>
         </section>
         {!access.profileConfirmed ? <PendingProfileChooser profiles={CHOOSABLE_PROFILES} current={current} /> : null}
+        {/* 0157: só Hero; indefinido = banco sem a 0157 */}
+        {access.requestedProfile === "hero" && access.stageName !== undefined ? <StageNameForm initial={access.stageName ?? ""} /> : null}
         <form action={refreshAccessAction}>
           <Button type="submit" className="w-full" data-testid="pending-refresh">
             {t("pending.refresh")}

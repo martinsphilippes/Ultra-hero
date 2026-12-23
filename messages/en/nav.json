@@ -2,7 +2,6 @@
   "tabs": {
     "home": "Social",
     "explore": "Onda",
-    "personalities": "Hero",
     "shop": "Shop",
     "portal": "Portal",
     "profile": "Profile"
@@ -107,6 +106,7 @@
   "backToProfile": "Profile",
   "agency": {
     "dashboard": "Home",
+    "publish": "Publish",
     "approvals": "Approvals",
     "access": "Access",
     "heroes": "Heroes",

@@ -1,7 +1,7 @@
 {
   "demo": "Sample",
   "segment": {
-    "label": "Shop tab sections",
+    "label": "Shop sections",
     "shop": "Shop",
     "collectibles": "Collectibles",
     "live": "Live",

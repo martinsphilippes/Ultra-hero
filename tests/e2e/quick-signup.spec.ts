@@ -132,7 +132,7 @@ test.describe("cadastro rápido de verdade (E2E_QUICK_SIGNUP_REAL=1)", () => {
     // a senha nunca vai para a URL
     expect(page.url()).not.toContain(password);
     await panel.getByRole("button", { name: "Já anotei" }).click();
-    await expect(page).toHaveURL(/\/personalities$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/inicio$/, { timeout: 20_000 });
 
     await page.goto("/profile/account");
     const card = page.getByTestId("account-password");
@@ -157,7 +157,7 @@ test.describe("cadastro rápido de verdade (E2E_QUICK_SIGNUP_REAL=1)", () => {
     await otherPage.getByTestId("have-password").getByLabel("E-mail").fill(email);
     await otherPage.getByTestId("have-password").locator('input[name="password"]').fill(password);
     await otherPage.getByTestId("have-password").getByRole("button", { name: "Entrar com senha" }).click();
-    await expect(otherPage).toHaveURL(/\/personalities$/, { timeout: 20_000 });
+    await expect(otherPage).toHaveURL(/\/inicio$/, { timeout: 20_000 });
     await other.close();
   });
 });

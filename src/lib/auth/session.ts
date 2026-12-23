@@ -5,7 +5,7 @@ import { cache } from "react";
 import { APP_ONLY_PATH, CHANGE_PASSWORD_PATH, PENDING_PATH, readAccessClaims } from "@/lib/access/gate";
 import { heroChannelBlocked } from "@/lib/access/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeNext } from "./safe-next";
+import { MY_PORTAL, safeNext } from "./safe-next";
 import { isTalentOnly } from "./talent-scope";
 
 export type AppRole = "consumer" | "creator" | "seller" | "admin" | "professional" | "agency" | "brand";
@@ -109,12 +109,12 @@ export async function requireUser(next?: string): Promise<User> {
   redirect(target === "/" ? "/login" : `/login?next=${encodeURIComponent(target)}`);
 }
 
-// Exige papel. Admin passa em qualquer portal (supervisão). Sem papel: volta ao app.
+// Exige papel. Admin passa em qualquer portal (supervisão). Sem papel: vai ao próprio portal ou, sem nenhum, à Social.
 export async function requireRole(role: Exclude<AppRole, "consumer">, next?: string): Promise<{ user: User; roles: RoleAssignment[] }> {
   const user = await requireUser(next);
   const roles = await getRoles();
   const allowed = roles.some((r) => r.role === role || r.role === "admin");
-  if (!allowed) redirect("/");
+  if (!allowed) redirect(MY_PORTAL);
   return { user, roles };
 }
 

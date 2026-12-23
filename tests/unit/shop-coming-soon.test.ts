@@ -1,10 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { navHref } from "@/components/layout/nav-items";
 import { countdownParts, isShopComingSoon, isShopComingSoonDisabled, pad2, resolveShopOpensAt, SHOP_OPENS_AT, shopHomeHref, shopLockedFor } from "@/lib/shop/coming-soon";
 
 const OPEN = Date.parse("2027-01-01T03:00:00Z");
 
-describe("Coming soon da aba Comprar", () => {
+describe("Coming soon da loja (Comprar) e da Onda", () => {
   it("abre em 01/01/2027 00:00 de São Paulo", () => {
     expect(SHOP_OPENS_AT).toBe("2027-01-01T03:00:00Z");
     expect(resolveShopOpensAt({})).toBe("2027-01-01T03:00:00.000Z");
@@ -73,8 +74,18 @@ describe("Coming soon da aba Comprar", () => {
   it("aba padrão: Colecionáveis no modo, Loja depois", () => {
     expect(shopHomeHref(true)).toBe("/shop/colecionaveis");
     expect(shopHomeHref(false)).toBe("/shop");
-    expect(navHref("shop", "/shop", true)).toBe("/shop/colecionaveis");
-    expect(navHref("shop", "/shop", false)).toBe("/shop");
-    expect(navHref("profile", "/profile", true)).toBe("/profile");
+  });
+
+  it("a Social está aberta (22/12/2026); a Onda espera a data, com a equipe Groscove entrando antes", () => {
+    const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+    const social = read("src/app/(app)/inicio/page.tsx");
+    expect(social).not.toContain("ShopComingSoonGate");
+    // o destaque dos colecionáveis leva à loja: só aparece para quem já pode entrar nela
+    expect(social).toMatch(/\{shop\.locked \? null : \(/);
+    expect(read("src/app/(app)/explore/page.tsx")).toContain('<ShopComingSoonGate section="explore"');
+    const state = read("src/lib/shop/coming-soon-server.ts");
+    expect(state).toContain("return state.locked ? { ...state, locked: !(await isGroscoveMember()) } : state;");
+    expect(read("src/components/commerce/coming-soon/ShopComingSoonGate.tsx")).not.toMatch(/section === "social"|"social"/);
+    for (const shell of ["AppShell", "PortalShell"]) expect(read(`src/components/layout/${shell}.tsx`)).toContain("ondaSoon={onda.locked}");
   });
 });

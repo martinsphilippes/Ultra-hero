@@ -189,7 +189,7 @@ async function hasOpenOnboarding(supabase: Awaited<ReturnType<typeof createClien
   }
 }
 
-// Ao entrar, todo mundo passa pela entrada (D7: o Portal de quem tem portal, a aba Hero dos demais), mesmo depois de
+// Ao entrar, todo mundo passa pela entrada (a Social, para todos), mesmo depois de
 // aceitar convite(s). Vindo do link do convite (que diria "já usado"), também vai para a entrada.
 function afterInvites(next: string, home: string | null): string {
   if (!home) return next;
@@ -399,6 +399,16 @@ export async function forcedPasswordChangeAction(_prev: AuthActionState, formDat
   redirect(LOGIN_HOME);
 }
 
+// Nome artístico (0157, opcional): quem aprova usa para achar o perfil que a Groscove já criou. Melhor esforço: a conta já
+// existe, e a tela de espera pergunta de novo.
+async function saveStageName(supabase: Awaited<ReturnType<typeof createClient>>, value: unknown): Promise<void> {
+  const name = typeof value === "string" ? value.trim().slice(0, 80) : "";
+  if (name.length < 2) return;
+  const { error } = await supabase.rpc("account_stage_name_set", { p_name: name });
+  // PGRST202: site publicado antes da 0157 (a função ainda não existe)
+  if (error && error.code !== "PGRST202") console.warn("[profile-signup] nome artístico não salvo:", error.code ?? "erro");
+}
+
 // Cadastro por perfil (0103): Hero, Marca ou Agência sem convite. Mesmas regras do cadastro rápido (campo-isca,
 // limite por IP e por e-mail, kill switch do cadastro no gatilho do banco, e-mail existente nunca entra sem senha),
 // mas a pessoa escolhe a senha. Cria a conta, entra, guarda a escolha (account_onboardings 'self') e abre o passo a
@@ -480,6 +490,7 @@ export async function profileSignupAction(_prev: AuthActionState, formData: Form
   await supabase.auth.signOut({ scope: "local" });
   const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
   if (signInError) return { status: "error", error: mapAuthError(signInError) };
+  if (kind === "hero") await saveStageName(supabase, formData.get("stageName"));
   // conta nova: pendente da Presidência → tela de status; o passo a passo do perfil abre depois da aprovação
   const blocked = await accessAfterSignIn(supabase, signedIn?.user?.app_metadata);
   if (blocked) return blocked;

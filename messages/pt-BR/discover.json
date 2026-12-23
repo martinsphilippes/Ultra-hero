@@ -14,6 +14,10 @@
     "educationalNote": "Todo o conteúdo é educativo e não substitui orientação profissional individual."
   },
   "home": {
+    "heroes": {
+      "title": "Heros",
+      "seeAll": "Ver todos"
+    },
     "feed": {
       "title": "Feed",
       "loading": "Carregando mais posts…",
@@ -24,12 +28,12 @@
       "end": "Você viu todos os posts",
       "emptyTitle": "Nenhum post por aqui ainda",
       "emptyDescription": "Os Heros ainda não publicaram nada.",
-      "emptyCta": "Ir para a Onda"
+      "emptyCta": "Ver os Heros"
     }
   },
   "explore": {
     "title": "Onda",
-    "description": "O que está rolando: só as páginas liberadas pela Groscove (portais, a própria Groscove e Heroes escolhidos).",
+    "description": "Novidades, campanhas e bastidores da Groscove.",
     "recipesDescription": "Receitas dos chefs com busca por nome, chef ou ingrediente e filtros.",
     "search": {
       "label": "Buscar conteúdos",
@@ -40,7 +44,9 @@
       "emptyTitle": "Nada encontrado",
       "emptyDescription": "Tente outras palavras ou remova alguns filtros.",
       "clearAllAction": "Limpar busca",
-      "resultsHeading": "Resultados"
+      "resultsHeading": "Resultados",
+      "nothingYetTitle": "Ainda não há nada na Onda",
+      "nothingYetDescription": "O que a Groscove publicar aparece aqui."
     },
     "grid": {
       "loading": "Carregando mais posts…",
@@ -195,7 +201,8 @@
         "sourceApi": "API oficial",
         "sourceTeam": "informado pela equipe",
         "itemLabel": "{network} de {handle}: {numbers}. Dados de {date}, {source}."
-      }
+      },
+      "backOnda": "Onda"
     },
     "libraries": {
       "title": "Bibliotecas de {name}",
@@ -225,8 +232,11 @@
         "produtos": "Produtos de {name} e produtos ligados aos seus conteúdos."
       }
     },
-    "eyebrow": "Quem guia os conteúdos",
     "notFoundTitle": "Hero não encontrado",
     "notFoundDescription": "O endereço pode ter mudado ou o perfil não está mais ativo."
+  },
+  "publish": {
+    "bar": "Publicar foto ou vídeo",
+    "button": "Publicar"
   }
 }

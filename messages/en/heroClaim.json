@@ -10,5 +10,11 @@
   "searchAgain": "Look for my profile in the casting",
   "pendingTitle": "Request sent",
   "pendingBody": "{agency} received your request for the profile {talent}. As soon as they confirm it's you, access is granted and you get a notice.",
-  "rejected": "The industry did not confirm the profile {talent}. If it was a mistake, talk to them; or create your Hero below."
+  "rejected": "The industry did not confirm the profile {talent}. If it was a mistake, talk to them; or create your Hero below.",
+  "existsTitle": "There is already a profile with that name",
+  "existsBody": "Groscove may have already created your profile. If one of these is you, tap “That's me”: the team checks it and you get in with everything already there.",
+  "takenTitle": "There is already a hero called {name}",
+  "takenBody": "It already has an account. If that is you, sign out and sign in with that account's email instead of creating another page.",
+  "createAnyway": "I am someone else: create it anyway",
+  "changeName": "Go back and change the name"
 }

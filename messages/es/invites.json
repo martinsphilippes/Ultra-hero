@@ -178,7 +178,8 @@
       "doneTitle": "Hero creado",
       "doneText": "Esperando la aprobación del admin. Ya puedes preparar tus posts.",
       "go": "Ir al Portal del Hero"
-    }
+    },
+    "meanwhile": "Ver la Social mientras tanto"
   },
   "team": {
     "title": "Equipo",

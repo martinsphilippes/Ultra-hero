@@ -14,6 +14,10 @@
     "educationalNote": "All content is educational and does not replace individual professional guidance."
   },
   "home": {
+    "heroes": {
+      "title": "Heroes",
+      "seeAll": "See all"
+    },
     "feed": {
       "title": "Feed",
       "loading": "Loading more posts…",
@@ -24,12 +28,12 @@
       "end": "You've seen all the posts",
       "emptyTitle": "No posts here yet",
       "emptyDescription": "The heroes haven't posted anything yet.",
-      "emptyCta": "Go to Onda"
+      "emptyCta": "See the heroes"
     }
   },
   "explore": {
     "title": "Onda",
-    "description": "What's happening: only the pages approved by Groscove (news portals, Groscove itself and selected Heroes).",
+    "description": "News, campaigns and behind the scenes from Groscove.",
     "recipesDescription": "Chefs' recipes with search by name, chef or ingredient, plus filters.",
     "search": {
       "label": "Search content",
@@ -40,7 +44,9 @@
       "emptyTitle": "Nothing found",
       "emptyDescription": "Try other words or remove some filters.",
       "clearAllAction": "Clear search",
-      "resultsHeading": "Results"
+      "resultsHeading": "Results",
+      "nothingYetTitle": "Nothing in Onda yet",
+      "nothingYetDescription": "What Groscove publishes shows up here."
     },
     "grid": {
       "loading": "Loading more posts…",
@@ -195,7 +201,8 @@
         "sourceApi": "official API",
         "sourceTeam": "provided by the team",
         "itemLabel": "{network} of {handle}: {numbers}. Data from {date}, {source}."
-      }
+      },
+      "backOnda": "Onda"
     },
     "libraries": {
       "title": "{name}'s libraries",
@@ -225,8 +232,11 @@
         "produtos": "{name}'s products and products linked to their content."
       }
     },
-    "eyebrow": "Who guides the content",
     "notFoundTitle": "Hero not found",
     "notFoundDescription": "The address may have changed or the profile is no longer active."
+  },
+  "publish": {
+    "bar": "Publish a photo or video",
+    "button": "Publish"
   }
 }

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { InviteAcceptCard } from "@/components/admin-ops/InviteAcceptCard";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { Button, EmptyState } from "@/components/ui";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 import { requireUser } from "@/lib/auth/session";
 
 type SearchParams = Promise<{ token?: string }>;
@@ -31,7 +32,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Searc
           description={t("missingTokenDescription")}
           action={
             <Button asChild variant="secondary">
-              <Link href="/personalities">{t("goHome")}</Link>
+              <Link href={SOCIAL_TAB}>{t("goHome")}</Link>
             </Button>
           }
         />

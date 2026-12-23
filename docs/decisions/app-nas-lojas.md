@@ -65,8 +65,8 @@ Decisão do responsável (05/11/2026), vale para iOS e Android e substitui a ant
   (as lojas exigem acesso a privacidade e exclusão de conta) e o que não é tela (`/auth`, `/api`, `/r`, `/offline`):
   lista em `isOpenToNativeVisitor`. O resto pede o login e volta ao endereço pedido (`next`).
 - **Na web nada muda**: as páginas públicas seguem abertas sem conta.
-- **Não exige novo binário**: a regra está no middleware. A casca publicada abre em `/personalities`, e sem sessão esse
-  endereço leva a `/sobre`.
+- **Não exige novo binário**: a regra está no middleware. A casca publicada abre em `/personalities`: sem sessão, esse
+  endereço leva a `/sobre`; com sessão, a abertura leva à Social (22/12/2026, `social-onda-portal.md`).
 - **Risco aceito**: a guideline 5.1.1(v) da Apple pede acesso sem login ao que não depende de conta. Se a Apple
   reprovar por isso, a saída é reabrir a navegação sem conta no app (`isOpenToNativeVisitor` e o middleware).
 - **A loja continua fora do app** (tabela abaixo) até existir checkout real.
@@ -104,7 +104,7 @@ app com a mesma experiência da web, valores inclusive, e os dois perfis aparece
 
 | Superfície | No app | Motivo |
 |---|---|---|
-| `/shop`, `/cart`, `/checkout`, `/orders`, `/profile/plan`, `/personalities/<slug>/produtos` | 307 para a aba Hero (middleware) | compra e assinatura simuladas: Apple 2.2 (app de demonstração) e 3.1.1 (desbloqueio de conteúdo digital fora da compra no app) |
+| `/shop`, `/cart`, `/checkout`, `/orders`, `/profile/plan`, `/personalities/<slug>/produtos` | 307 para a Social (middleware) | compra e assinatura simuladas: Apple 2.2 (app de demonstração) e 3.1.1 (desbloqueio de conteúdo digital fora da compra no app) |
 | Aba Comprar, aba Produtos do Explorar, biblioteca Produtos do herói, cards de produto, produtos relacionados, oferta da lista de compras, linhas Plano e Pedidos do Perfil | ocultos (`native:hidden` / filtro no servidor) | idem; a trava de verdade é a rota |
 | CTA "ver planos" do conteúdo bloqueado | oculto; fica o aviso de conteúdo do plano | Apple 3.1.1: nada de caminho de compra fora do IAP |
 | Selos "Demonstração" (`DemoBadge`) | ocultos (o aviso de demonstração do topo e dos rodapés saiu também da web em 30/10/2026) | Apple 2.2 |
@@ -141,8 +141,8 @@ Health Connect (o "relógio real" hoje é só por API das marcas).
   para uma conta de organização depois (Apple permite transferência).
 - **Conta nova espera aprovação** (desde 0141/0146): o revisor não consegue usar uma conta criada na
   hora. Ele recebe uma conta de revisão aprovada antes (`docs/lojas.md` §8, Fase 8 do roadmap v2).
-- **Abas em "Em breve"** (Social e Onda, com a contagem ativa): conteúdo provisório é motivo de recusa
-  na Apple (2.1). A decisão de esconder, abrir ou explicar fica registrada em `docs/lojas.md` §8.
+- **Aba em "Em breve"** (a Onda, com a contagem ativa até 01/01/2027; a Social abriu em 22/12/2026): conteúdo
+  provisório é motivo de recusa na Apple (2.1). A decisão fica registrada em `docs/lojas.md` §8.
 
 ## Lições do Quantso aplicadas
 

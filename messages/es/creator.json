@@ -256,7 +256,8 @@
       "invalid_reference": "Una receta o producto elegido ya no está disponible. Quítalo y elige otro.",
       "hero_not_active": "Tu Hero aún no fue aprobado. El post quedó guardado como borrador; publica después de la aprobación.",
       "missing_level": "Elige el nivel del contenido y acepta la responsabilidad antes de publicar.",
-      "invalid_level": "Elige el nivel del contenido y acepta la responsabilidad antes de publicar."
+      "invalid_level": "Elige el nivel del contenido y acepta la responsabilidad antes de publicar.",
+      "page_changed": "La página elegida cambió en otra pestaña. Abre Publicar, elige la página de nuevo y continúa: lo que ya se envió queda como borrador."
     },
     "photo": {
       "draftTitle": "Post con foto",
@@ -376,7 +377,24 @@
       }
     },
     "backToCampaign": "Volver a la campaña",
-    "publishHintLevel": "Elige el nivel del contenido y acepta la responsabilidad para publicar."
+    "publishHintLevel": "Elige el nivel del contenido y acepta la responsabilidad para publicar.",
+    "team": {
+      "doneHouse": "Ya está en la Onda.",
+      "doneHero": "Ya está en la Social y en la página de {name}.",
+      "otherPage": "Publicar en otra página",
+      "leaveWarningProcessing": "El post se está preparando. Si sales ahora, queda como borrador en esta página, en Publicar.",
+      "leaveWarningText": "La foto o el video queda como borrador en esta página, en Publicar, pero el texto que escribiste se pierde.",
+      "discardFailedDescription": "Inténtalo de nuevo. Mientras tanto, el borrador sigue en esta página, en Publicar.",
+      "errors": {
+        "acting_hero_required": "Abre Publicar, elige la página e inténtalo de nuevo.",
+        "creator_unavailable": "Esta página no está activa.",
+        "not_a_hero": "Esta página no está activa.",
+        "hero_not_active": "Esta página todavía no fue aprobada. El post quedó como borrador; publica después de la aprobación.",
+        "review_required": "Este tipo de post necesita revisión antes de publicarse. Habla con la administración.",
+        "already_published": "Este post ya estuvo en línea.",
+        "media_license_mismatch": "La licencia del video no coincide con el medio. Descártalo y envíalo de nuevo."
+      }
+    }
   },
   "reviews": {
     "title": "Historial de revisiones",

@@ -1,7 +1,7 @@
 // App das lojas (casca Expo em mobile/): a mesma web, carregada numa WebView que se identifica no
 // user agent. Módulo puro: usado pelo middleware, pelos server components e pelos testes.
 // Por que existe: docs/decisions/app-nas-lojas.md.
-import { HERO_TAB, safeLoginNext } from "@/lib/auth/safe-next";
+import { HEROES_PATH, LOGIN_HOME, safeLoginNext, SOCIAL_TAB } from "@/lib/auth/safe-next";
 
 export type NativePlatform = "ios" | "android";
 export type NativeApp = { platform: NativePlatform; version: string };
@@ -87,8 +87,20 @@ export function hidesVideoPlayer(sourceType: string | null | undefined, nativeAp
   return nativeApp && sourceType === "demo";
 }
 
-/** Para onde o app nativo vai quando abre uma rota bloqueada (a aba Hero, aberta a todos). */
-export const NATIVE_BLOCKED_FALLBACK = HERO_TAB;
+/** Para onde o app nativo vai quando abre uma rota bloqueada (a Social, aberta a todos). */
+export const NATIVE_BLOCKED_FALLBACK = SOCIAL_TAB;
+
+/** Endereços em que a casca abre: a publicada (1.0) na lista de Heros, que era a primeira aba; a próxima em /entrada. */
+export const NATIVE_START_PATHS: readonly string[] = [HEROES_PATH, LOGIN_HOME];
+
+/**
+ * A abertura do app publicado cai na lista de Heros, que deixou de ser aba (22/12/2026): ela vai para a entrada (Social).
+ * Só a abertura: documento novo, sem endereço de origem e sem busca. Quem toca em "Ver todos" dentro do app chega pelo
+ * roteador (rsc) ou com referer e abre a lista normalmente.
+ */
+export function isShellOpening(input: { pathname: string; search: string; rsc: boolean; referer: string | null }): boolean {
+  return input.pathname === HEROES_PATH && !input.search && !input.rsc && !input.referer;
+}
 
 // O Google recusa OAuth dentro de WebView: a casca abre o login no navegador do sistema, o Supabase
 // volta para /auth/native (no navegador) e esta URL devolve o código ao app. A troca do código

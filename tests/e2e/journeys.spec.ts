@@ -36,13 +36,15 @@ test.describe("visitante", () => {
     }
   });
 
-  test("navegação principal tem 5 abas (com Comprar) e a Evolução não é uma delas", async ({ page }) => {
-    await page.goto("/explore");
+  test("o app abre na Social, e a navegação do visitante tem só Social e Onda", async ({ page }) => {
+    await page.goto("/inicio");
+    await expect(page.getByTestId("hero-finder")).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).first();
     const links = nav.getByRole("link");
-    await expect(links).toHaveCount(5);
-    await expect(links).toHaveText(["Hero", "Social", "Explorar", "Comprar", "Perfil"]);
-    await expect(links.nth(3)).toHaveAttribute("href", "/shop");
+    // o selo "Em breve" acompanha a Onda até a abertura (depois do rótulo no computador, antes no celular)
+    await expect(links).toHaveText(["Social", /Onda/]);
+    await expect(links.nth(0)).toHaveAttribute("aria-current", "page");
+    await expect(links.nth(1)).toHaveAttribute("href", "/explore");
   });
 
   // erick-jacquin: personalidade do seed (0008) com vínculos validados (g1→m1, g3→k1, g5→m4, g9→k3).

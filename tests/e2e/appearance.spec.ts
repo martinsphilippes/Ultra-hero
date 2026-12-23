@@ -115,7 +115,7 @@ test.describe("Aparência", () => {
     await search.fill("mobilidade");
     await page.evaluate(() => ((window as unknown as { __uhMarker: number }).__uhMarker = 7));
 
-    // escolhe na aba Hero, em outra aba do mesmo aparelho; a aba do Explorar acompanha sem recarregar
+    // escolhe na lista de Heros, em outra aba do mesmo aparelho; a aba da Onda acompanha sem recarregar
     const home = await page.context().newPage();
     await home.goto("/personalities");
     await home.getByTestId("appearance-button").click();

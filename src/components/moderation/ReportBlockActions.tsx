@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Dialog, FormField, Select, Textarea, useToast } from "@/components/ui";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 import { blockHeroAction, reportAction } from "@/lib/moderation/actions";
 import { REPORT_DETAILS_MAX, REPORT_REASONS, type ReportReason } from "@/lib/moderation/reasons";
 
@@ -66,7 +67,7 @@ export function ReportBlockActions({ creatorId, heroName, contentId = null, sign
       }
       setBlockOpen(false);
       toast({ title: t("blocked", { name: heroName }), description: t("blockedHint"), variant: "success" });
-      router.push("/personalities");
+      router.push(SOCIAL_TAB);
       router.refresh();
     });
   }

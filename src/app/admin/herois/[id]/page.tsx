@@ -216,7 +216,7 @@ export default async function EditCreatorPage({ params }: { params: Params }) {
         {teamRes.error ? <p className="type-body-sm text-fg-muted">{tteam("unavailable")}</p> : <HeroTeamPanel creatorId={creator.id} heroName={creator.name} team={parseHeroTeam(teamRes.data)} invitesEnabled={await getInvitesEnabled()} />}
       </section>
 
-      {/* Categorias do Hero (até 2): definem os chips da aba Hero e, depois, os atalhos da página. */}
+      {/* Categorias do Hero (até 2): definem os chips da lista de Heros e, depois, os atalhos da página. */}
       <section aria-labelledby="hero-categories-title" className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 md:p-6">
         <div className="flex flex-col gap-1">
           <h2 id="hero-categories-title" className="type-h2 text-fg">

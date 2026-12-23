@@ -133,7 +133,8 @@
       "preparingFulfillments": "Remessas em preparação",
       "pendingHeroes": "Heros aguardando aprovação",
       "selfSignups": "Novos cadastros (7 dias)",
-      "accessApprovals": "Cadastros aguardando aprovação"
+      "accessApprovals": "Cadastros aguardando aprovação",
+      "profileClaims": "Pedidos de \"Sou eu\" (perfil já criado)"
     }
   },
   "heroPublishing": {

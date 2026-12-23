@@ -22,11 +22,15 @@ import {
   parsePageParam,
   parseSearchParam,
   personalitiesHref,
+  photoFirst,
   resolveCategory,
   visibleCategories,
 } from "@/lib/heroes/categories";
 import { fetchHeroCategories } from "@/lib/heroes/category-queries";
 import { getFollowContext } from "@/lib/heroes/follow-context";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
+import { safeAvatarSrc, supabaseBaseUrl } from "@/lib/avatar/paths";
+import { HOUSE_SLUG } from "@/lib/heroes/house";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -36,7 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("meta.personalities"), description: t("personalities.description") };
 }
 
-// Heros ativos (ordem editorial sort_order), com filtro por categoria do Hero na URL
+// Todos os Heros, abertos pela Social ("Ver todos" e a busca; a aba Hero saiu da barra em 22/12/2026). Quem tem foto vem
+// antes; dentro de cada grupo, a ordem editorial (sort_order). Com filtro por categoria do Hero na URL
 // (?categoria=slug, 0049). Sem a 0049 no banco: só "Todos" e cards sem selo. Chips com navegação de
 // documento: no roteador do Next, trocar só a query na mesma rota abortava o payload (tela parada).
 // Com o Casting Groscove (0123, ~260 Heros) a grade mostra blocos de 48 e um "Ver mais Heros" (?pagina=N, também
@@ -44,15 +49,17 @@ export async function generateMetadata(): Promise<Metadata> {
 // A7: busca por nome (?q=, formulário GET, sem acento e sem diferença de maiúsculas), junto com a categoria e o "Ver mais".
 export default async function PersonalitiesPage({ searchParams }: Props) {
   const supabase = await createClient();
-  const [raw, locale, t, { data, error }, categoryData, follow] = await Promise.all([
+  const [raw, locale, t, tm, { data, error }, categoryData, follow] = await Promise.all([
     searchParams,
     getLocale(),
     getTranslations("discover.personalities"),
-    supabase.from("creator_profiles").select(CREATOR_CARD_SELECT).eq("status", "active").order("sort_order").order("name"),
+    getTranslations("discover.meta"),
+    supabase.from("creator_profiles").select(CREATOR_CARD_SELECT).eq("status", "active").neq("slug", HOUSE_SLUG).order("sort_order").order("name"),
     fetchHeroCategories(supabase),
     getFollowContext(),
   ]);
-  const allCreators = (data ?? []) as unknown as CreatorCardData[];
+  const base = supabaseBaseUrl();
+  const allCreators = photoFirst((data ?? []) as unknown as CreatorCardData[], (c) => Boolean(safeAvatarSrc(c.avatar_url, base)));
   const chips = visibleCategories(
     categoryData.categories,
     categoryData.links,
@@ -70,7 +77,8 @@ export default async function PersonalitiesPage({ searchParams }: Props) {
       <PageHeader
         title={t("title")}
         description={t("description")}
-        eyebrow={t("eyebrow")}
+        backHref={SOCIAL_TAB}
+        backLabel={tm("home")}
       >
         {/* busca por nome (A7): formulário GET, como os chips (navegação de documento), mantendo a categoria */}
         <form role="search" action="/personalities" method="get" className="flex items-end gap-2" data-testid="hero-search">

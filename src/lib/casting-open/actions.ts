@@ -7,6 +7,7 @@ import { agencyFail } from "@/lib/agency/errors";
 import { requireAgency } from "@/lib/agency/server";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { findClaimCandidates } from "./create-hero";
 
 // Casting aberto (0126): pedir acesso ao contato e aos valores de um Hero de outra agência; a dona decide.
 // Perfil reivindicado: a agência dona aprova ou recusa o "É você?" do Hero.
@@ -67,6 +68,7 @@ export async function claimProfileAction(talentId: string): Promise<Result> {
   const { error } = await supabase.rpc("hero_claim_request", { p_talent: talentId });
   if (error) return agencyFail(error);
   revalidatePath("/primeiro-acesso");
+  revalidatePath("/heroi/equipe");
   return { ok: true };
 }
 
@@ -75,9 +77,8 @@ export type ClaimCandidate = { id: string; name: string; city: string | null; st
 /** "É você?": perfis do casting com nome parecido (busca do próprio Hero no cadastro). */
 export async function searchClaimCandidatesAction(name: string): Promise<ClaimCandidate[]> {
   await requireUser("/primeiro-acesso");
-  const q = z.string().trim().min(4).max(80).safeParse(name);
+  // nome curto também vale (0157: "Ney", "IZA"); banco sem a 0157 devolve vazio para menos de 4 letras
+  const q = z.string().trim().min(2).max(80).safeParse(name);
   if (!q.success) return [];
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("hero_claim_candidates", { p_name: q.data });
-  return Array.isArray(data) ? (data as ClaimCandidate[]) : [];
+  return findClaimCandidates(await createClient(), [q.data]);
 }

@@ -4,9 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import EntryPage from "@/app/entrada/page";
 import { PORTAL_LINKS } from "@/components/layout/portal-nav";
 import { agencyNavKeys } from "@/lib/agency/roles";
-import { HERO_TAB, LOGIN_HOME, safeLoginNext, safeNext } from "@/lib/auth/safe-next";
+import { HEROES_PATH, LOGIN_HOME, safeLoginNext, safeNext } from "@/lib/auth/safe-next";
 import { AD_RULES_AGENCY_PATH, AD_RULES_HERO_PATH, CONAR_URL, adRulesHref } from "@/lib/help/ad-rules";
 import { HERO_SEARCH_MAX, filterHeroesByName, parseSearchParam, personalitiesHref, searchKey } from "@/lib/heroes/categories";
 import { autoReadNetworks, collectInstagramNumbers, collectYouTubeNumbers, instagramNumbersConfigured, youTubeNumbersConfigured } from "@/lib/media/social-collect";
@@ -25,7 +26,7 @@ import { originMissing, originSchema, socialSchema } from "@/lib/talent/schemas"
 import { API_NETWORKS, NETWORKS, PUBLIC_NUMBER_NETWORKS, SOCIAL_NETWORKS } from "@/lib/talent/vocab";
 
 // Fase 7 do Roadmap Belgos + Groscove v2: números públicos das redes (A15, D12), regra de seguir e busca por nome
-// (A7), entrada depois do login (D7) e o guia de publicidade do CONAR (A16, D11).
+// (A7), entrada depois do login (a Social, desde 22/12/2026) e o guia de publicidade do CONAR (A16, D11).
 
 const ROOT = path.resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -335,7 +336,7 @@ describe("busca por nome na aba Hero (A7)", () => {
   });
 });
 
-describe("entrada depois do login (D7)", () => {
+describe("entrada depois do login (22/12/2026: a Social para todos, no lugar da D7)", () => {
   it("sem destino pedido, todo login passa por /entrada", () => {
     expect(LOGIN_HOME).toBe("/entrada");
     expect(safeLoginNext(undefined)).toBe(LOGIN_HOME);
@@ -344,19 +345,18 @@ describe("entrada depois do login (D7)", () => {
     expect(safeLoginNext("/login")).toBe(LOGIN_HOME);
   });
 
-  it("a aba Hero sozinha não é destino pedido; o resto é respeitado", () => {
-    expect(safeLoginNext(HERO_TAB)).toBe(LOGIN_HOME);
+  it("a lista de Heros sozinha não é destino pedido; o resto é respeitado", () => {
+    expect(safeLoginNext(HEROES_PATH)).toBe(LOGIN_HOME);
     expect(safeLoginNext("/personalities?q=ana")).toBe("/personalities?q=ana");
     expect(safeLoginNext("/personalities/ana-clara")).toBe("/personalities/ana-clara");
     expect(safeLoginNext("/agencia/negocios")).toBe("/agencia/negocios");
     // o safeNext comum segue igual
-    expect(safeNext(HERO_TAB, "/x")).toBe(HERO_TAB);
+    expect(safeNext(HEROES_PATH, "/x")).toBe(HEROES_PATH);
   });
 
-  it("/entrada leva ao portal (ou à escolha de portais) e, sem portal, à aba Hero", () => {
-    const page = read("src/app/entrada/page.tsx");
-    expect(page).toContain("redirect(portalNavHref(portals.map((portal) => portal.href)) ?? HERO_TAB)");
-    expect(page).toContain("if (!(await getUser())) redirect(HERO_TAB)");
+  it("/entrada leva à Social, com ou sem portal", () => {
+    expect(() => EntryPage()).toThrow("NEXT_REDIRECT");
+    expect(read("src/app/entrada/page.tsx")).toContain("redirect(SOCIAL_TAB)");
     expect(read("mobile/src/App.tsx")).toContain("/entrada");
   });
 });

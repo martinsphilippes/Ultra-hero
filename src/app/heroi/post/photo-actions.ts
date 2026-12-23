@@ -19,7 +19,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import { isMissingSchema, type LocaleCode, type Pillar } from "@/lib/supabase/helpers";
 import { failFrom, type ActionFailure } from "../_lib/action-utils";
 import { insertCreatorContent } from "../_lib/content-insert";
-import { creatorActionContext } from "../_lib/creator-action";
+import { creatorActionContext, pageChanged } from "../_lib/creator-action";
 import { setDraftSlug } from "../_lib/draft-slug";
 import { schedulePushDispatch } from "@/lib/push/schedule";
 
@@ -39,6 +39,8 @@ const fileSchema = z
 
 const publishSchema = z.object({
   contentId: z.uuid(),
+  // a página em que a tela abriu (0156): a Indústria publica por muitas, e a escolha pode ter mudado em outra aba
+  pageId: z.uuid().nullish(),
   title: z.string().trim().min(1).max(TITLE_MAX),
   caption: z.string().trim().max(CAPTION_MAX).optional().default(""),
   pillar: z.enum(PILLAR_VALUES),
@@ -67,6 +69,9 @@ function revalidatePost() {
 export async function startPhotoPost(formData: FormData): Promise<StartResult> {
   const ctx = await creatorActionContext("post");
   if (!ctx.ok) return ctx;
+  const pageId = formData.get("pageId");
+  const changed = pageChanged(ctx, typeof pageId === "string" ? pageId : null);
+  if (changed) return changed;
   const { supabase, creatorId, userId } = ctx;
   // Termos do Parceiro (0068): quem envia (Hero, ou a agência no admin pelo Hero) confirma os direitos antes
   if (!(await hasUploadRights(supabase, userId))) return { ok: false, error: UPLOAD_RIGHTS_REQUIRED };
@@ -141,7 +146,7 @@ export async function startPhotoPost(formData: FormData): Promise<StartResult> {
   return { ok: true, contentId: inserted.id };
 }
 
-export async function publishPhotoPost(input: { contentId: string; title: string; caption?: string; pillar: Pillar; block?: PillarBlock | null; level: number; responsibility: boolean }): Promise<PublishResult> {
+export async function publishPhotoPost(input: { contentId: string; pageId?: string | null; title: string; caption?: string; pillar: Pillar; block?: PillarBlock | null; level: number; responsibility: boolean }): Promise<PublishResult> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) {
     const first = parsed.error.issues[0]?.path[0];
@@ -151,6 +156,8 @@ export async function publishPhotoPost(input: { contentId: string; title: string
 
   const ctx = await creatorActionContext("post");
   if (!ctx.ok) return ctx;
+  const changed = pageChanged(ctx, parsed.data.pageId);
+  if (changed) return changed;
   const { supabase, creatorId } = ctx;
 
   const { data: content } = await supabase.from("content").select("id, slug, status, creator_id, published_at").eq("id", contentId).maybeSingle();

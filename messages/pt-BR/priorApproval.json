@@ -9,7 +9,8 @@
     "accounts": "Cadastros",
     "sends": "Envios para marcas",
     "pending": "Aguardando",
-    "decided": "Decididos"
+    "decided": "Decididos",
+    "profiles": "Perfis"
   },
   "queue": {
     "title": "Aprovação de envios para marcas",

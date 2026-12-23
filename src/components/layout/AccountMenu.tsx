@@ -1,8 +1,9 @@
 "use client";
 
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Settings, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import "@/components/commerce/coming-soon/coming-soon.css";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -12,13 +13,19 @@ type Props = {
   avatarUrl: string | null;
   /** Funções da conta já traduzidas (Hero, Agência, Marca…). */
   roles: string[];
+  profileHref: string;
+  /** Comprar: some no app das lojas (compras simuladas; docs/decisions/app-nas-lojas.md). `soon` = ainda "Em breve". */
+  shop: { href: string; soon: boolean };
   settingsHref: string;
-  labels: { open: string; settings: string; signout: string; role: string };
+  labels: { open: string; profile: string; shop: string; soon: string; settings: string; signout: string; role: string };
 };
 
-// Avatar do cabeçalho: abre um quadro curto com quem está logado (nome, e-mail e função) e os atalhos
+const linkClass =
+  "inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+// Avatar do cabeçalho: abre um quadro curto com quem está logado (nome, e-mail e função) e os atalhos Perfil, Comprar,
 // Configurações (engrenagem) e Sair. Fecha ao tocar fora, com Esc ou ao escolher um atalho.
-export function AccountMenu({ name, email, avatarUrl, roles, settingsHref, labels }: Props) {
+export function AccountMenu({ name, email, avatarUrl, roles, profileHref, shop, settingsHref, labels }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -97,7 +104,23 @@ export function AccountMenu({ name, email, avatarUrl, roles, settingsHref, label
           </div>
         )}
 
-        <div className="mt-4 flex gap-2 border-t border-border pt-3">
+        <ul className="mt-4 flex flex-col border-t border-border pt-2">
+          <li>
+            <Link href={profileHref} data-testid="header-profile-link" onClick={() => setOpen(false)} className={linkClass}>
+              <User className="size-5" aria-hidden="true" />
+              {labels.profile}
+            </Link>
+          </li>
+          <li className="native:hidden">
+            <Link href={shop.href} data-testid="header-shop-link" onClick={() => setOpen(false)} className={linkClass}>
+              <ShoppingBag className="size-5" aria-hidden="true" />
+              {labels.shop}
+              {shop.soon ? <span className="uh-cs-navbadge ml-auto">{labels.soon}</span> : null}
+            </Link>
+          </li>
+        </ul>
+
+        <div className="mt-2 flex gap-2 border-t border-border pt-3">
           <Link
             href={settingsHref}
             data-testid="header-settings-link"

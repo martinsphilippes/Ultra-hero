@@ -8,8 +8,6 @@ import { joinSentences } from "@/components/discover/explore/tiles";
 import { Button, Spinner } from "@/components/ui";
 
 type Props = {
-  /** Semente da ordem (dia UTC), fixa durante a vida do componente: o pai remonta pela key quando muda. */
-  seed: number;
   nextOffset: number;
   hasMore: boolean;
   /** Aba do feed ("Seguindo" pagina só os Heros seguidos). */
@@ -21,7 +19,7 @@ type Props = {
 type Batch = { id: number; nodes: ReactNode };
 
 // Feed infinito do Início: ao se aproximar do fim, a próxima página chega já renderizada do servidor.
-export function FeedList({ seed, nextOffset, hasMore, feed = "todos", children }: Props) {
+export function FeedList({ nextOffset, hasMore, feed = "todos", children }: Props) {
   const t = useTranslations("discover.home.feed");
   const [batches, setBatches] = useState<Batch[]>([]);
   const [cursor, setCursor] = useState({ offset: nextOffset, hasMore });
@@ -38,7 +36,7 @@ export function FeedList({ seed, nextOffset, hasMore, feed = "todos", children }
     setError(false);
     startTransition(async () => {
       try {
-        const result = await loadMoreFeed({ seed, offset: cursor.offset, feed });
+        const result = await loadMoreFeed({ offset: cursor.offset, feed });
         if (!result.ok) {
           setError(true);
           return;
@@ -55,7 +53,7 @@ export function FeedList({ seed, nextOffset, hasMore, feed = "todos", children }
         loadingRef.current = false;
       }
     });
-  }, [cursor, seed, feed, t]);
+  }, [cursor, feed, t]);
 
   // Sentinela perto do fim: carrega a próxima página um pouco antes de a pessoa chegar lá.
   useEffect(() => {

@@ -2690,6 +2690,7 @@ export type Database = {
           level: string | null;
           segments: string[];
           onda: boolean;
+          house_agency_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2718,6 +2719,7 @@ export type Database = {
           level?: string | null;
           segments?: string[];
           onda?: boolean;
+          house_agency_id?: string | null;
         };
         Update: {
           avatar_url?: string | null;
@@ -2745,6 +2747,7 @@ export type Database = {
           level?: string | null;
           segments?: string[];
           onda?: boolean;
+          house_agency_id?: string | null;
         };
         Relationships: [];
       };
@@ -7341,6 +7344,7 @@ export type Database = {
           timezone: string;
           updated_at: string;
           email_domains: string[];
+          team_can_publish: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -7359,6 +7363,7 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           email_domains?: string[];
+          team_can_publish?: boolean;
         };
         Update: {
           platform_calendar_editor?: boolean;
@@ -7376,6 +7381,7 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           email_domains?: string[];
+          team_can_publish?: boolean;
         };
         Relationships: [];
       };
@@ -13731,6 +13737,8 @@ isOneToOne: false
       hero_service_dates: { Args: { p_creator: string; p_from: string; p_to: string }; Returns: Json };
       hero_proof_access: { Args: { p_name: string; p_write: boolean }; Returns: boolean };
       creator_create_my_hero: { Args: { p_name: string }; Returns: string };
+      // 0157: a pessoa viu que já existe um perfil com o nome e disse que é outra
+      creator_create_new_hero: { Args: { p_name: string }; Returns: string };
       agency_invite_brand: { Args: { p_agency: string; p_email: string; p_days?: number | null }; Returns: Json };
       agency_invite_hero: { Args: { p_talent: string; p_name: string; p_email: string; p_days?: number | null }; Returns: { invitation_id: string; token: string }[] };
       brand_transfer_owner: { Args: { p_brand: string; p_user: string }; Returns: undefined };
@@ -13740,6 +13748,18 @@ isOneToOne: false
       is_presidency: { Args: Record<PropertyKey, never>; Returns: boolean };
       account_access_status: { Args: Record<PropertyKey, never>; Returns: Json };
       account_request_profile: { Args: { p_profile: string }; Returns: Json };
+      // 0157: nome artístico no pedido e a conta ligada ao perfil que a Groscove já criou
+      account_stage_name_set: { Args: { p_name: string }; Returns: string | null };
+      access_profile_matches: { Args: { p_users: string[] }; Returns: Json };
+      access_profile_search: { Args: { p_query: string }; Returns: Json };
+      access_profile_link: {
+        Args: { p_user: string; p_profile: string; p_note?: string | null; p_expected_profile?: string | null; p_expected_status?: string | null };
+        Returns: Json;
+      };
+      access_profile_dismiss: { Args: { p_user: string; p_profile: string }; Returns: boolean };
+      access_profile_unlink: { Args: { p_user: string; p_reason: string }; Returns: boolean };
+      access_profile_review: { Args: Record<PropertyKey, never>; Returns: Json };
+      access_profile_pending_count: { Args: Record<PropertyKey, never>; Returns: number };
       account_approval_annotate: { Args: { p_user: string; p_profile?: string | null; p_origin?: string | null }; Returns: undefined };
       presidency_access_queue: { Args: { p_view?: string }; Returns: Json };
       presidency_access_pending_count: { Args: Record<PropertyKey, never>; Returns: number };
@@ -13803,6 +13823,16 @@ isOneToOne: false
       hero_avatar_set: { Args: { p_url: string }; Returns: string };
       confirm_upload_rights: { Args: { p_version: string }; Returns: undefined };
       acting_hero_id: { Args: Record<PropertyKey, never>; Returns: string };
+      acting_publisher_id: { Args: Record<PropertyKey, never>; Returns: string };
+      acting_publish_only: { Args: Record<PropertyKey, never>; Returns: boolean };
+      agency_team_publishing_set: { Args: { p_agency: string; p_on: boolean }; Returns: boolean };
+      can_publish_as: { Args: { p_creator: string }; Returns: boolean };
+      publish_creator_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
+      onda_feed: {
+        Args: { p_limit?: number; p_offset?: number; p_query?: string };
+        Returns: Database["public"]["Tables"]["content"]["Row"][];
+        SetofOptions: { from: "*"; to: "content"; isOneToOne: false; isSetofReturn: true };
+      };
       admin_act_as_hero: { Args: { p_creator: string }; Returns: Json };
       admin_advance_transport: {
         Args: { p_minutes?: number };

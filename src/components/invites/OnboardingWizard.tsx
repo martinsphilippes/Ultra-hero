@@ -4,7 +4,9 @@ import { ArrowLeft, Building2, CircleCheck, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 import { cancelSelfOnboardingAction, createAgencyAction, createBrandAction, createHeroAction, createProfessionalAction, createSellerAction, type OnboardingResult } from "@/app/primeiro-acesso/actions";
+import { HeroExistsPanel } from "@/components/casting-open/HeroExistsPanel";
 import { Button, FormField, Input, Select } from "@/components/ui";
+import type { HeroExists } from "@/lib/casting-open/create-hero";
 import { cn } from "@/lib/utils";
 import { BR_UFS, PROFESSIONAL_SPECIALTIES, REGISTRY_BY_SPECIALTY, cnpjDigits, formatCnpj, isValidCnpj, type ProfessionalSpecialty, type WizardKind } from "@/lib/invitations/rules";
 
@@ -13,14 +15,17 @@ type Props = {
   agencyName?: string | null;
   /** Passo do cadastro por perfil (0103): mostra "Agora não" (o de convite fica esperando a empresa). */
   selfService?: boolean;
+  /** Nome artístico que a pessoa já informou no cadastro (0157). */
+  initialName?: string;
 };
 
 // Passo a passo curto do primeiro acesso (0091): 1) dados da empresa/perfil, 2) revisar e criar. Mobile first:
 // um campo por linha, botões grandes. A RPC dá o papel (Adm da agência, Dono da marca, owner da operação).
-export function OnboardingWizard({ kind, agencyName, selfService = false }: Props) {
+export function OnboardingWizard({ kind, agencyName, selfService = false, initialName = "" }: Props) {
   const t = useTranslations("invites.onboarding");
   const [step, setStep] = useState<1 | 2>(1);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
+  const [exists, setExists] = useState<HeroExists | null>(null);
   const [cnpj, setCnpj] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [segment, setSegment] = useState("");
@@ -48,16 +53,19 @@ export function OnboardingWizard({ kind, agencyName, selfService = false }: Prop
     setStep(2);
   }
 
-  function create() {
+  // confirmed (só Hero, 0157): a pessoa viu que o nome já existe e disse que é outra
+  function create(confirmed = false) {
     setError(null);
     start(async () => {
       let result: OnboardingResult;
       if (kind === "agency") result = await createAgencyAction({ name, cnpj, contactEmail });
       else if (kind === "brand") result = await createBrandAction({ name, cnpj, segment, siteUrl });
       else if (kind === "seller") result = await createSellerAction({ name });
-      else if (kind === "hero") result = await createHeroAction({ name });
+      else if (kind === "hero") result = await createHeroAction({ name, confirmed });
       else result = await createProfessionalAction({ name, specialty, registryNumber, registryUf });
       if (!result.ok) {
+        if (result.exists) return setExists(result.exists);
+        setExists(null);
         setError(result.error);
         setStep(1);
         return;
@@ -88,6 +96,21 @@ export function OnboardingWizard({ kind, agencyName, selfService = false }: Prop
           <a href={home}>{t(`${kind}.go`)}</a>
         </Button>
       </div>
+    );
+  }
+
+  if (exists) {
+    return (
+      <HeroExistsPanel
+        exists={exists}
+        name={name.trim()}
+        pending={pending}
+        onCreateAnyway={() => create(true)}
+        onBack={() => {
+          setExists(null);
+          setStep(1);
+        }}
+      />
     );
   }
 
@@ -204,7 +227,7 @@ export function OnboardingWizard({ kind, agencyName, selfService = false }: Prop
             ))}
           </dl>
           <p className="type-body-sm text-fg-muted">{t(`${kind}.roleNote`)}</p>
-          <Button type="button" size="lg" block onClick={create} loading={pending} data-testid="onboarding-create">
+          <Button type="button" size="lg" block onClick={() => create()} loading={pending} data-testid="onboarding-create">
             {t(`${kind}.create`)}
           </Button>
           <Button type="button" variant="ghost" block onClick={() => setStep(1)} disabled={pending} leadingIcon={<ArrowLeft />}>

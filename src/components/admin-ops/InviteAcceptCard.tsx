@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { acceptInvitation, type AcceptedRole } from "@/app/admin/ops-actions";
 import { legalRichTags } from "@/components/legal/rich-tags";
 import { Button, Checkbox } from "@/components/ui";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 import { SELLER_PORTAL_ENABLED } from "@/lib/seller-ops/portal";
 
 type Props = { token: string; email: string | null };
@@ -65,7 +66,7 @@ export function InviteAcceptCard({ token, email }: Props) {
                       : SELLER_PORTAL_ENABLED
                         ? t("successSeller")
                         : t("successSellerPortalOff");
-    const target = role === "seller" && !SELLER_PORTAL_ENABLED && !onboarding ? "/personalities" : (home ?? "/");
+    const target = role === "seller" && !SELLER_PORTAL_ENABLED && !onboarding ? SOCIAL_TAB : (home ?? "/");
     const label = onboarding
       ? ti("accept.goOnboarding")
       : role === "admin"
@@ -131,9 +132,9 @@ export function InviteAcceptCard({ token, email }: Props) {
       <Button type="button" size="lg" block onClick={accept} loading={pending}>
         {pending ? t("accepting") : t("accept")}
       </Button>
-      {/* direto para /personalities: "/" é só um redirect do next.config */}
+      {/* direto para a Social: "/" é só um redirecionamento */}
       <Button asChild variant="ghost" block>
-        <Link href="/personalities">{t("goHome")}</Link>
+        <Link href={SOCIAL_TAB}>{t("goHome")}</Link>
       </Button>
     </div>
   );

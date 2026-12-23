@@ -13,6 +13,7 @@ import { SeasonalTheme } from "@/components/seasonal-theme/SeasonalTheme";
 import { WelcomeTourMount } from "@/components/welcome/WelcomeTourMount";
 import { MemberProfileForm } from "@/components/team/MemberProfileForm";
 import { memberProfileComplete } from "@/lib/team/levels";
+import { publishesForAgency } from "@/lib/publishing/server";
 
 // Portal da agência (6.2, só web): papel no servidor (admin geral também passa), menu pelo nível
 // (Adm > Gestor > Colaborador) e o sino. Com loading.tsx na raiz (velocidade: o toque troca a tela na hora); os
@@ -28,10 +29,11 @@ export default async function AgencyLayout({ children }: { children: ReactNode }
       </PortalShell>
     );
   }
+  const publisher = await publishesForAgency(ctx);
   return (
     <PortalShell
       portal="agency"
-      navKeys={agencyNavKeys(ctx.role, ctx.platformAdmin, { groscove: ctx.agency.slug === "groscove", approver })}
+      navKeys={agencyNavKeys(ctx.role, ctx.platformAdmin, { groscove: ctx.agency.slug === "groscove", approver, publisher })}
       headerAction={unread !== null ? <NotificationBell userId={user.id} initialUnread={unread} allHref="/agencia/notificacoes?aba=avisos" messages={{ portal: "agency", href: "/agencia/notificacoes?aba=mensagens", initialUnread: 0 }} /> : null}
     >
       {ctx.agency.isDemo ? (

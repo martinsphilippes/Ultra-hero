@@ -7,11 +7,13 @@ import { loginWithPassword } from "./helpers/login";
 // quando abre um portal que não é dele:
 // - Indústria: o ADM e a Presidência veem Aprovações e Acessos; a equipe não vê esses itens nem os de Gestor e ADM
 //   (Heros, Patrocínios, Configurações, Funcionários, Histórico) e, se digitar o endereço, volta ao início da Indústria.
-// - Quem tem mais de um portal (o ADM da plataforma: Administração, Indústria e Marca) entra na escolha de portais (D7);
-//   a aba Portal leva à mesma escolha, também na barra de baixo do celular, que segue aparecendo dentro do portal. (Uma
-//   conta não junta Indústria, Marca e Hero: um perfil de negócio por e-mail, 0116.)
-// - A pessoa de uma organização parceira (Belgos) entra no Plano de projetos e só vê o que é dela.
-// - Quem não tem portal fica sem a aba Portal e volta à aba Hero se abrir um portal pelo endereço.
+// - A barra tem só três abas: Social, Onda e, para quem tem portal, Portal (22/12/2026). Perfil e Comprar ficam no menu do
+//   avatar. Todos entram na Social.
+// - Quem tem mais de um portal (o ADM da plataforma: Administração, Indústria e Marca) vai da aba Portal à escolha de
+//   portais, também na barra de baixo do celular, que segue aparecendo dentro do portal. (Uma conta não junta Indústria,
+//   Marca e Hero: um perfil de negócio por e-mail, 0116.)
+// - A pessoa de uma organização parceira (Belgos) abre pela aba Portal o Plano de projetos e só vê o que é dela.
+// - Quem abre o portal de outro perfil (link encaminhado, endereço digitado) vai ao próprio portal; sem portal, à Social.
 // (A entrada de cada perfil depois do login está em numeros-conar-entrada e cadastro-aprovacao.)
 //
 // Roda no Supabase local (scripts/e2e-local/up.sh e run.sh). A conta do ADM da plataforma e a da parceira nascem aqui
@@ -87,7 +89,7 @@ async function as(browser: Browser, email: string, next: string): Promise<Page> 
   return page;
 }
 
-/** Login sem destino pedido: termina onde a entrada (D7) mandar. */
+/** Login sem destino pedido: termina onde a entrada mandar (a Social). */
 async function loginPlain(browser: Browser, email: string): Promise<Page> {
   const context = await browser.newContext({ locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
   const page = await context.newPage();
@@ -98,6 +100,11 @@ async function loginPlain(browser: Browser, email: string): Promise<Page> {
   await box.getByRole("button", { name: "Entrar com senha" }).click();
   await expect(page).not.toHaveURL(/\/(login|entrada)(\?|$)/, { timeout: 30_000 });
   return page;
+}
+
+/** Abre um endereço logo depois de um desvio: a troca de tela anterior ainda pode estar terminando e cancela o primeiro goto. */
+async function go(page: Page, path: string) {
+  await expect(() => page.goto(path)).toPass({ timeout: 15_000 });
 }
 
 async function axe(page: Page) {
@@ -121,6 +128,11 @@ function bottomNav(page: Page): Locator {
   return page.getByRole("navigation", { name: "Navegação principal" });
 }
 
+/** As abas da barra, na ordem ("Onda" leva o selo "Em breve" até a data de abertura). */
+async function expectTabs(page: Page, portal: boolean) {
+  await expect(bottomNav(page).getByRole("link")).toHaveText(["Social", /Onda$/, ...(portal ? ["Portal"] : [])]);
+}
+
 const APPROVER_ONLY = ["Aprovações", "Acessos"];
 const MANAGER_UP = ["Heros", "Patrocínios", "Configurações"];
 const ADMIN_ONLY = ["Funcionários", "Histórico"];
@@ -135,17 +147,19 @@ test("Indústria: ADM e Presidência veem Aprovações e Acessos; a equipe não,
   await jon.context().close();
 
   const staff = await as(browser, STAFF, "/agencia");
-  await expectMenu(staff, ["Início", "Pipeline", "Tarefas", "Agenda", "Plano de projetos", "Publicidade (CONAR)", "Meu cadastro"], [...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY]);
+  await expectMenu(staff, ["Início", "Publicar", "Pipeline", "Tarefas", "Agenda", "Plano de projetos", "Publicidade (CONAR)", "Meu cadastro"], [...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY]);
   await axe(staff);
   for (const path of ["/agencia/aprovacoes", "/agencia/acessos", "/agencia/equipe", "/agencia/casting/novo"]) {
-    await staff.goto(path);
+    await go(staff, path);
     await expect(staff, path).toHaveURL(/\/agencia$/);
   }
   await staff.context().close();
 });
 
-test("mais de um portal (ADM da plataforma): a entrada e a aba Portal levam à escolha; no celular, a barra de baixo também", async ({ browser }) => {
+test("mais de um portal (ADM da plataforma): entra na Social, e a aba Portal leva à escolha; no celular, a barra de baixo também", async ({ browser }) => {
   const page = await loginPlain(browser, PLATFORM_ADM);
+  await expect(page).toHaveURL(/\/inicio$/);
+  await page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).getByRole("link", { name: "Portal", exact: true }).click();
   await expect(page).toHaveURL(/\/portais$/);
   await expect(page.getByRole("heading", { level: 1, name: "Seus portais" })).toBeVisible();
   const portals = page.getByTestId("profile-portals");
@@ -153,10 +167,11 @@ test("mais de um portal (ADM da plataforma): a entrada e a aba Portal levam à e
   await expect(portals.getByRole("link")).toHaveCount(3);
   await axe(page);
 
-  // no celular: a barra de baixo tem a aba Portal (antes do Perfil), marcada na escolha
+  // no celular: a barra de baixo tem só Social, Onda e Portal, com o Portal marcado na escolha
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const bar = bottomNav(page);
+  await expectTabs(page, true);
   await expect(bar.getByTestId("nav-portal")).toHaveAttribute("href", "/portais");
   await expect(bar.getByTestId("nav-portal")).toHaveAttribute("aria-current", "page");
   await portals.getByTestId("profile-portal-admin").click();
@@ -167,35 +182,46 @@ test("mais de um portal (ADM da plataforma): a entrada e a aba Portal levam à e
   await expect(page).toHaveURL(/\/portais$/);
   await portals.getByTestId("profile-portal-agency").click();
   await expect(page).toHaveURL(/\/agencia$/);
-  // na aba Hero, a aba Portal aparece sem estar marcada
-  await bar.getByRole("link", { name: "Hero", exact: true }).click();
-  await expect(page).toHaveURL(/\/personalities$/);
+  // na Social, a aba Portal aparece sem estar marcada; a lista de Heros, aberta por ela, mantém a Social marcada
+  await bar.getByRole("link", { name: "Social", exact: true }).click();
+  await expect(page).toHaveURL(/\/inicio$/);
   await expect(bar.getByTestId("nav-portal")).not.toHaveAttribute("aria-current", "page");
+  await page.getByTestId("hero-finder-all").click();
+  await expect(page).toHaveURL(/\/personalities$/);
+  await expect(bar.getByRole("link", { name: "Social", exact: true })).toHaveAttribute("aria-current", "page");
   await page.context().close();
 });
 
-test("organização parceira: entra no Plano de projetos e só vê o que é dela", async ({ browser }) => {
+test("organização parceira: a aba Portal abre o Plano de projetos, e ela só vê o que é dela", async ({ browser }) => {
   const page = await loginPlain(browser, PARTNER);
+  await expect(page).toHaveURL(/\/inicio$/);
+  await page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).getByRole("link", { name: "Portal", exact: true }).click();
   await expect(page).toHaveURL(/\/projetos\/plano$/);
   await expectMenu(page, ["Plano de projetos", "Meus projetos", "Avisos e mensagens"], ["Início", "Pipeline", "Casting"]);
   for (const path of ["/agencia", "/agencia/plano-de-projetos", "/marca"]) {
-    await page.goto(path);
+    await go(page, path);
     await expect(page, path).toHaveURL(/\/projetos\/plano$/);
   }
   await page.context().close();
 });
 
-test("sem portal: sem a aba Portal, e os portais pelo endereço devolvem à aba Hero", async ({ browser }) => {
+test("sem portal: sem a aba Portal, Perfil e Comprar no avatar, e os portais pelo endereço devolvem à Social", async ({ browser }) => {
   const page = await loginPlain(browser, OUTSIDER);
-  await expect(page).toHaveURL(/\/personalities$/);
+  await expect(page).toHaveURL(/\/inicio$/);
   await page.setViewportSize({ width: 390, height: 844 });
   const bar = bottomNav(page);
-  await expect(bar.getByRole("link", { name: "Hero", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(bar.getByRole("link", { name: "Perfil", exact: true })).toBeVisible();
-  await expect(bar.getByTestId("nav-portal")).toHaveCount(0);
+  await expectTabs(page, false);
+  await expect(bar.getByRole("link", { name: "Social", exact: true })).toHaveAttribute("aria-current", "page");
+  // Perfil e Comprar saíram da barra: continuam a um toque, no menu do avatar
+  await page.getByTestId("header-account-button").click();
+  await expect(page.getByTestId("header-profile-link")).toHaveAttribute("href", "/profile");
+  await expect(page.getByTestId("header-shop-link")).toBeVisible();
+  await axe(page);
+  await page.getByTestId("header-profile-link").click();
+  await expect(page).toHaveURL(/\/profile$/);
   for (const path of ["/agencia", "/marca", "/heroi"]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(/\/personalities$/);
+    await go(page, path);
+    await expect(page, path).toHaveURL(/\/inicio$/);
   }
   await page.context().close();
 });

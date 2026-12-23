@@ -41,9 +41,10 @@ test.describe("Colecionáveis e Minhas compras", () => {
     const empty = page.getByText(has ? /nenhum colecionável no momento/i : /colecionáveis chegam em breve/i);
     await expect(cards.first().or(empty)).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/leil[aã]o/i);
-    // a aba Comprar continua marcada
+    // Comprar fica no menu do avatar (22/12/2026): na loja, nenhuma aba da barra fica marcada
     const nav = page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).first();
-    await expect(nav.getByRole("link", { name: "Comprar" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Social" })).toBeVisible();
+    await expect(nav.locator("[aria-current]")).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -67,7 +68,7 @@ test.describe("Colecionáveis e Minhas compras", () => {
     if (phase === "live") await expect(page.getByRole("link", { name: "Entrar para dar lance" })).toBeVisible();
   });
 
-  test("Minhas compras pede login; logado, fica dentro de Comprar e /orders leva para lá", async ({ page }, testInfo) => {
+  test("Minhas compras pede login; logado, fica dentro de Comprar e /orders leva para lá", async ({ page }) => {
     await page.goto("/shop/compras");
     await expect(page).toHaveURL(/\/login/);
 
@@ -81,10 +82,6 @@ test.describe("Colecionáveis e Minhas compras", () => {
     await expect(page).toHaveURL(/\/shop\/compras$/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1, name: "Minhas compras" })).toBeVisible();
     await expect(page.getByTestId("purchases-orders")).toBeVisible();
-    if (testInfo.project.name === "mobile") {
-      const nav = page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).first();
-      await expect(nav.getByRole("link", { name: "Comprar" })).toHaveAttribute("aria-current", "page");
-    }
 
     const bidsTab = page.getByRole("link", { name: /Lances e arremates/ });
     if (await collectiblesInDb()) {

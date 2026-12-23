@@ -1,5 +1,6 @@
-// Categorias dos Heros (0049): regras puras, sem servidor nem banco, testadas em unidade.
-// A aba Hero mostra "Todos" + as categorias ativas com ao menos um Hero visível, na ordem do admin.
+// Lista de Heros (/personalities) e categorias (0049): regras puras, sem servidor nem banco, testadas em unidade.
+// A lista abre pela Social (deixou de ser aba em 22/12/2026) e mostra "Todos" + as categorias ativas com ao menos um Hero
+// visível, na ordem do admin.
 
 /** Parâmetro da URL com a categoria escolhida (/personalities?categoria=esporte). Sem ele: "Todos". */
 export const HERO_CATEGORY_PARAM = "categoria";
@@ -78,7 +79,7 @@ export function categoriesByCreator<C extends { id: string }>(links: readonly He
   return out;
 }
 
-/** Link do chip: "Todos" é a aba sem parâmetro. A busca por nome (?q=, A7) vai junto quando houver. */
+/** Link do chip: "Todos" é a lista sem parâmetro. A busca por nome (?q=, A7) vai junto quando houver. */
 export function personalitiesHref(slug: string | null, page = 1, q = ""): string {
   const params = new URLSearchParams();
   if (slug) params.set(HERO_CATEGORY_PARAM, slug);
@@ -89,7 +90,7 @@ export function personalitiesHref(slug: string | null, page = 1, q = ""): string
   return query ? `/personalities?${query}` : "/personalities";
 }
 
-// Busca por nome na aba Hero (A7, item 7 do roadmap): sem acento e sem diferença de maiúsculas, cada palavra digitada
+// Busca por nome (A7, item 7 do roadmap; também no topo da Social): sem acento e sem diferença de maiúsculas, cada palavra digitada
 // precisa estar no nome (ou no endereço da página); combina com a categoria e com o "Ver mais".
 
 /** Parâmetro da URL com o nome buscado (/personalities?q=ana). */
@@ -130,7 +131,7 @@ export function filterHeroesByName<T extends { name: string; slug?: string | nul
   });
 }
 
-// "Ver mais" da aba Hero (0123: o Casting Groscove publica ~260 Heros): a lista cresce de HERO_PAGE_SIZE em
+// "Ver mais" da lista de Heros (0123: o Casting Groscove publica ~260 Heros): a lista cresce de HERO_PAGE_SIZE em
 // HERO_PAGE_SIZE pela URL (?pagina=2 mostra os 2 primeiros blocos), sem JavaScript e sem perder a categoria.
 
 /** Parâmetro da URL com quantos blocos de Heros mostrar (/personalities?pagina=2). Sem ele: o 1º bloco. */
@@ -154,6 +155,14 @@ export function parsePageParam(raw: string | string[] | null | undefined): numbe
 export function heroPageSlice<T>(items: readonly T[], page: number, size = HERO_PAGE_SIZE): { shown: T[]; nextPage: number | null } {
   const shown = items.slice(0, Math.max(1, page) * size);
   return { shown, nextPage: shown.length < items.length && page < HERO_PAGE_MAX ? Math.max(1, page) + 1 : null };
+}
+
+/** Quantos Heros a fileira do topo da Social mostra (o resto está em "Ver todos"). */
+export const HERO_FINDER_SIZE = 16;
+
+/** Quem tem foto vem antes; dentro de cada grupo, a ordem recebida (sort_order, nome) não muda. */
+export function photoFirst<T>(creators: readonly T[], hasPhoto: (creator: T) => boolean): T[] {
+  return [...creators.filter((creator) => hasPhoto(creator)), ...creators.filter((creator) => !hasPhoto(creator))];
 }
 
 /** Valida a escolha do admin: sem repetição, no máximo 2, na ordem dada. */

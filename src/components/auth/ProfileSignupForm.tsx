@@ -66,6 +66,12 @@ export function ProfileSignupForm({ profile, alternatives, passwordless = false,
           <Input name="fullName" type="text" autoComplete="name" autoCapitalize="words" placeholder={t("quick.fullNamePlaceholder")} maxLength={120} />
         </FormField>
 
+        {profile === "hero" ? (
+          <FormField label={t("profile.stageName")} optionalLabel={t("profile.optional")} hint={t("profile.stageNameHint")}>
+            <Input name="stageName" type="text" autoComplete="nickname" autoCapitalize="words" maxLength={80} data-testid="signup-stage-name" />
+          </FormField>
+        ) : null}
+
         <FormField label={t("fields.email")} required hint={emailHint} error={err(fieldErrors.email)}>
           <Input name="email" type="email" autoComplete="email" inputMode="email" placeholder={t("fields.emailPlaceholder")} maxLength={254} defaultValue={defaultEmail} />
         </FormField>

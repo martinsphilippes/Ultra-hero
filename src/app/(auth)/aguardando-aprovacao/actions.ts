@@ -18,7 +18,7 @@ export type PendingActionState = { status: "idle" } | { status: "saved" } | { st
 
 /**
  * "Atualizar situação" e "Continuar": consulta o banco; aprovada → renova o token (que ainda diz "pendente"), aceita os
- * convites do e-mail e abre o passo a passo do perfil pedido (ou a aba Hero). Pendente/recusada → só redesenha a tela.
+ * convites do e-mail e abre o passo a passo do perfil pedido (ou a Social). Pendente/recusada → só redesenha a tela.
  */
 export async function refreshAccessAction(): Promise<void> {
   const user = await getUser();
@@ -51,6 +51,21 @@ export async function refreshAccessAction(): Promise<void> {
     redirect(error ? startPathFor(kind) : PROFILE_ONBOARDING_PATH);
   }
   redirect(LOGIN_HOME);
+}
+
+export type StageNameState = { status: "idle" } | { status: "saved" } | { status: "error"; error: "stageName" | "notPending" | "unknown" };
+
+/** Nome artístico (0157): ajuda quem aprova a achar o perfil que a Groscove já criou. Vazio limpa. */
+export async function saveStageNameAction(_prev: StageNameState, formData: FormData): Promise<StageNameState> {
+  const parsed = z.union([z.literal(""), z.string().min(2).max(80)]).safeParse(String(formData.get("stageName") ?? "").trim());
+  if (!parsed.success) return { status: "error", error: "stageName" };
+  const user = await getUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("account_stage_name_set", { p_name: parsed.data });
+  if (error) return { status: "error", error: error.message.includes("not_pending") ? "notPending" : "unknown" };
+  revalidatePath(PENDING_PATH);
+  return { status: "saved" };
 }
 
 const chooseSchema = z.object({ profile: z.enum(CHOOSABLE_PROFILES) });

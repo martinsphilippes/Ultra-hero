@@ -9,6 +9,7 @@ import {
   parseCategoryParam,
   parsePageParam,
   personalitiesHref,
+  photoFirst,
   resolveCategory,
   validateCategorySelection,
   visibleCategories,
@@ -180,5 +181,13 @@ describe("validateCategorySelection (máximo de 2)", () => {
   it("recusa mais de 2 e repetição", () => {
     expect(validateCategorySelection(["a", "b", "c"])).toEqual({ ok: false, error: "too_many" });
     expect(validateCategorySelection(["a", "a"])).toEqual({ ok: false, error: "duplicate" });
+  });
+});
+
+describe("photoFirst (lista de Heros)", () => {
+  it("quem tem foto vem antes e a ordem de cada grupo não muda", () => {
+    const list = [{ id: "a", foto: false }, { id: "b", foto: true }, { id: "c", foto: false }, { id: "d", foto: true }];
+    expect(photoFirst(list, (x) => x.foto).map((x) => x.id)).toEqual(["b", "d", "a", "c"]);
+    expect(photoFirst([], () => true)).toEqual([]);
   });
 });

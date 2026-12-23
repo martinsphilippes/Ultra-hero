@@ -64,15 +64,15 @@ beforeEach(() => {
 });
 
 describe("destino do endereço principal (regra pura)", () => {
-  it("logado → entrada (D7: Portal de quem tem portal, aba Hero dos demais); visitante → apresentação; app das lojas sem sessão → apresentação, mesmo com \"Pular e explorar\"", () => {
+  it("logado → entrada (a Social); visitante → apresentação; app das lojas sem sessão → apresentação, mesmo com \"Pular e explorar\"", () => {
     expect(rootDestination({ signedIn: true, nativeApp: false, explored: false })).toBe("/entrada");
     expect(rootDestination({ signedIn: true, nativeApp: true, explored: false })).toBe("/entrada");
     expect(rootDestination({ signedIn: false, nativeApp: false, explored: false })).toBe(
-      TEASER_ENABLED ? INSTITUTIONAL_PATH : ABOUT_ENABLED ? ABOUT_PATH : "/personalities",
+      TEASER_ENABLED ? INSTITUTIONAL_PATH : ABOUT_ENABLED ? ABOUT_PATH : "/inicio",
     );
     expect(rootDestination({ signedIn: false, nativeApp: true, explored: false })).toBe(NATIVE_VISITOR_ENTRY);
     expect(rootDestination({ signedIn: false, nativeApp: true, explored: true })).toBe(NATIVE_VISITOR_ENTRY);
-    expect(rootDestination({ signedIn: false, nativeApp: false, explored: true })).toBe("/personalities");
+    expect(rootDestination({ signedIn: false, nativeApp: false, explored: true })).toBe("/inicio");
   });
 });
 
@@ -84,7 +84,7 @@ describe("middleware no \"/\"", () => {
     expect(location(res)?.search).toBe("?utm_source=x");
     expect(session.checks).toBe(0);
   });
-  it("logado vai à entrada (D7: Portal de quem tem portal, aba Hero dos demais)", async () => {
+  it("logado vai à entrada (a Social)", async () => {
     session.signedIn = true;
     const res = await middleware(request("/"));
     expect(res.status).toBe(307);
@@ -92,7 +92,7 @@ describe("middleware no \"/\"", () => {
   });
   it("quem escolheu \"Pular e explorar\" volta ao app pelo logo", async () => {
     const res = await middleware(request("/", { cookie: `${EXPLORE_COOKIE}=1` }));
-    expect(location(res)?.pathname).toBe("/personalities");
+    expect(location(res)?.pathname).toBe("/inicio");
     expect(session.checks).toBe(0);
   });
   it("/conheca é pública na web e bloqueada no app das lojas", async () => {
@@ -100,7 +100,7 @@ describe("middleware no \"/\"", () => {
     expect(web.headers.get("location")).toBeNull();
     expect(session.checks).toBe(0);
     const native = await middleware(request("/conheca", { ua: NATIVE_UA }));
-    expect(location(native)?.pathname).toBe("/personalities");
+    expect(location(native)?.pathname).toBe("/inicio");
     expect(isBlockedInNativeApp("/conheca")).toBe(true);
     expect(isBlockedInNativeApp("/conheca/explorar")).toBe(true);
   });
@@ -134,10 +134,10 @@ describe("middleware no \"/\"", () => {
 });
 
 describe("\"Pular e explorar\"", () => {
-  it("grava a escolha e leva à aba Hero", () => {
+  it("grava a escolha e leva à Social", () => {
     const res = exploreGet(request("/conheca/explorar"));
     expect(res.status).toBe(303);
-    expect(location(res)?.pathname).toBe("/personalities");
+    expect(location(res)?.pathname).toBe("/inicio");
     const cookie = res.cookies.get(EXPLORE_COOKIE);
     expect(cookie?.value).toBe("1");
     expect(cookie?.httpOnly).toBe(true);
@@ -338,7 +338,7 @@ describe.each([
       }
     }
   });
-  it("sem login, a troca de tela para a aba Hero também não abre", async () => {
+  it("sem login, a troca de tela para a lista de Heros também não abre", async () => {
     const rsc = new NextRequest(new URL("/personalities", "https://ultra.example"), { headers: new Headers({ "user-agent": ua, rsc: "1" }) });
     expect(location(await middleware(rsc))?.pathname).toBe("/sobre");
   });
@@ -350,27 +350,43 @@ describe.each([
   it.each(["/sobre", "/login", "/signup", "/forgot-password", "/reset-password", "/legal/terms", "/legal/privacy", "/legal/account-deletion", "/offline", "/auth/callback", "/auth/native", "/api/agenda", "/r/abc"])("sem login, %s continua aberta", async (url) => {
     expect((await middleware(request(url, { ua }))).headers.get("location")).toBeNull();
   });
-  it("logado: / vai à entrada (D7) e o app abre normalmente, /sobre inclusive", async () => {
+  it("logado: / vai à entrada e o app abre normalmente, /sobre inclusive", async () => {
     session.signedIn = true;
     expect(location(await middleware(request("/", { ua })))?.pathname).toBe("/entrada");
-    for (const url of ["/entrada", "/personalities", "/explore", "/sobre"]) {
+    for (const url of ["/entrada", "/inicio", "/explore", "/sobre"]) {
       expect((await middleware(request(url, { ua }))).headers.get("location")).toBeNull();
     }
+  });
+  it("logado: a casca publicada abre em /personalities, que deixou de ser aba (22/12/2026), e cai na entrada; dentro do app a lista de Heros abre", async () => {
+    session.signedIn = true;
+    const open = (url: string, headers: Record<string, string> = {}) =>
+      middleware(new NextRequest(new URL(url, "https://ultra.example"), { headers: new Headers({ "user-agent": ua, ...headers }) }));
+    const opening = await open("/personalities");
+    expect(opening.status).toBe(307);
+    expect(location(opening)?.pathname).toBe("/entrada");
+    // "Ver todos" (roteador), busca do topo da Social (formulário), chips e "Ver mais" (navegação de documento)
+    expect((await open("/personalities", { rsc: "1" })).headers.get("location")).toBeNull();
+    expect((await open("/personalities", { referer: "https://ultra.example/inicio" })).headers.get("location")).toBeNull();
+    expect((await open("/personalities?q=ana")).headers.get("location")).toBeNull();
+    expect((await open("/personalities/ana-clara")).headers.get("location")).toBeNull();
   });
   it("a loja segue fora do app, com ou sem login; \"Pular e explorar\" não existe", async () => {
     for (const signedIn of [false, true]) {
       session.signedIn = signedIn;
       for (const url of ["/shop", "/cart", "/checkout", "/orders", "/conheca/explorar"]) {
-        expect(location(await middleware(request(url, { ua })))?.pathname).toBe("/personalities");
+        expect(location(await middleware(request(url, { ua })))?.pathname).toBe("/inicio");
       }
     }
   });
 });
 
 describe("navegador não muda", () => {
-  it("a aba Hero e as páginas públicas seguem abertas sem login", async () => {
-    for (const url of ["/personalities", "/explore", "/profissionais", "/conheca/explorar"]) {
-      expect((await middleware(request(url))).headers.get("location")).toBeNull();
+  it("a Social, a lista de Heros e as páginas públicas seguem abertas, com ou sem login", async () => {
+    for (const signedIn of [false, true]) {
+      session.signedIn = signedIn;
+      for (const url of ["/inicio", "/personalities", "/explore", "/profissionais", "/conheca/explorar"]) {
+        expect((await middleware(request(url))).headers.get("location")).toBeNull();
+      }
     }
   });
   it("a página só tira o \"Pular e explorar\" no app", () => {

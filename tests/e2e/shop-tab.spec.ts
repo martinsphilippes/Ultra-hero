@@ -2,21 +2,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { loginAs } from "./helpers/login";
 
-// Aba Comprar (/shop): barra inferior com 5 abas, chips de filtro ("Tudo" + os do admin, 0047) e
-// grade de 3 produtos por linha no celular. Só leitura: funciona com e sem a 0047 no banco
-// (sem ela, só "Tudo" aparece e a loja mostra todos os produtos).
+// Comprar (/shop): chips de filtro ("Tudo" + os do admin, 0047) e grade de 3 produtos por linha no celular. Comprar saiu
+// da barra em 22/12/2026 (fica no menu do avatar); na loja, nenhuma aba fica marcada. Só leitura: funciona com e sem a
+// 0047 no banco (sem ela, só "Tudo" aparece e a loja mostra todos os produtos).
 
-test.describe("aba Comprar", () => {
-  test("a barra inferior cabe em 360px com 5 abas de toque ≥ 44px e rótulos inteiros", async ({ page }, testInfo) => {
+test.describe("Comprar", () => {
+  test("a barra inferior cabe em 360px, com abas de toque ≥ 44px e rótulos inteiros; na loja, nenhuma marcada", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "barra inferior só no celular");
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/shop");
     const nav = page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).first();
     const links = nav.getByRole("link");
-    await expect(links).toHaveText(["Hero", "Social", "Explorar", "Comprar", "Perfil"]);
-    // na loja, Comprar fica marcada
-    await expect(links.nth(3)).toHaveAttribute("aria-current", "page");
-    for (let i = 0; i < 5; i++) {
+    await expect(links).toHaveText(["Social", /Onda$/]);
+    await expect(nav.locator("[aria-current]")).toHaveCount(0);
+    for (let i = 0; i < 2; i++) {
       const box = (await links.nth(i).boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);

@@ -9,7 +9,8 @@
     "accounts": "Sign-ups",
     "sends": "Sends to brands",
     "pending": "Waiting",
-    "decided": "Decided"
+    "decided": "Decided",
+    "profiles": "Profiles"
   },
   "queue": {
     "title": "Approval of sends to brands",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Clock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { ClaimPending } from "@/components/casting-open/ClaimPending";
 import { CreateMyHeroForm } from "@/components/invites/CreateMyHeroForm";
 import { HeroTeamPanel } from "@/components/invites/HeroTeamPanel";
 import { PageHeader } from "@/components/ui";
@@ -24,10 +25,12 @@ export default async function HeroTeamPage() {
   const { data: mine } = await supabase.rpc("my_hero_team");
   const hero = parseMyHero(mine);
   if (!hero) {
+    // 0157: quem disse "Sou eu" para um perfil que já existe espera a conferência, em vez de criar outro
+    const claim = admin ? null : ((await supabase.rpc("my_hero_claim")).data as { status?: string; talent?: string; agency?: string } | null);
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} description={admin ? t("adminHint") : t("noHeroDescription")} />
-        {admin ? null : <CreateMyHeroForm />}
+        {admin ? null : claim?.status === "pending" ? <ClaimPending talent={claim.talent ?? ""} agency={claim.agency ?? ""} /> : <CreateMyHeroForm />}
       </div>
     );
   }

@@ -2,8 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { loginAs } from "./helpers/login";
 
-// Aba Portal na barra de baixo, à esquerda do Perfil: com um portal abre direto nele, com mais de um abre a escolha em
-// /portais, e a barra segue dentro do portal. Os atalhos saíram do Perfil e das Configurações. Só leitura.
+// Aba Portal, a última da barra de baixo: com um portal abre direto nele, com mais de um abre a escolha em /portais, e a
+// barra segue dentro do portal. Os atalhos saíram do Perfil e das Configurações. Só leitura.
 
 const NATIVE_UA = "Mozilla/5.0 (Linux; Android 14) GCHeroApp/1.0.0 (android)";
 const PHONE = { width: 390, height: 844 };
@@ -11,7 +11,7 @@ const PHONE = { width: 390, height: 844 };
 test.describe("aba Portal", () => {
   test.use({ viewport: PHONE });
 
-  test("agência: abre direto o portal, à esquerda do Perfil, e a barra continua lá dentro", async ({ page }) => {
+  test("agência: abre direto o portal, na última aba, e a barra continua lá dentro", async ({ page }) => {
     await loginAs(page, "agency", { home: null });
     await page.goto("/profile");
     await expect(page.getByTestId("profile-portals")).toHaveCount(0);
@@ -19,7 +19,7 @@ test.describe("aba Portal", () => {
     await expect(tab).toHaveAttribute("href", "/agencia");
     const nav = page.locator(".uh-bottomnav");
     const hrefs = await nav.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-    expect(hrefs.indexOf("/agencia")).toBe(hrefs.indexOf("/profile") - 1);
+    expect(hrefs).toEqual(["/inicio", "/explore", "/agencia"]);
     expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.waitForLoadState("networkidle");
     const results = await new AxeBuilder({ page }).include(".uh-bottomnav").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -59,7 +59,7 @@ test.describe("aba Portal", () => {
     await expect(page.getByTestId("today-section")).toBeVisible();
     await expect(page.getByTestId("nav-portal")).toHaveCount(0);
     await page.goto("/portais");
-    await expect(page).toHaveURL(/\/profile/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/inicio$/, { timeout: 20_000 });
     await page.goto("/configuracoes");
     await expect(page.getByTestId("settings-section-account")).toBeVisible();
     await expect(page.getByTestId("settings-section-portals")).toHaveCount(0);

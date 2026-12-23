@@ -162,7 +162,8 @@ export function NativeGestures() {
 
   return (
     <div ref={indicator} aria-hidden="true" data-testid="pull-refresh" className="pointer-events-none fixed inset-x-0 z-30 flex items-center justify-center overflow-hidden" style={{ height: 0, opacity: 0 }}>
-      <Spinner />
+      {/* fica montado o tempo todo (o gesto mexe nele direto): só empurra enquanto atualiza */}
+      <Spinner nudge={refreshing} />
     </div>
   );
 }

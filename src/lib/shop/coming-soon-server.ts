@@ -1,11 +1,12 @@
 import "server-only";
 import { cache } from "react";
-import { getUser, hasRole } from "@/lib/auth/session";
+import { getRoles, getUser, hasRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { isShopComingSoon, resolveShopOpensAt, shopLockedFor } from "./coming-soon";
 
 // Estado do "Coming soon" para quem faz o request (memoizado por request). Admin = papel "admin"
 // em role_assignments (o mesmo gate do portal /admin): ele vê e usa a loja normal.
+// Duas áreas esperam o lançamento (mesma data, src/lib/launch.ts): a loja e a Onda. A Social abriu antes, em 22/12/2026.
 
 export type ShopComingSoonState = {
   /** Modo ativo agora (vale para todos, inclusive admin). */
@@ -33,6 +34,27 @@ export const getShopComingSoonState = cache(async (): Promise<ShopComingSoonStat
     opensAt,
     serverNow,
   };
+});
+
+/**
+ * A Onda para quem faz o request: abre na mesma data da loja, mas a equipe Groscove (qualquer cargo) entra antes, como o
+ * admin, para publicar e conferir.
+ */
+export const getOndaComingSoonState = cache(async (): Promise<ShopComingSoonState> => {
+  const state = await getShopComingSoonState();
+  return state.locked ? { ...state, locked: !(await isGroscoveMember()) } : state;
+});
+
+/** É da equipe Groscove (qualquer cargo ativo) ou admin da plataforma? is_groscove_member(), da 0129. Sem papel de
+ *  indústria ou de admin a resposta é não, sem ir ao banco (as cascas perguntam isso em toda tela). */
+export const isGroscoveMember = cache(async (): Promise<boolean> => {
+  if (!(await getRoles()).some((assignment) => assignment.role === "agency" || assignment.role === "admin")) return false;
+  try {
+    const { data } = await (await createClient()).rpc("is_groscove_member");
+    return data === true;
+  } catch {
+    return false;
+  }
 });
 
 /** Guarda das server actions de compra e lance: true = barrar com "shop_coming_soon". */

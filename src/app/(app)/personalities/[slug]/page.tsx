@@ -27,6 +27,7 @@ import { hubHref, loadCreator, loadCreatorHub } from "@/lib/catalog/creator-hub"
 import { effectiveRightsStatus, showsFictionalBadge } from "@/lib/catalog/rights";
 import { getFollowContext } from "@/lib/heroes/follow-context";
 import { loadFollowerCount } from "@/lib/heroes/follow-queries";
+import { isHouseSlug } from "@/lib/heroes/house";
 import { loadHeroPublicNumbers } from "@/lib/heroes/public-numbers-server";
 import { loadCreatorBrandChips, loadSmartTagsFor } from "@/lib/brands/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -61,6 +62,8 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
     getLocale(),
   ]);
   if (!creator) notFound();
+  // página da casa (0156): a Groscove publicando na Onda; não é um Hero (sem direitos de imagem de pessoa, sem seletor da Onda)
+  const house = isHouseSlug(creator.slug);
 
   // RB-05: só "autorizado" com titular documentado e dentro da validade aparece como autorizado. O selo "Perfil
   // ilustrativo" é só do Hero fictício (is_fictional); pessoa real pendente ou vencida fica sem selo público e a
@@ -70,7 +73,7 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
   // nota de direitos: autorizado (titular e validade), fictício (nota ou o padrão "criado pela plataforma") ou,
   // pessoa real sem autorização válida, só a nota escrita pela administração (sem nota, a caixa não aparece)
   const rightsNote = creator.rights_note?.trim() || null;
-  const showRightsNote = rights === "authorized" || fictional || rightsNote !== null;
+  const showRightsNote = !house && (rights === "authorized" || fictional || rightsNote !== null);
   const supabase = await createClient();
   const [hub, follow, followers, brands, publicNumbers] = await Promise.all([
     loadCreatorHub(creator),
@@ -107,10 +110,10 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
     <div className="flex flex-col gap-5">
       {/* visita à página do Hero (0061): contador por dia, sem a pessoa */}
       <HeroPageViewTracker creatorId={creator.id} />
-      {/* volta para a tela anterior do app; aberto de fora, cai na lista de Heros */}
-      <BackLink href="/personalities">{t("back")}</BackLink>
-      {/* 0127: só a Groscove vê — põe ou tira esta página da Onda */}
-      {ondaAdmin ? (
+      {/* volta para a tela anterior do app; aberto de fora, cai na lista de Heros (a página da casa, na Onda) */}
+      <BackLink href={house ? "/explore" : "/personalities"}>{t(house ? "backOnda" : "back")}</BackLink>
+      {/* 0127: só a Groscove vê — põe ou tira esta página da Onda (a da casa está sempre) */}
+      {ondaAdmin && !house ? (
         <div className="flex justify-end">
           <OndaToggle creatorId={creator.id} on={ondaOn} />
         </div>

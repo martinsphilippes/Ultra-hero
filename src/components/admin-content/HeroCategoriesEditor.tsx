@@ -20,7 +20,7 @@ export type HeroCategoryRow = {
   is_active: boolean;
   /** Heros ligados (qualquer status). */
   heroCount: number;
-  /** Heros ativos ligados (0 = chip escondido na aba Hero). */
+  /** Heros ativos ligados (0 = chip escondido na lista de Heros). */
   visibleCount: number;
   /** Nomes dos Heros ligados, para conferência. */
   heroNames: string[];
@@ -28,7 +28,7 @@ export type HeroCategoryRow = {
 
 type Props = { categories: HeroCategoryRow[] };
 
-// Categorias da aba Hero: lista na ordem dos chips (subir/descer), ativar, editar e excluir.
+// Categorias da lista de Heros: lista na ordem dos chips (subir/descer), ativar, editar e excluir.
 export function HeroCategoriesEditor({ categories }: Props) {
   const t = useTranslations("adminContent.heroCategories");
   const tc = useTranslations("adminContent.common");

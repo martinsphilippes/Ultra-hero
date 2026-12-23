@@ -121,7 +121,7 @@
     "windowMissing": "Período incompleto: defina início e fim (ou ligue um evento).",
     "areas": "Onde aparece",
     "area": {
-      "app": "App (Hero, Social, Explorar, Comprar, Perfil)",
+      "app": "App (Social, Onda, Heros, loja e Perfil)",
       "portals": "Portais do Hero, da indústria e da marca",
       "institutional": "Entrada (login, cadastro) e página institucional"
     },

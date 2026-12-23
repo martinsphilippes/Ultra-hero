@@ -63,7 +63,7 @@ describe("visto, onde aparece e Como funciona", () => {
     expect(welcomeAreasFor({ roles: ["consumer", "agency"] })).toEqual(["app", "agencia"]);
     expect(welcomeAreasFor({ roles: ["admin"] })).toEqual(["app"]);
     expect(welcomeHref("marca")).toBe("/marca?como-funciona=1");
-    expect(welcomeHref("app")).toBe("/personalities?como-funciona=1");
+    expect(welcomeHref("app")).toBe("/inicio?como-funciona=1");
   });
   it("montado nos layouts do app e dos portais, nunca no admin", () => {
     const root = process.cwd();

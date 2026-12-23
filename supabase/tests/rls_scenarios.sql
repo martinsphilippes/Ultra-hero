@@ -23,6 +23,9 @@ alter table public.group_projects disable trigger trg_group_projects_notify;
 alter table public.group_project_comments disable trigger trg_group_project_comments_notify;
 alter table public.group_project_files disable trigger trg_group_project_files_notify;
 update public.prior_approval_settings set enabled = false;
+-- 0156: a página da casa (Groscove) só entra na S156: as seções antigas contam as páginas de Hero do seed (6). O \ir da S156
+-- cria a página de novo; o rollback do fim desfaz.
+delete from public.creator_profiles where house_agency_id is not null;
 
 create schema if not exists tests;
 grant usage on schema tests to anon, authenticated;
@@ -23750,6 +23753,592 @@ select tests.ok('S155 a data da segunda mudada à parte (14h) fica; as outras se
      from public.calendar_events e where e.id = (select v::uuid from t_s155 where k = 'custom'))
   and (select count(*) = 7 and bool_and(not e.all_day and to_char(e.starts_at at time zone public.agenda_routine_tz(e.agency_id), 'HH24:MI') = '09:00')
          from public.calendar_events e where e.routine_id = (select v::uuid from t_s155 where k = 'mon_planning') and not e.routine_custom));
+
+-- ================================================================ S156 · Toda a equipe Groscove publica: Onda e Social (0156)
+-- Pedido de 22/12/2026: na Onda entra o que a Groscove publica, na Social o que os Heros publicam, e todo usuário da
+-- Groscove publica. A Indústria ganha a página da casa (creator_profiles.house_agency_id, nenhuma tabela nova); a equipe
+-- (Colaborador incluído) publica pelos Heros do casting e pela casa; administrar a página segue com Gestor+; quem publicou
+-- fica gravado pelo banco e tira do ar o próprio post. Os dados ficam para o rollback.
+select tests.su();
+create temp table t_s156 (k text primary key, v text);
+grant all on t_s156 to anon, authenticated, service_role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('c1560000-0000-4000-8000-000000000001', 'adm@s156.test', '{"full_name":"Adm S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000002', 'gestor@s156.test', '{"full_name":"Gestor S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000003', 'colab@s156.test', '{"full_name":"Colab S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000004', 'colab2@s156.test', '{"full_name":"Colab 2 S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000005', 'saiu@s156.test', '{"full_name":"Saiu S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000006', 'gestora@outra-s156.test', '{"full_name":"Gestora Outra S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000007', 'colab@outra-s156.test', '{"full_name":"Colab Outra S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000008', 'dona.s156@gmail.com', '{"full_name":"Dona S156"}', '{"provider":"email","providers":["email"]}'),
+  ('c1560000-0000-4000-8000-000000000009', 'fa.s156@gmail.com', '{"full_name":"Fa S156"}', '{"provider":"email","providers":["email"]}');
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S156' where user_id::text like 'c1560000-%';
+insert into public.agencies (id, slug, name) values
+  ('c1560000-0000-4000-8000-0000000000a2', 's156-outra', 'Outra Industria S156'),
+  ('c1560000-0000-4000-8000-0000000000a3', 's156-vitrine', 'Vitrine S156');
+update public.agencies set is_demo = true where id = 'c1560000-0000-4000-8000-0000000000a3';
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  (public.groscove_agency_id(), 'c1560000-0000-4000-8000-000000000001', 'admin', 'Adm S156'),
+  (public.groscove_agency_id(), 'c1560000-0000-4000-8000-000000000002', 'manager', 'Gestor S156'),
+  (public.groscove_agency_id(), 'c1560000-0000-4000-8000-000000000003', 'staff', 'Colab S156'),
+  (public.groscove_agency_id(), 'c1560000-0000-4000-8000-000000000004', 'staff', 'Colab 2 S156'),
+  (public.groscove_agency_id(), 'c1560000-0000-4000-8000-000000000005', 'staff', 'Saiu S156'),
+  ('c1560000-0000-4000-8000-0000000000a2', 'c1560000-0000-4000-8000-000000000006', 'manager', 'Gestora Outra S156'),
+  ('c1560000-0000-4000-8000-0000000000a2', 'c1560000-0000-4000-8000-000000000007', 'staff', 'Colab Outra S156');
+update public.agency_members set revoked_at = now() where user_id = 'c1560000-0000-4000-8000-000000000005';
+insert into public.creator_profiles (id, slug, name, status, user_id, is_fictional) values
+  ('c1560000-0000-4000-8000-0000000000c1', 's156-dona', 'Dona S156', 'active', 'c1560000-0000-4000-8000-000000000008', false),
+  ('c1560000-0000-4000-8000-0000000000c2', 's156-sem-conta', 'Átila Sem Conta S156', 'active', null, false),
+  ('c1560000-0000-4000-8000-0000000000c3', 's156-arquivado', 'Arquivado S156', 'active', null, false),
+  ('c1560000-0000-4000-8000-0000000000c4', 's156-outra', 'Da Outra S156', 'active', null, false),
+  ('c1560000-0000-4000-8000-0000000000c5', 's156-suspenso', 'Suspenso S156', 'suspended', null, false),
+  ('c1560000-0000-4000-8000-0000000000c6', 's156-fora', 'Fora S156', 'active', null, false),
+  ('c1560000-0000-4000-8000-0000000000c7', 's156-vitrine', 'Vitrine S156', 'active', null, false);
+insert into public.talent_profiles (id, agency_id, display_name, creator_id, archived_at) values
+  ('c1560000-0000-4000-8000-0000000000e1', public.groscove_agency_id(), 'Dona S156', 'c1560000-0000-4000-8000-0000000000c1', null),
+  ('c1560000-0000-4000-8000-0000000000e2', public.groscove_agency_id(), 'Átila S156', 'c1560000-0000-4000-8000-0000000000c2', null),
+  ('c1560000-0000-4000-8000-0000000000e3', public.groscove_agency_id(), 'Arquivado S156', 'c1560000-0000-4000-8000-0000000000c3', now()),
+  ('c1560000-0000-4000-8000-0000000000e4', 'c1560000-0000-4000-8000-0000000000a2', 'Da Outra S156', 'c1560000-0000-4000-8000-0000000000c4', null),
+  ('c1560000-0000-4000-8000-0000000000e5', public.groscove_agency_id(), 'Suspenso S156', 'c1560000-0000-4000-8000-0000000000c5', null),
+  ('c1560000-0000-4000-8000-0000000000e6', 'c1560000-0000-4000-8000-0000000000a3', 'Vitrine S156', 'c1560000-0000-4000-8000-0000000000c7', null),
+  ('c1560000-0000-4000-8000-0000000000e7', public.groscove_agency_id(), 'Sem página S156', null, null);
+insert into public.brands (id, slug, name, site_url) values ('c1560000-0000-4000-8000-0000000000b1', 's156-marca', 'Marca S156', 'https://marca.s156.test');
+insert into public.agency_brands (agency_id, brand_id) values (public.groscove_agency_id(), 'c1560000-0000-4000-8000-0000000000b1');
+insert into public.deals (id, agency_id, brand_id, title, stage, brand_visible, owner_id) values
+  ('c1560000-0000-4000-8000-0000000000d1', public.groscove_agency_id(), 'c1560000-0000-4000-8000-0000000000b1', 'Negócio S156', 'shortlist', false, 'c1560000-0000-4000-8000-000000000002');
+\ir ../migrations/0156_publicacao_groscove.sql
+\ir ../migrations/0156_publicacao_groscove.sql
+select tests.su();
+insert into t_s156 select 'casa', c.id::text from public.creator_profiles c where c.house_agency_id = public.groscove_agency_id();
+
+-- 1) estrutura
+select tests.ok('S156 a Groscove tem uma página da casa só (rodar a migração de novo não duplica): ativa, na Onda, sem dono, sem ser fictícia e com foto do próprio site',
+  (select count(*) = 1 and bool_and(c.slug = 'groscove' and c.name = 'Groscove' and c.status = 'active' and c.onda and c.user_id is null and not c.is_fictional
+            and c.rights_status = 'authorized' and c.rights_holder = 'Groscove' and c.avatar_url = '/icons/groscove-v2-192.png')
+     from public.creator_profiles c where c.house_agency_id is not null));
+select tests.ok('S156 a chave "toda a equipe publica" nasce ligada só para a Groscove',
+  (select bool_and(a.team_can_publish = (a.id = public.groscove_agency_id())) from public.agencies a));
+select tests.ok('S156 funções: internas e de permissão fechadas ao visitante (S14 segue 18); a lista da Onda é aberta e roda com a permissão de quem chama',
+  (select bool_and(p.prosecdef and not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute'))
+     from pg_proc p where p.oid in ('public.publish_creator_ids()'::regprocedure, 'public.can_publish_as(uuid)'::regprocedure, 'public.acting_publisher_id()'::regprocedure,
+                                    'public.acting_publish_only()'::regprocedure, 'public.agency_team_publishing_set(uuid, boolean)'::regprocedure,
+                                    'public.agency_hero_ids()'::regprocedure, 'public.agency_act_as_hero(uuid)'::regprocedure, 'public.content_takedown(uuid, text)'::regprocedure,
+                                    'public.content_declare_level(uuid, integer)'::regprocedure))
+  and not has_function_privilege('authenticated', 'public.house_page_guard()', 'execute') and not has_function_privilege('authenticated', 'public.content_author_guard()', 'execute')
+  and (select not p.prosecdef from pg_proc p where p.oid = 'public.onda_feed(text, integer, integer)'::regprocedure)
+  and has_function_privilege('anon', 'public.onda_feed(text, integer, integer)', 'execute')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18);
+select tests.ok('S156 quem lê a chave: a equipe (coluna liberada); quem grava, só a função (sem update direto)',
+  has_column_privilege('authenticated', 'public.agencies', 'team_can_publish', 'select')
+  and not has_column_privilege('anon', 'public.agencies', 'team_can_publish', 'select')
+  and not has_column_privilege('authenticated', 'public.agencies', 'team_can_publish', 'update'));
+
+-- 2) em nome de quem cada um publica
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.ok('S156 Colaborador da Groscove publica pelos Heros do casting e pela casa, mas não administra nenhuma página',
+  public.agency_hero_ids() = '{}'::uuid[]
+  and public.publish_creator_ids() @> array['c1560000-0000-4000-8000-0000000000c1', 'c1560000-0000-4000-8000-0000000000c2', (select v from t_s156 where k = 'casa')]::uuid[]
+  and not public.publish_creator_ids() && array['c1560000-0000-4000-8000-0000000000c3', 'c1560000-0000-4000-8000-0000000000c4', 'c1560000-0000-4000-8000-0000000000c6',
+                                                'c1560000-0000-4000-8000-0000000000c7']::uuid[]);
+select tests.ok('S156 ... escolhe o Hero e a casa (com registro)',
+  public.agency_act_as_hero('c1560000-0000-4000-8000-0000000000c2') ->> 'slug' = 's156-sem-conta'
+  and public.agency_act_as_hero((select v::uuid from t_s156 where k = 'casa')) ->> 'slug' = 'groscove');
+select tests.expect_error('S156 ... mas não o Hero de outra Indústria', $q$select public.agency_act_as_hero('c1560000-0000-4000-8000-0000000000c4')$q$, 'forbidden');
+select tests.expect_error('S156 ... nem o que saiu do casting', $q$select public.agency_act_as_hero('c1560000-0000-4000-8000-0000000000c3')$q$, 'forbidden');
+select tests.expect_error('S156 ... nem o de fora do casting', $q$select public.agency_act_as_hero('c1560000-0000-4000-8000-0000000000c6')$q$, 'forbidden');
+select tests.expect_error('S156 ... nem o suspenso', $q$select public.agency_act_as_hero('c1560000-0000-4000-8000-0000000000c5')$q$, 'not_found');
+select tests.acting('c1560000-0000-4000-8000-0000000000c2');
+select tests.ok('S156 com o Hero escolhido, o Colaborador publica por ele sem administrar a página',
+  public.acting_publisher_id() = 'c1560000-0000-4000-8000-0000000000c2' and public.my_creator_id() = 'c1560000-0000-4000-8000-0000000000c2'
+  and public.acting_hero_id() is null and public.acting_publish_only());
+select tests.acting('c1560000-0000-4000-8000-0000000000c4');
+select tests.ok('S156 cabeçalho com Hero de outra Indústria não vale', public.acting_publisher_id() is null and public.my_creator_id() is null and not public.acting_publish_only());
+select tests.acting('c1560000-0000-4000-8000-0000000000c5');
+select tests.ok('S156 cabeçalho com Hero suspenso não vale', public.acting_publisher_id() is null and public.my_creator_id() is null);
+select tests.acting('nao-e-uuid');
+select tests.ok('S156 cabeçalho estranho é ignorado', public.acting_publisher_id() is null);
+select tests.acting('c1560000-0000-4000-8000-0000000000c2');
+select tests.login('c1560000-0000-4000-8000-000000000002', 'gestor@s156.test');
+select tests.ok('S156 o Gestor administra e publica (os Heros do casting e a casa)',
+  public.acting_hero_id() = 'c1560000-0000-4000-8000-0000000000c2' and public.acting_publisher_id() = 'c1560000-0000-4000-8000-0000000000c2' and not public.acting_publish_only()
+  and (select v::uuid from t_s156 where k = 'casa') = any (public.agency_hero_ids()));
+select tests.login('c1560000-0000-4000-8000-000000000005', 'saiu@s156.test');
+select tests.ok('S156 quem saiu da equipe não publica', public.publish_creator_ids() = '{}'::uuid[] and public.acting_publisher_id() is null);
+select tests.login('c1560000-0000-4000-8000-000000000007', 'colab@outra-s156.test');
+select tests.acting('c1560000-0000-4000-8000-0000000000c4');
+select tests.ok('S156 Colaborador de Indústria com a chave desligada não publica nem pelo Hero dela', public.publish_creator_ids() = '{}'::uuid[] and public.acting_publisher_id() is null);
+select tests.login('c1560000-0000-4000-8000-000000000006', 'gestora@outra-s156.test');
+select tests.ok('S156 ... a Gestora dela, sim; a casa da Groscove, não',
+  public.publish_creator_ids() = array['c1560000-0000-4000-8000-0000000000c4']::uuid[] and public.acting_publisher_id() = 'c1560000-0000-4000-8000-0000000000c4');
+select tests.login('c1560000-0000-4000-8000-000000000009', 'fa.s156@gmail.com');
+select tests.acting((select v from t_s156 where k = 'casa'));
+select tests.ok('S156 fã com o cabeçalho da casa: nada', public.acting_publisher_id() is null and public.my_creator_id() is null and not public.can_publish_as((select v::uuid from t_s156 where k = 'casa')));
+select tests.expect_error('S156 fã não escolhe a casa', $q$select public.agency_act_as_hero((select v::uuid from t_s156 where k = 'casa'))$q$, 'forbidden');
+select tests.login('c1560000-0000-4000-8000-000000000008', 'dona.s156@gmail.com');
+select tests.acting('c1560000-0000-4000-8000-0000000000c2');
+select tests.ok('S156 a dona de uma página com o cabeçalho de outra continua sendo ela mesma', public.my_creator_id() = 'c1560000-0000-4000-8000-0000000000c1');
+
+-- 3) o Colaborador publica foto pelo Hero (o que os gatilhos da foto e o nível recusavam)
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.acting('c1560000-0000-4000-8000-0000000000c2');
+insert into t_s156 select 'foto1', public.post_photo_upload_claim(1000, 'image/webp');
+insert into t_s156 select 'foto2', public.post_photo_upload_claim(1000, 'image/webp');
+insert into t_s156 select 'foto3', public.post_photo_upload_claim(1000, 'image/webp');
+select tests.su();
+insert into storage.objects (bucket_id, name, metadata) select 'post-photos', v, '{"mimetype":"image/webp","size":1000}'::jsonb from t_s156 where k in ('foto1', 'foto2', 'foto3');
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+-- created_by de outra pessoa na tentativa: o banco grava quem publicou de verdade
+insert into public.content (id, slug, creator_id, created_by, pillar, type, title, cover_url, media_license_kind) values
+  ('c1560000-0000-4000-8000-000000000101', 's156-social', 'c1560000-0000-4000-8000-0000000000c2', 'c1560000-0000-4000-8000-000000000004', 'routine', 'article', 'Bastidores do Átila',
+   'https://proj.supabase.co/storage/v1/object/public/post-photos/' || (select v from t_s156 where k = 'foto1'), 'own');
+insert into public.content_bodies (content_id, body, media_provider, media_ref) values
+  ('c1560000-0000-4000-8000-000000000101', '{"kind":"article","format":"photo","intro":"","sections":[],"key_points":[]}', 'upload', (select v from t_s156 where k = 'foto1'));
+select public.content_declare_level('c1560000-0000-4000-8000-000000000101', 500);
+select tests.ok('S156 o Colaborador publica foto na Social em nome do Hero, com o nível declarado',
+  public.creator_publish_content('c1560000-0000-4000-8000-000000000101') ->> 'status' = 'published');
+select tests.su();
+select tests.ok('S156 quem publicou fica gravado pelo banco (o autor não vem da tela) e no registro de auditoria',
+  (select c.created_by = 'c1560000-0000-4000-8000-000000000003' and c.content_level = 500 and c.responsibility_accepted_at is not null
+     from public.content c where c.id = 'c1560000-0000-4000-8000-000000000101')
+  and exists (select 1 from public.admin_audit a where a.action = 'hero_act.select' and a.actor_id = 'c1560000-0000-4000-8000-000000000003' and a.after_data ->> 'slug' = 'groscove')
+  and exists (select 1 from public.admin_audit a where a.action = 'hero_act.content.insert' and a.resource_id = 'c1560000-0000-4000-8000-000000000101'
+                and a.actor_id = 'c1560000-0000-4000-8000-000000000003' and a.after_data ->> 'acting_creator' = 'c1560000-0000-4000-8000-0000000000c2')
+  and exists (select 1 from public.admin_audit a where a.action = 'hero_act.content.update' and a.resource_id = 'c1560000-0000-4000-8000-000000000101' and a.after_data ->> 'status' = 'published'));
+-- na Onda, como Groscove
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.acting((select v from t_s156 where k = 'casa'));
+insert into public.content (id, slug, creator_id, pillar, type, title, cover_url, media_license_kind) values
+  ('c1560000-0000-4000-8000-000000000102', 's156-onda', (select v::uuid from t_s156 where k = 'casa'), 'routine', 'article', 'Campanha de Verão',
+   'https://proj.supabase.co/storage/v1/object/public/post-photos/' || (select v from t_s156 where k = 'foto2'), 'own');
+insert into public.content_bodies (content_id, body, media_provider, media_ref) values
+  ('c1560000-0000-4000-8000-000000000102', '{"kind":"article","format":"photo","intro":"","sections":[],"key_points":[]}', 'upload', (select v from t_s156 where k = 'foto2'));
+select public.content_declare_level('c1560000-0000-4000-8000-000000000102', 400);
+select tests.ok('S156 o Colaborador publica na Onda como Groscove', public.creator_publish_content('c1560000-0000-4000-8000-000000000102') ->> 'status' = 'published');
+-- a foto é de quem enviou: o colega não usa a reserva dele
+select tests.login('c1560000-0000-4000-8000-000000000004', 'colab2@s156.test');
+select tests.expect_error('S156 outro Colaborador não usa a foto que o colega enviou', $q$insert into public.content (id, slug, creator_id, pillar, type, title, cover_url) values
+  ('c1560000-0000-4000-8000-000000000103', 's156-foto-alheia', (select v::uuid from t_s156 where k = 'casa'), 'routine', 'article', 'Foto do colega',
+   'https://proj.supabase.co/storage/v1/object/public/post-photos/' || (select v from t_s156 where k = 'foto3'))$q$, 'photo_media_forbidden');
+select tests.expect_error('S156 nem publica por uma página que não escolheu', $q$insert into public.content (id, slug, creator_id, pillar, type, title) values
+  ('c1560000-0000-4000-8000-000000000104', 's156-sem-escolha', 'c1560000-0000-4000-8000-0000000000c2', 'routine', 'article', 'Sem escolher')$q$, 'row-level security');
+select tests.acting(null);
+select tests.expect_error('S156 sem escolher a página não há publicação: o nível é recusado', $q$select public.content_declare_level('c1560000-0000-4000-8000-000000000102', 500)$q$, 'forbidden');
+
+-- 4) feeds: cada um no seu lugar
+select tests.su();
+update public.creator_profiles set onda = true where id = 'c1560000-0000-4000-8000-0000000000c1';
+insert into public.content (id, slug, creator_id, pillar, type, title, status, published_at, access_level) values
+  ('c1560000-0000-4000-8000-000000000105', 's156-escolhida', 'c1560000-0000-4000-8000-0000000000c1', 'routine', 'article', 'Página escolhida', 'published', now() - interval '1 day', 'free'),
+  ('c1560000-0000-4000-8000-000000000106', 's156-agendado', (select v::uuid from t_s156 where k = 'casa'), 'routine', 'article', 'Ainda não', 'published', now(), 'free');
+update public.content set publish_at = now() + interval '2 days' where id = 'c1560000-0000-4000-8000-000000000106';
+update public.content set published_at = now() - interval '1 hour' where id = 'c1560000-0000-4000-8000-000000000102';
+select tests.anon();
+create temp table t_s156_onda as select n.slug, row_number() over () as rn from public.onda_feed(null, 100, 0) n;
+select tests.ok('S156 Onda (visitante): a casa e as páginas escolhidas, do mais novo para o mais antigo; o Hero comum e o agendado ficam de fora',
+  (select array_agg(o.slug order by o.rn) from t_s156_onda o where o.slug like 's156-%') = array['s156-onda', 's156-escolhida']);
+select tests.ok('S156 Onda: a busca acha pelo título e pelo nome da página, sem ligar para acento e maiúscula; texto que não existe não traz nada',
+  (select array_agg(o.slug) from public.onda_feed('campanha de VERAO', 100, 0) o where o.slug like 's156-%') = array['s156-onda']
+  and (select array_agg(o.slug) from public.onda_feed('dona s156', 100, 0) o where o.slug like 's156-%') = array['s156-escolhida']
+  and (select count(*) from public.onda_feed('nada disso existe 156', 100, 0)) = 0
+  and (select count(*) from public.onda_feed('bastidores do atila', 100, 0) o where o.slug like 's156-%') = 0);
+select tests.ok('S156 Social (visitante): o post do Hero entra, o da casa não; a página escolhida para a Onda continua também na Social',
+  (select array_agg(f.slug order by f.slug) from public.explore_feed(null, null, null, null, 7, 100, 0) f where f.slug like 's156-%') = array['s156-escolhida', 's156-social']);
+select tests.su();
+update public.creator_profiles set status = 'suspended' where id = 'c1560000-0000-4000-8000-0000000000c1';
+select tests.anon();
+select tests.ok('S156 página suspensa sai da Onda', (select count(*) from public.onda_feed(null, 100, 0) o where o.slug = 's156-escolhida') = 0);
+select tests.su();
+update public.creator_profiles set status = 'active' where id = 'c1560000-0000-4000-8000-0000000000c1';
+drop table t_s156_onda;
+
+-- 5) quem só publica não administra
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.acting('c1560000-0000-4000-8000-0000000000c2');
+select tests.expect_error('S156 Colaborador não troca a foto do Hero', $q$select public.hero_avatar_set('https://proj.supabase.co/storage/v1/object/public/avatars/c1560000-0000-4000-8000-000000000003/c1560000-0000-4000-8000-0000000000aa.webp')$q$, 'not_a_hero');
+select tests.expect_error('S156 ... nem os dados da página', $q$select public.agency_update_hero('c1560000-0000-4000-8000-0000000000c2', 'Outro nome', '{routine}', 'Chamada', 'Bio')$q$, 'forbidden');
+select tests.expect_error('S156 ... nem pede credencial por ele', $q$insert into public.creator_credentials_requests (creator_id, text) values ('c1560000-0000-4000-8000-0000000000c2', 'CREF 000')$q$, 'row-level security');
+select tests.expect_error('S156 ... nem indica produto por ele',
+  $q$insert into public.creator_products (creator_id, product_id, status, created_by) values ('c1560000-0000-4000-8000-0000000000c2', public.seed_uuid('product:m2'), 'suggested', auth.uid())$q$, 'row-level security');
+select tests.expect_error('S156 ... nem despublica pela ferramenta do dono', $q$select public.creator_archive_content('c1560000-0000-4000-8000-000000000101', 'x')$q$, 'owner_only');
+select tests.login('c1560000-0000-4000-8000-000000000002', 'gestor@s156.test');
+insert into public.creator_products (creator_id, product_id, status, created_by) values ('c1560000-0000-4000-8000-0000000000c2', public.seed_uuid('product:m2'), 'suggested', 'c1560000-0000-4000-8000-000000000002');
+select tests.ok('S156 o Gestor segue indicando produto pelo Hero (como antes)',
+  (select count(*) from public.creator_products where creator_id = 'c1560000-0000-4000-8000-0000000000c2') = 1);
+
+-- 6) tirar do ar: o próprio post, com motivo; o Adm da Groscove, qualquer um
+select tests.login('c1560000-0000-4000-8000-000000000004', 'colab2@s156.test');
+select tests.acting(null);
+select tests.expect_error('S156 Colaborador não tira do ar o post do colega', $q$select public.content_takedown('c1560000-0000-4000-8000-000000000101', 'não gostei')$q$, 'forbidden');
+select tests.expect_error('S156 ... e não descobre se um id existe', $q$select public.content_takedown('c1560000-0000-4000-8000-0000000009ff', 'teste')$q$, 'forbidden');
+select tests.login('c1560000-0000-4000-8000-000000000005', 'saiu@s156.test');
+select tests.expect_error('S156 quem saiu da equipe não tira do ar', $q$select public.content_takedown('c1560000-0000-4000-8000-000000000101', 'teste')$q$, 'forbidden');
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.expect_error('S156 o autor precisa dizer o motivo', $q$select public.content_takedown('c1560000-0000-4000-8000-000000000101', '  ')$q$, 'reason_required');
+select tests.ok('S156 o autor tira do ar o próprio post', public.content_takedown('c1560000-0000-4000-8000-000000000101', 'Legenda errada'));
+select tests.su();
+select tests.ok('S156 ... arquivado pelo autor, com o motivo no registro',
+  (select c.status = 'archived' and c.archived_by = 'creator' from public.content c where c.id = 'c1560000-0000-4000-8000-000000000101')
+  and exists (select 1 from public.admin_audit a where a.action = 'content.takedown' and a.resource_id = 'c1560000-0000-4000-8000-000000000101'
+                and a.actor_id = 'c1560000-0000-4000-8000-000000000003' and a.actor_type = 'creator' and a.justification = 'Legenda errada'));
+select tests.login('c1560000-0000-4000-8000-000000000001', 'adm@s156.test');
+select tests.ok('S156 o Adm da Groscove tira qualquer um', public.content_takedown('c1560000-0000-4000-8000-000000000102', 'Campanha cancelada'));
+select tests.su();
+select tests.ok('S156 ... arquivado pela administração', (select c.status = 'archived' and c.archived_by = 'admin' from public.content c where c.id = 'c1560000-0000-4000-8000-000000000102'));
+
+-- 7) a chave: só o Adm liga e desliga
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.expect_error('S156 Colaborador não mexe na chave', $q$select public.agency_team_publishing_set(public.groscove_agency_id(), false)$q$, 'forbidden');
+select tests.login('c1560000-0000-4000-8000-000000000002', 'gestor@s156.test');
+select tests.expect_error('S156 Gestor não mexe na chave', $q$select public.agency_team_publishing_set(public.groscove_agency_id(), false)$q$, 'forbidden');
+select tests.login('c1560000-0000-4000-8000-000000000001', 'adm@s156.test');
+select tests.ok('S156 o Adm desliga', public.agency_team_publishing_set(public.groscove_agency_id(), false) = false);
+select tests.expect_error('S156 ... só na própria Indústria', $q$select public.agency_team_publishing_set('c1560000-0000-4000-8000-0000000000a2', true)$q$, 'forbidden');
+select tests.login('c1560000-0000-4000-8000-000000000003', 'colab@s156.test');
+select tests.acting('c1560000-0000-4000-8000-0000000000c2');
+select tests.ok('S156 com a chave desligada o Colaborador deixa de publicar na hora (até com o Hero já escolhido)',
+  public.publish_creator_ids() = '{}'::uuid[] and public.acting_publisher_id() is null and public.my_creator_id() is null);
+select tests.login('c1560000-0000-4000-8000-000000000002', 'gestor@s156.test');
+select tests.ok('S156 ... e o Gestor continua', public.acting_publisher_id() = 'c1560000-0000-4000-8000-0000000000c2');
+select tests.su();
+\ir ../migrations/0156_publicacao_groscove.sql
+select tests.ok('S156 rodar a migração de novo não religa a chave que o Adm desligou',
+  (select not a.team_can_publish from public.agencies a where a.id = public.groscove_agency_id())
+  and (select count(*) = 1 from public.admin_audit a where a.action = 'agency.team_publishing' and a.actor_id = 'c1560000-0000-4000-8000-000000000001'
+         and a.before_data ->> 'team_can_publish' = 'true' and a.after_data ->> 'team_can_publish' = 'false'));
+select tests.login('c1560000-0000-4000-8000-000000000001', 'adm@s156.test');
+select tests.ok('S156 o Adm religa', public.agency_team_publishing_set(public.groscove_agency_id(), true));
+
+-- 8) a casa não é um Hero
+select tests.su();
+select tests.expect_error('S156 a casa não entra no casting', $q$update public.talent_profiles set creator_id = (select v::uuid from t_s156 where k = 'casa') where id = 'c1560000-0000-4000-8000-0000000000e7'$q$, 'house_page');
+select tests.expect_error('S156 ... nem ganha equipe de Hero',
+  $q$insert into public.creator_team_members (creator_profile_id, user_id) values ((select v::uuid from t_s156 where k = 'casa'), 'c1560000-0000-4000-8000-000000000009')$q$, 'house_page');
+select tests.expect_error('S156 ... nem convite de Hero',
+  $q$insert into public.invitations (email, role, creator_profile_id, token_hash, expires_at) values ('x@s156.test', 'creator', (select v::uuid from t_s156 where k = 'casa'), 'hash-s156', now() + interval '1 day')$q$, 'house_page');
+select tests.expect_error('S156 ... nem dono', $q$update public.creator_profiles set user_id = 'c1560000-0000-4000-8000-000000000009' where id = (select v::uuid from t_s156 where k = 'casa')$q$, 'creator_profiles_house_no_owner_check');
+select tests.expect_error('S156 ... e cada Indústria tem uma só',
+  $q$insert into public.creator_profiles (slug, name, status, is_fictional, house_agency_id) values ('s156-casa-2', 'Casa 2', 'active', false, public.groscove_agency_id())$q$, 'creator_profiles_house_agency_uq');
+select tests.login('c1560000-0000-4000-8000-000000000002', 'gestor@s156.test');
+select tests.ok('S156 ... nem aparece nas buscas de Heros da Indústria (proposta e negócio)',
+  not exists (select 1 from jsonb_array_elements(public.agency_opportunity_hero_search(public.groscove_agency_id(), 'groscove', 50) -> 'items') i where i ->> 'slug' = 'groscove')
+  and not exists (select 1 from jsonb_array_elements(public.agency_hero_search('c1560000-0000-4000-8000-0000000000d1', 'groscove', 50) -> 'items') i where i ->> 'slug' = 'groscove')
+  and exists (select 1 from jsonb_array_elements(public.agency_hero_search('c1560000-0000-4000-8000-0000000000d1', 'fora s156', 50) -> 'items') i where i ->> 'slug' = 's156-fora'));
+select tests.login('c1560000-0000-4000-8000-000000000001', 'adm@s156.test');
+select tests.ok('S156 ... nem na lista de Heros e acessos',
+  not exists (select 1 from jsonb_array_elements(public.hero_access_list()) i where i ->> 'slug' = 'groscove')
+  and exists (select 1 from jsonb_array_elements(public.hero_access_list()) i where i ->> 'slug' = 's156-sem-conta'));
+-- o admin segue livre para gravar o autor (importações e correções)
+select tests.login('10000000-0000-4000-8000-000000000001', 'admin@test.local');
+insert into public.content (id, slug, creator_id, created_by, pillar, type, title) values
+  ('c1560000-0000-4000-8000-000000000107', 's156-admin', 'c1560000-0000-4000-8000-0000000000c2', 'c1560000-0000-4000-8000-000000000003', 'routine', 'article', 'Importado');
+select tests.ok('S156 o admin da plataforma grava o autor que informar', (select created_by from public.content where id = 'c1560000-0000-4000-8000-000000000107') = 'c1560000-0000-4000-8000-000000000003');
+select tests.acting(null);
+select tests.su();
+
+-- ================================================================ S157 · O cadastro continua o perfil que já existe (0157)
+-- Pedido de 22/12/2026: a pessoa entra com o próprio e-mail, quem aprova vê se a Groscove já criou o perfil dela e aprova já
+-- ligando a conta a ele, sem duplicar. Nada é ligado sozinho. Os dados ficam para o rollback.
+select tests.su();
+select tests.acting(null);
+create temp table t_s157 (k text primary key, v text);
+grant all on t_s157 to anon, authenticated, service_role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('c1570000-0000-4000-8000-000000000001', 'adm@s157.test', '{"full_name":"Adm S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000002', 'gestor@s157.test', '{"full_name":"Gestor S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000003', 'larissa.s157@gmail.com', '{"full_name":"Larissa Machado"}', '{"provider":"google","providers":["google"]}'),
+  ('c1570000-0000-4000-8000-000000000004', 'fa.s157@gmail.com', '{"full_name":"Anira S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000005', 'beto@casting-s157.test', '{"full_name":"Roberto Lima"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000006', 'caio.s157@gmail.com', '{"full_name":"Caio S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000007', 'duda.s157@gmail.com', '{"full_name":"Duda S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000008', 'eva.s157@gmail.com', '{"full_name":"Eva S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000009', 'marca@s157.test', '{"full_name":"Caio S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000010', 'dona2.s157@gmail.com', '{"full_name":"Dona S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000011', 'dona.s157@gmail.com', '{"full_name":"Dona S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000012', 'solta.s157@gmail.com', '{"full_name":"Paula Souza"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000013', 'adm@outra-s157.test', '{"full_name":"Adm Outra S157"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000014', 'parecida.s157@gmail.com', '{"full_name":"Zuleica Qwertina Souza"}', '{"provider":"email","providers":["email"]}'),
+  ('c1570000-0000-4000-8000-000000000015', 'nova.s157@gmail.com', '{"full_name":"Iza"}', '{"provider":"email","providers":["email"]}');
+-- decididos: os aprovadores e quem já usava o app; os outros esperam
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S157'
+where (user_id::text like 'c1570000-%' and right(user_id::text, 2) in ('01', '02', '06', '07', '08', '09', '11', '13', '15'))
+   or (user_id = '10000000-0000-4000-8000-000000000001' and status <> 'approved');
+update public.account_approvals set requested_profile = 'hero', profile_confirmed = true
+where user_id::text like 'c1570000-%' and right(user_id::text, 2) in ('03', '06', '07', '08', '10', '12', '14', '15');
+insert into public.agencies (id, slug, name) values ('c1570000-0000-4000-8000-0000000000a2', 's157-outra', 'Outra Industria S157');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  (public.groscove_agency_id(), 'c1570000-0000-4000-8000-000000000001', 'admin', 'Adm S157'),
+  (public.groscove_agency_id(), 'c1570000-0000-4000-8000-000000000002', 'manager', 'Gestor S157'),
+  ('c1570000-0000-4000-8000-0000000000a2', 'c1570000-0000-4000-8000-000000000013', 'admin', 'Adm Outra S157');
+insert into public.brands (id, slug, name, site_url) values ('c1570000-0000-4000-8000-0000000000b1', 's157-marca', 'Marca S157', 'https://marca.s157.test');
+insert into public.brand_members (brand_id, user_id, role, display_name) values ('c1570000-0000-4000-8000-0000000000b1', 'c1570000-0000-4000-8000-000000000009', 'owner', 'Dona da Marca S157');
+insert into public.creator_profiles (id, slug, name, status, user_id, is_fictional) values
+  ('c1570000-0000-4000-8000-0000000000c1', 's157-anira', 'Anira S157', 'active', null, false),                                                -- do casting
+  ('c1570000-0000-4000-8000-0000000000c4', 's157-duda', 'Duda S157', 'active', null, false),                                                  -- do casting
+  ('c1570000-0000-4000-8000-0000000000c5', 's157-eva', 'Eva S157', 'active', null, false),                                                    -- do casting
+  ('c1570000-0000-4000-8000-0000000000c6', 's157-caio-dele', 'Caio S157', 'pending', 'c1570000-0000-4000-8000-000000000006', false),          -- que a pessoa criou
+  ('c1570000-0000-4000-8000-0000000000c7', 's157-duda-dela', 'Duda S157', 'active', 'c1570000-0000-4000-8000-000000000007', false),           -- que a pessoa criou
+  ('c1570000-0000-4000-8000-0000000000c8', 's157-eva-dela', 'Eva S157', 'active', 'c1570000-0000-4000-8000-000000000008', false),             -- que a pessoa criou, com post
+  ('c1570000-0000-4000-8000-0000000000c9', 's157-dona', 'Dona S157', 'active', 'c1570000-0000-4000-8000-000000000011', false),                -- Hero com conta
+  ('c1570000-0000-4000-8000-0000000000d1', 's157-solta', 'Página Solta S157', 'active', null, false),                                         -- sem ficha
+  ('c1570000-0000-4000-8000-0000000000d2', 's157-demo', 'Anira S157', 'active', null, true),                                                  -- demonstração
+  ('c1570000-0000-4000-8000-0000000000d3', 's157-suspensa', 'Anira S157', 'suspended', null, false);                                          -- suspensa
+insert into public.talent_profiles (id, agency_id, display_name, contact_email, creator_id, archived_at, category_label, city, state) values
+  ('c1570000-0000-4000-8000-0000000000f1', public.groscove_agency_id(), 'Anira S157', 'equipe@anira-s157.test', 'c1570000-0000-4000-8000-0000000000c1', null, 'Cantora', 'Rio de Janeiro', 'RJ'),
+  ('c1570000-0000-4000-8000-0000000000f2', public.groscove_agency_id(), 'Betinho S157', 'beto@casting-s157.test', null, null, null, null, null),
+  ('c1570000-0000-4000-8000-0000000000f3', public.groscove_agency_id(), 'Cáio S157', null, null, null, null, null, null),
+  ('c1570000-0000-4000-8000-0000000000f4', public.groscove_agency_id(), 'Duda S157', null, 'c1570000-0000-4000-8000-0000000000c4', null, null, null, null),
+  ('c1570000-0000-4000-8000-0000000000f5', public.groscove_agency_id(), 'Eva S157', null, 'c1570000-0000-4000-8000-0000000000c5', null, null, null, null),
+  ('c1570000-0000-4000-8000-0000000000f6', public.groscove_agency_id(), 'Anira S157', null, null, now(), null, null, null),                     -- arquivada
+  ('c1570000-0000-4000-8000-0000000000f7', 'c1570000-0000-4000-8000-0000000000a2', 'Anira S157', null, null, null, null, null, null),           -- de outra Indústria
+  ('c1570000-0000-4000-8000-0000000000f8', public.groscove_agency_id(), 'Zuleica Qwertina', null, null, null, null, null, null),
+  ('c1570000-0000-4000-8000-0000000000f9', public.groscove_agency_id(), 'IZA', null, null, null, null, null, null);
+insert into public.content (id, slug, creator_id, pillar, type, title, status, published_at) values
+  ('c1570000-0000-4000-8000-000000000101', 's157-post-eva', 'c1570000-0000-4000-8000-0000000000c8', 'routine', 'article', 'Post da Eva', 'published', now());
+insert into public.hero_favorites (user_id, creator_id) values
+  ('c1570000-0000-4000-8000-000000000004', 'c1570000-0000-4000-8000-0000000000c7'),
+  ('c1570000-0000-4000-8000-000000000011', 'c1570000-0000-4000-8000-0000000000c7'),
+  ('c1570000-0000-4000-8000-000000000011', 'c1570000-0000-4000-8000-0000000000c4');
+\ir ../migrations/0156_publicacao_groscove.sql
+\ir ../migrations/0157_cadastro_continua_perfil.sql
+\ir ../migrations/0157_cadastro_continua_perfil.sql
+select tests.su();
+insert into t_s157 select 'casa', c.id::text from public.creator_profiles c where c.house_agency_id = public.groscove_agency_id();
+
+-- 1) estrutura
+select tests.ok('S157 nada novo para visitante; o que é interno nem a conta logada executa (a lista do S14 segue com 18)',
+  (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18
+  and (select bool_and(not has_function_privilege('authenticated', f::regprocedure, 'execute') and not has_function_privilege('anon', f::regprocedure, 'execute'))
+       from unnest(array['public.hero_name_words(text)', 'public.hero_people()', 'public.profile_pair_refused(uuid, uuid)', 'public.account_profile_matches(uuid[])',
+         'public.hero_profile_card(uuid)', 'public.can_link_profile(uuid)', 'public.linkable_agency_ids()', 'public.account_link_profile(uuid, uuid, uuid)',
+         'public.hero_profile_agency(uuid)', 'public.create_my_hero(text, boolean)']) as f)
+  and (select bool_and(p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute'))
+       from pg_proc p where p.oid in ('public.account_stage_name_set(text)'::regprocedure, 'public.access_profile_matches(uuid[])'::regprocedure, 'public.access_profile_search(text)'::regprocedure,
+         'public.access_profile_link(uuid, uuid, text, text, text)'::regprocedure, 'public.access_profile_dismiss(uuid, uuid)'::regprocedure, 'public.access_profile_unlink(uuid, text)'::regprocedure,
+         'public.access_profile_review()'::regprocedure, 'public.access_profile_pending_count()'::regprocedure, 'public.creator_create_new_hero(text)'::regprocedure)));
+select tests.expect_error('S157 a ligação aponta para uma ficha ou para uma página, nunca as duas',
+  $q$insert into public.profile_claims (talent_id, creator_id, agency_id, user_id, email) values ('c1570000-0000-4000-8000-0000000000f1', 'c1570000-0000-4000-8000-0000000000c1', public.groscove_agency_id(), 'c1570000-0000-4000-8000-000000000003', 'x@s157.test')$q$, 'profile_claims_target_check');
+select tests.ok('S157 palavras do nome: sem acento, sem partícula, sem "DJ"', public.hero_name_words('DJ  Zé da Silva-Júnior') = array['junior', 'silva', 'ze'] and public.hero_name_words(null) = '{}');
+
+-- 2) nome artístico: a própria pessoa, ainda esperando
+select tests.login('c1570000-0000-4000-8000-000000000003', 'larissa.s157@gmail.com');
+select tests.ok('S157 quem espera informa como é conhecido (espaços a mais saem)', public.account_stage_name_set('  Anira   S157 ') = 'Anira S157'
+  and public.account_access_status() ->> 'stage_name' = 'Anira S157');
+select tests.expect_error('S157 ... com o tamanho certo', $q$select public.account_stage_name_set('A')$q$, 'invalid_input');
+select tests.ok('S157 ... e apaga quando quiser', public.account_stage_name_set('') is null and public.account_access_status() ->> 'stage_name' is null);
+select public.account_stage_name_set('Anira S157');
+select tests.su();
+select set_config('request.path', '/rpc/account_stage_name_set', true);
+select tests.login('c1570000-0000-4000-8000-000000000003', 'larissa.s157@gmail.com');
+select public.api_access_gate();
+select tests.ok('S157 a trava de quem espera deixa informar o nome artístico', true);
+select set_config('request.path', '/rpc/hero_claim_candidates', true);
+select tests.expect_error('S157 ... e segue fechada para o resto (a busca de perfis é depois da aprovação)', $q$select public.api_access_gate()$q$, 'account_pending');
+select set_config('request.path', '', true);
+
+-- 3) quem aprova vê o perfil que já existe
+select tests.login('c1570000-0000-4000-8000-000000000002', 'gestor@s157.test');
+select tests.expect_error('S157 Gestor não vê as sugestões', $q$select public.access_profile_matches(array['c1570000-0000-4000-8000-000000000003']::uuid[])$q$, 'forbidden');
+select tests.expect_error('S157 ... nem procura perfil', $q$select public.access_profile_search('anira')$q$, 'forbidden');
+select tests.expect_error('S157 ... nem liga', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f1')$q$, 'forbidden');
+select tests.expect_error('S157 ... nem descarta', $q$select public.access_profile_dismiss('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f1')$q$, 'forbidden');
+select tests.expect_error('S157 ... nem desfaz', $q$select public.access_profile_unlink('c1570000-0000-4000-8000-000000000003', 'Engano')$q$, 'forbidden');
+select tests.expect_error('S157 ... nem abre a aba Perfis', $q$select public.access_profile_review()$q$, 'forbidden');
+select tests.login('c1570000-0000-4000-8000-000000000013', 'adm@outra-s157.test');
+select tests.expect_error('S157 Adm de outra Indústria também não aprova por aqui', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f7')$q$, 'forbidden');
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+insert into t_s157 select 'm', public.access_profile_matches(array(select ('c1570000-0000-4000-8000-0000000000' || lpad(i::text, 2, '0'))::uuid from generate_series(1, 15) i))::text;
+select tests.ok('S157 pelo nome artístico acha o perfil do casting (e só ele: fora demonstração, arquivado, suspenso e outra Indústria)',
+  (select jsonb_array_length(v::jsonb -> 'c1570000-0000-4000-8000-000000000003') = 1
+     and v::jsonb -> 'c1570000-0000-4000-8000-000000000003' -> 0 @> '{"id": "c1570000-0000-4000-8000-0000000000f1", "name": "Anira S157", "match": "name", "slug": "s157-anira", "category": "Cantora", "account": null}'
+   from t_s157 where k = 'm'));
+select tests.ok('S157 ... com o e-mail do casting mascarado', (select v::jsonb -> 'c1570000-0000-4000-8000-000000000003' -> 0 ->> 'contact' = 'e•••@anira-s157.test' from t_s157 where k = 'm'));
+select tests.ok('S157 fã com o mesmo nome aparece, para conferir; nome só parecido não aparece para fã',
+  (select v::jsonb -> 'c1570000-0000-4000-8000-000000000004' -> 0 ->> 'match' = 'name' from t_s157 where k = 'm'));
+select tests.ok('S157 pelo e-mail do casting acha mesmo com outro nome', (select v::jsonb -> 'c1570000-0000-4000-8000-000000000005' -> 0 @> '{"id": "c1570000-0000-4000-8000-0000000000f2", "match": "email"}' from t_s157 where k = 'm'));
+select tests.ok('S157 nome parecido aparece para quem pediu Hero', (select v::jsonb -> 'c1570000-0000-4000-8000-000000000014' -> 0 @> '{"id": "c1570000-0000-4000-8000-0000000000f8", "match": "partial"}' from t_s157 where k = 'm'));
+select tests.ok('S157 nome de um Hero que já tem conta: avisa qual conta (mascarada), pode ser o segundo cadastro',
+  (select v::jsonb -> 'c1570000-0000-4000-8000-000000000010' -> 0 @> '{"id": "c1570000-0000-4000-8000-0000000000c9", "match": "name", "account": "d•••@gmail.com"}' from t_s157 where k = 'm'));
+select tests.ok('S157 conta de marca, da equipe ou o próprio Hero não recebem sugestão',
+  (select not (v::jsonb ?| array['c1570000-0000-4000-8000-000000000001', 'c1570000-0000-4000-8000-000000000009', 'c1570000-0000-4000-8000-000000000011']) from t_s157 where k = 'm'));
+select tests.ok('S157 a busca por nome ignora acento e ordem, e traz também quem já tem conta, por último',
+  (select jsonb_array_length(r) = 2 and r -> 0 ->> 'id' = 'c1570000-0000-4000-8000-0000000000f3' and r -> 0 ->> 'account' is null
+     and r -> 1 ->> 'id' = 'c1570000-0000-4000-8000-0000000000c6' and r -> 1 ->> 'account' = 'c•••@gmail.com' from (select public.access_profile_search('s157 caio') as r) x)
+  and (public.access_profile_search('dona s157') -> 0 ->> 'account') = 'd•••@gmail.com'
+  and (public.access_profile_search('pagina solta') -> 0 ->> 'id') = 'c1570000-0000-4000-8000-0000000000d1'
+  and public.access_profile_search('a') = '[]'::jsonb and public.access_profile_search('%%') = '[]'::jsonb
+  and not exists (select 1 from jsonb_array_elements(public.access_profile_search('groscove')) i where i ->> 'slug' = 'groscove'));
+
+-- 4) aprovar e ligar: tudo de uma vez
+select tests.expect_error('S157 a pessoa trocou o pedido enquanto a tela estava aberta: nada acontece',
+  $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f1', null, 'brand', 'pending')$q$, 'profile_changed');
+select tests.expect_error('S157 perfil que não existe', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000ff')$q$, 'profile_not_found');
+select tests.expect_error('S157 perfil de outra Indústria não é da alçada de quem aprova pela Groscove', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f7')$q$, 'forbidden');
+select tests.expect_error('S157 perfil que já tem conta', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000010', 'c1570000-0000-4000-8000-0000000000c9', null, 'hero', 'pending')$q$, 'already_claimed');
+select tests.expect_error('S157 a página da casa não é de ninguém', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', (select v::uuid from t_s157 where k = 'casa'))$q$, 'profile_not_found');
+select tests.su();
+select tests.ok('S157 recusa não aprova pela metade (a conta segue pendente)', (select bool_and(a.status = 'pending') from public.account_approvals a where a.user_id in ('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-000000000010')));
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+insert into t_s157 select 'l3', public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f1', 'Falei com a equipe dela', 'hero', 'pending')::text;
+select tests.ok('S157 aprovar e ligar responde o que fez', (select v::jsonb @> '{"status": "approved", "linked": true, "changed": true, "name": "Anira S157", "slug": "s157-anira", "own_page": false, "retired": null}' from t_s157 where k = 'l3'));
+select tests.expect_error('S157 outro aprovador com a tela velha recebe "já decidido"', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000003', 'c1570000-0000-4000-8000-0000000000f1', null, 'hero', 'pending')$q$, 'already_decided');
+select tests.ok('S157 "Decididos" mostra a que perfil a conta foi ligada', exists (select 1 from jsonb_array_elements(public.presidency_access_queue('decided')) i
+  where i ->> 'user_id' = 'c1570000-0000-4000-8000-000000000003' and i ->> 'linked_profile' = 'Anira S157' and i ->> 'stage_name' = 'Anira S157' and (i ->> 'has_hero')::boolean));
+select tests.su();
+select tests.ok('S157 a conta é a dona da página do casting, com papel e equipe; nenhuma página nova nasceu',
+  (select c.user_id = 'c1570000-0000-4000-8000-000000000003' and c.status = 'active' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c1')
+  and exists (select 1 from public.role_assignments r where r.user_id = 'c1570000-0000-4000-8000-000000000003' and r.role = 'creator' and r.scope_id = 'c1570000-0000-4000-8000-0000000000c1' and r.revoked_at is null)
+  and exists (select 1 from public.creator_team_members m where m.user_id = 'c1570000-0000-4000-8000-000000000003' and m.role = 'owner' and m.status = 'active')
+  and (select count(*) = 1 from public.creator_profiles c where c.name = 'Anira S157' and c.status = 'active' and not c.is_fictional));
+select tests.ok('S157 ... o passo a passo já nasce concluído (ela não cria outro Hero)',
+  not exists (select 1 from public.account_onboardings o where o.user_id = 'c1570000-0000-4000-8000-000000000003' and o.completed_at is null)
+  and exists (select 1 from public.account_onboardings o where o.user_id = 'c1570000-0000-4000-8000-000000000003' and o.kind = 'hero' and o.result_id = 'c1570000-0000-4000-8000-0000000000c1'));
+select tests.ok('S157 ... com registro, auditoria e aviso para ela',
+  exists (select 1 from public.profile_claims k where k.user_id = 'c1570000-0000-4000-8000-000000000003' and k.status = 'approved' and k.source = 'approver' and k.talent_id = 'c1570000-0000-4000-8000-0000000000f1'
+            and k.decided_by = 'c1570000-0000-4000-8000-000000000001' and not k.email_matches)
+  and exists (select 1 from public.admin_audit a where a.action = 'hero.account_linked' and a.resource_id = 'c1570000-0000-4000-8000-000000000003' and a.actor_id = 'c1570000-0000-4000-8000-000000000001')
+  and exists (select 1 from public.admin_audit a where a.action = 'account.access_approved' and a.resource_id = 'c1570000-0000-4000-8000-000000000003' and a.justification = 'Falei com a equipe dela')
+  and exists (select 1 from public.inbox_notifications n where n.user_id = 'c1570000-0000-4000-8000-000000000003' and n.kind = 'hero_account_linked' and n.link = '/heroi'));
+select tests.ok('S157 ... e a autorização de imagem continua sendo dela para dar', (select t.consent_at is null from public.talent_profiles t where t.id = 'c1570000-0000-4000-8000-0000000000f1'));
+-- pelo e-mail, quem pediu para acompanhar vira Hero; ficha sem página
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+select public.access_profile_link('c1570000-0000-4000-8000-000000000005', 'c1570000-0000-4000-8000-0000000000f2', null, 'consumer', 'pending');
+select tests.su();
+select tests.ok('S157 ficha sem página: a conta entra na ficha, e o pedido passa a ser de Hero',
+  (select t.user_id = 'c1570000-0000-4000-8000-000000000005' from public.talent_profiles t where t.id = 'c1570000-0000-4000-8000-0000000000f2')
+  and (select a.status = 'approved' and a.requested_profile = 'hero' from public.account_approvals a where a.user_id = 'c1570000-0000-4000-8000-000000000005')
+  and (select k.email_matches from public.profile_claims k where k.user_id = 'c1570000-0000-4000-8000-000000000005'));
+select tests.login('c1570000-0000-4000-8000-000000000005', 'beto@casting-s157.test');
+insert into t_s157 select 'p5', public.creator_create_my_hero('Betinho S157')::text;
+select tests.su();
+select tests.ok('S157 ... e, quando a pessoa cria a página, ela nasce na própria ficha (não solta)',
+  (select t.creator_id = (select v::uuid from t_s157 where k = 'p5') and t.user_id is null from public.talent_profiles t where t.id = 'c1570000-0000-4000-8000-0000000000f2')
+  and (select c.user_id = 'c1570000-0000-4000-8000-000000000005' from public.creator_profiles c where c.id = (select v::uuid from t_s157 where k = 'p5'))
+  and not exists (select 1 from public.role_assignments r where r.user_id = 'c1570000-0000-4000-8000-000000000005' and r.scope_type = 'talent' and r.revoked_at is null));
+-- página sem ficha
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+select public.access_profile_link('c1570000-0000-4000-8000-000000000012', 'c1570000-0000-4000-8000-0000000000d1', null, 'hero', 'pending');
+select tests.su();
+select tests.ok('S157 página que a Groscove criou sem ficha também liga',
+  (select c.user_id = 'c1570000-0000-4000-8000-000000000012' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000d1')
+  and exists (select 1 from public.profile_claims k where k.user_id = 'c1570000-0000-4000-8000-000000000012' and k.creator_id = 'c1570000-0000-4000-8000-0000000000d1' and k.talent_id is null and k.status = 'approved')
+  and exists (select 1 from public.inbox_notifications n where n.user_id = 'c1570000-0000-4000-8000-000000000012' and n.kind = 'hero_account_linked'));
+
+-- 5) a conta já tinha criado a própria página: a aba Perfis mostra, e ligar não deixa duas
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+select tests.ok('S157 a aba Perfis aponta as contas que podem estar repetidas (e não fã, marca ou equipe)',
+  (select array_agg(right(i ->> 'user_id', 2) order by right(i ->> 'user_id', 2)) = array['06', '07', '08', '15']
+   from jsonb_array_elements(public.access_profile_review() -> 'duplicates') i where i ->> 'user_id' like 'c1570000-%')
+  and (select i -> 'page' ->> 'slug' = 's157-duda-dela' and i -> 'profiles' -> 0 ->> 'id' = 'c1570000-0000-4000-8000-0000000000f4'
+       from jsonb_array_elements(public.access_profile_review() -> 'duplicates') i where i ->> 'user_id' = 'c1570000-0000-4000-8000-000000000007'));
+select tests.ok('S157 ficha sem página fica com a página que a pessoa criou', public.access_profile_link('c1570000-0000-4000-8000-000000000006', 'c1570000-0000-4000-8000-0000000000f3') @> '{"own_page": true, "slug": "s157-caio-dele", "retired": null}');
+select tests.ok('S157 ficha com página: fica a da Groscove, a repetida sai do ar', public.access_profile_link('c1570000-0000-4000-8000-000000000007', 'c1570000-0000-4000-8000-0000000000c4') @> '{"own_page": false, "slug": "s157-duda", "retired": "Duda S157"}');
+select tests.expect_error('S157 página com post publicado não sai do ar sozinha', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000008', 'c1570000-0000-4000-8000-0000000000f5')$q$, 'page_has_posts');
+select tests.expect_error('S157 uma pessoa, um perfil: quem já tem ficha não ganha outra', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000006', 'c1570000-0000-4000-8000-0000000000f8')$q$, 'user_has_talent');
+select tests.expect_error('S157 conta de marca não vira Hero', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000009', 'c1570000-0000-4000-8000-0000000000f8')$q$, 'profile_conflict:brand');
+select tests.expect_error('S157 ninguém liga a própria conta', $q$select public.access_profile_link('c1570000-0000-4000-8000-000000000001', 'c1570000-0000-4000-8000-0000000000f8')$q$, 'cannot_decide_self');
+select tests.su();
+select tests.ok('S157 ... a ficha e a página são da mesma pessoa', (select t.creator_id = 'c1570000-0000-4000-8000-0000000000c6' from public.talent_profiles t where t.id = 'c1570000-0000-4000-8000-0000000000f3')
+  and (select c.user_id = 'c1570000-0000-4000-8000-000000000006' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c6'));
+select tests.ok('S157 ... a conta é dona de uma página só, os seguidores passaram e ninguém ficou contado duas vezes',
+  (select array_agg(c.id) = array['c1570000-0000-4000-8000-0000000000c4']::uuid[] from public.creator_profiles c where c.user_id = 'c1570000-0000-4000-8000-000000000007')
+  and (select c.status = 'suspended' and c.user_id is null from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c7')
+  and (select count(*) = 2 from public.hero_favorites f where f.creator_id = 'c1570000-0000-4000-8000-0000000000c4')
+  and (select f.followers = 2 from public.creator_follower_counts f where f.creator_id = 'c1570000-0000-4000-8000-0000000000c4')
+  and not exists (select 1 from public.creator_team_members m where m.user_id = 'c1570000-0000-4000-8000-000000000007' and m.creator_profile_id = 'c1570000-0000-4000-8000-0000000000c7' and m.status = 'active')
+  and not exists (select 1 from public.role_assignments r where r.user_id = 'c1570000-0000-4000-8000-000000000007' and r.scope_id = 'c1570000-0000-4000-8000-0000000000c7' and r.revoked_at is null));
+select tests.ok('S157 ... e a recusa não mexeu na página com post', (select c.user_id = 'c1570000-0000-4000-8000-000000000008' and c.status = 'active' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c8'));
+
+-- 6) "não é a mesma pessoa"
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+select tests.ok('S157 "não é a mesma pessoa": guarda a decisão', public.access_profile_dismiss('c1570000-0000-4000-8000-000000000014', 'c1570000-0000-4000-8000-0000000000f8'));
+select tests.ok('S157 ... uma vez só', not public.access_profile_dismiss('c1570000-0000-4000-8000-000000000014', 'c1570000-0000-4000-8000-0000000000f8'));
+select tests.ok('S157 ... e tira a sugestão', not (public.access_profile_matches(array['c1570000-0000-4000-8000-000000000014']::uuid[]) ? 'c1570000-0000-4000-8000-000000000014'));
+select tests.ok('S157 ... e quem aprova ainda acha o perfil pela busca, se mudou de ideia', (public.access_profile_search('zuleica') -> 0 ->> 'id') = 'c1570000-0000-4000-8000-0000000000f8');
+select public.presidency_access_decide('c1570000-0000-4000-8000-000000000014', 'approved');
+select tests.login('c1570000-0000-4000-8000-000000000014', 'parecida.s157@gmail.com');
+select tests.ok('S157 ... a pessoa não vê a anotação interna nem recebe como recusa dela', (select count(*) = 0 from public.profile_claims) and public.my_hero_claim() is null);
+select tests.ok('S157 ... e cria o Hero dela sem passar pela pergunta', public.creator_create_my_hero('Zuleica Qwertina') is not null);
+
+-- 7) "É você?": a pessoa pede, quem aprova cadastros decide
+select tests.su();
+update public.account_approvals set status = 'approved', decided_at = now() where user_id = 'c1570000-0000-4000-8000-000000000004';
+select tests.login('c1570000-0000-4000-8000-000000000004', 'fa.s157@gmail.com');
+select tests.ok('S157 fã não folheia o casting pela busca', public.hero_claim_candidates('Eva S157') = '[]'::jsonb);
+select tests.login('c1570000-0000-4000-8000-000000000015', 'nova.s157@gmail.com');
+select tests.ok('S157 nome curto também acha', (select jsonb_array_length(r) = 1 and r -> 0 ->> 'name' = 'IZA' and not (r -> 0 ->> 'email_matches')::boolean and not (r -> 0) ?| array['contact', 'account', 'slug'] from (select public.hero_claim_candidates('Iza') as r) x));
+select tests.expect_error('S157 criar com o nome de um perfil sem conta é recusado', $q$select public.creator_create_my_hero('iza')$q$, 'creator_role_required');
+select public.self_onboarding_start('hero');
+select tests.expect_error('S157 ... também no passo a passo', $q$select public.creator_create_my_hero(' IZA ')$q$, 'profile_exists');
+select tests.expect_error('S157 ... e com o nome de quem já tem conta o aviso é outro', $q$select public.creator_create_my_hero('Dona S157')$q$, 'hero_exists');
+insert into t_s157 select 'c15', public.hero_claim_request('c1570000-0000-4000-8000-0000000000f9')::text;
+select public.hero_claim_request('c1570000-0000-4000-8000-0000000000f9');
+select tests.ok('S157 pedir de novo troca o pedido (um em aberto por conta)', (select count(*) = 1 and bool_and(k.id::text <> (select v from t_s157 where k = 'c15')) from public.profile_claims k where k.status = 'pending'));
+select tests.expect_error('S157 pedir um perfil que já tem conta', $q$select public.hero_claim_request('c1570000-0000-4000-8000-0000000000c9')$q$, 'already_claimed');
+select tests.su();
+select tests.ok('S157 o pedido vai para quem aprova cadastros, com o link da aba Perfis',
+  exists (select 1 from public.inbox_notifications n where n.user_id = 'c1570000-0000-4000-8000-000000000001' and n.kind = 'profile_claim_requested' and n.link = '/agencia/aprovacoes?aba=perfis')
+  and exists (select 1 from public.inbox_notifications n where n.user_id = '10000000-0000-4000-8000-000000000001' and n.kind = 'profile_claim_requested' and n.created_at >= now())
+  and not exists (select 1 from public.inbox_notifications n where n.user_id = 'c1570000-0000-4000-8000-000000000002' and n.kind = 'profile_claim_requested'));
+insert into t_s157 select 'cid', k.id::text from public.profile_claims k where k.user_id = 'c1570000-0000-4000-8000-000000000015' and k.status = 'pending';
+select tests.login('c1570000-0000-4000-8000-000000000002', 'gestor@s157.test');
+select tests.expect_error('S157 Gestor não decide o pedido', format($q$select public.profile_claim_decide(%L, true)$q$, (select v from t_s157 where k = 'cid')), 'forbidden');
+select tests.login('c1570000-0000-4000-8000-000000000013', 'adm@outra-s157.test');
+select tests.expect_error('S157 ... nem o Adm de outra Indústria', format($q$select public.profile_claim_decide(%L, true)$q$, (select v from t_s157 where k = 'cid')), 'forbidden');
+select tests.login('c1570000-0000-4000-8000-000000000015', 'nova.s157@gmail.com');
+select tests.expect_error('S157 ... nem a própria pessoa', format($q$select public.profile_claim_decide(%L, true)$q$, (select v from t_s157 where k = 'cid')), 'forbidden');
+-- o admin da plataforma aprova cadastros sem ser da Indústria
+select tests.login('10000000-0000-4000-8000-000000000001', 'admin@test.local');
+select tests.ok('S157 a aba Perfis traz o pedido com o que confere e o que não', (select i @> '{"account_name": "Iza", "email_matches": false, "email_verified": false}' and i -> 'profile' ->> 'name' = 'IZA' and i -> 'profile' ->> 'account' is null
+  from jsonb_array_elements(public.access_profile_review() -> 'claims') i where i ->> 'id' = (select v from t_s157 where k = 'cid')) and public.access_profile_pending_count() >= 1);
+select tests.ok('S157 recusar o pedido', public.profile_claim_decide((select v::uuid from t_s157 where k = 'cid'), false));
+select tests.expect_error('S157 ... uma vez só', format($q$select public.profile_claim_decide(%L, true)$q$, (select v from t_s157 where k = 'cid')), 'already_decided');
+select tests.login('c1570000-0000-4000-8000-000000000015', 'nova.s157@gmail.com');
+select tests.ok('S157 ... a pessoa vê a recusa do que ela pediu, e o perfil sai da lista dela', public.my_hero_claim() @> '{"status": "rejected", "talent": "IZA"}' and public.hero_claim_candidates('Iza') = '[]'::jsonb);
+select tests.ok('S157 ... e então cria o próprio Hero, com o mesmo nome, sem travar', public.creator_create_my_hero('Iza') is not null);
+
+-- quem é outra pessoa com o mesmo nome confirma e segue
+select tests.su();
+update public.account_approvals set status = 'approved', decided_at = now() where user_id = 'c1570000-0000-4000-8000-000000000010';
+insert into public.account_onboardings (user_id, kind, source) values ('c1570000-0000-4000-8000-000000000010', 'hero', 'self');
+select tests.login('c1570000-0000-4000-8000-000000000010', 'dona2.s157@gmail.com');
+select tests.expect_error('S157 segundo cadastro com o nome de quem já tem conta: avisa antes', $q$select public.creator_create_my_hero('Dona S157')$q$, 'hero_exists');
+insert into t_s157 select 'p10', public.creator_create_new_hero('Dona S157')::text;
+select tests.expect_error('S157 ... e só uma vez', $q$select public.creator_create_new_hero('Dona S157')$q$, 'has_hero');
+select tests.su();
+select tests.ok('S157 quem confirma que é outra pessoa cria, e fica registrado', (select c.status = 'pending' and c.user_id = 'c1570000-0000-4000-8000-000000000010' from public.creator_profiles c where c.id = (select v::uuid from t_s157 where k = 'p10'))
+  and exists (select 1 from public.admin_audit a where a.action = 'hero.self_create' and a.resource_id = (select v from t_s157 where k = 'p10') and (a.after_data ->> 'confirmed_new')::boolean));
+
+-- 8) desfazer
+update public.talent_profiles set consent_at = now(), consent_version = '1', catalog_visible = true where id in ('c1570000-0000-4000-8000-0000000000f1', 'c1570000-0000-4000-8000-0000000000f3');
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+select tests.expect_error('S157 desfazer pede o motivo', $q$select public.access_profile_unlink('c1570000-0000-4000-8000-000000000003', ' ')$q$, 'justification_required');
+select tests.expect_error('S157 ... e só o que foi ligado por aqui', $q$select public.access_profile_unlink('c1570000-0000-4000-8000-000000000011', 'Não é ela')$q$, 'not_linked');
+select tests.ok('S157 desfazer a ligação errada', public.access_profile_unlink('c1570000-0000-4000-8000-000000000003', 'Era outra Larissa')
+  and public.access_profile_unlink('c1570000-0000-4000-8000-000000000006', 'Não é o Caio do casting')
+  and public.access_profile_unlink('c1570000-0000-4000-8000-000000000007', 'Não é a Duda do casting'));
+select tests.su();
+select tests.ok('S157 ... a conta perde o perfil, o papel e a equipe na hora; a página do casting fica no ar e sem dona',
+  (select c.user_id is null and c.status = 'active' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c1')
+  and not exists (select 1 from public.role_assignments r where r.user_id = 'c1570000-0000-4000-8000-000000000003' and r.role = 'creator' and r.revoked_at is null)
+  and not exists (select 1 from public.creator_team_members m where m.user_id = 'c1570000-0000-4000-8000-000000000003' and m.status = 'active'));
+select tests.ok('S157 ... a autorização de imagem dada por ela cai e o catálogo esconde o perfil', (select bool_and(t.consent_revoked_at is not null and not t.catalog_visible) from public.talent_profiles t where t.id in ('c1570000-0000-4000-8000-0000000000f1', 'c1570000-0000-4000-8000-0000000000f3')));
+select tests.ok('S157 ... o cadastro volta para o passo a passo do Hero', exists (select 1 from public.account_onboardings o where o.user_id = 'c1570000-0000-4000-8000-000000000003' and o.kind = 'hero' and o.completed_at is null));
+select tests.ok('S157 ... a página que a pessoa criou volta a ser só dela (a da ficha sem página e a que tinha saído do ar)',
+  (select t.creator_id is null and t.user_id is null from public.talent_profiles t where t.id = 'c1570000-0000-4000-8000-0000000000f3')
+  and (select c.user_id = 'c1570000-0000-4000-8000-000000000006' and c.status = 'pending' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c6')
+  and (select c.user_id = 'c1570000-0000-4000-8000-000000000007' and c.status = 'active' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c7')
+  and exists (select 1 from public.role_assignments r where r.user_id = 'c1570000-0000-4000-8000-000000000007' and r.scope_id = 'c1570000-0000-4000-8000-0000000000c7' and r.revoked_at is null)
+  and (select c.user_id is null and c.status = 'active' from public.creator_profiles c where c.id = 'c1570000-0000-4000-8000-0000000000c4'));
+select tests.ok('S157 ... com motivo na auditoria e aviso para a pessoa',
+  exists (select 1 from public.admin_audit a where a.action = 'hero.account_unlinked' and a.resource_id = 'c1570000-0000-4000-8000-000000000003' and a.justification = 'Era outra Larissa')
+  and exists (select 1 from public.inbox_notifications n where n.user_id = 'c1570000-0000-4000-8000-000000000003' and n.kind = 'profile_claim_decided' and n.link = '/primeiro-acesso')
+  and exists (select 1 from public.inbox_notifications n where n.user_id = 'c1570000-0000-4000-8000-000000000007' and n.kind = 'profile_claim_decided' and n.link = '/heroi'));
+select tests.login('c1570000-0000-4000-8000-000000000001', 'adm@s157.test');
+select tests.expect_error('S157 desfazer de novo não acha mais nada', $q$select public.access_profile_unlink('c1570000-0000-4000-8000-000000000003', 'De novo')$q$, 'not_linked');
+select tests.ok('S157 ... e o par desfeito não volta como sugestão', not (public.access_profile_matches(array['c1570000-0000-4000-8000-000000000003']::uuid[]) ? 'c1570000-0000-4000-8000-000000000003'));
+-- a conta certa ainda pode ser ligada ao perfil que ficou livre
+select tests.ok('S157 a pessoa certa entra depois no perfil que ficou livre', public.access_profile_link('c1570000-0000-4000-8000-000000000004', 'c1570000-0000-4000-8000-0000000000c1') @> '{"linked": true, "slug": "s157-anira"}');
+select tests.su();
 
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

@@ -4,23 +4,44 @@ import { describe, expect, it } from "vitest";
 import { isActivePath, isPortalPath, NAV_ITEMS, portalNavHref } from "@/components/layout/nav-items";
 
 describe("navegação principal", () => {
-  it("tem exatamente 5 abas na ordem Hero, Início, Explorar, Comprar, Perfil", () => {
-    expect(NAV_ITEMS.map((i) => i.key)).toEqual(["personalities", "home", "explore", "shop", "profile"]);
-    expect(NAV_ITEMS.map((i) => i.href)).toEqual(["/personalities", "/inicio", "/explore", "/shop", "/profile"]);
+  it("só Social e Onda (22/12/2026); o Portal entra por último para quem tem, e Hero, Comprar e Perfil não são abas", () => {
+    expect(NAV_ITEMS.map((i) => i.key)).toEqual(["home", "explore"]);
+    expect(NAV_ITEMS.map((i) => i.href)).toEqual(["/inicio", "/explore"]);
+    const nav = readFileSync(path.join(process.cwd(), "src/components/layout/AppNav.tsx"), "utf8");
+    expect(nav.indexOf("NAV_ITEMS.map")).toBeLessThan(nav.indexOf('data-testid="nav-portal"'));
   });
 
-  it("Evolução não é mais aba e fica ativa sob o Perfil", () => {
-    expect(NAV_ITEMS.some((i) => i.href.includes("evolution"))).toBe(false);
+  it("os nomes das abas são Social, Onda e Portal nas três línguas", () => {
+    for (const locale of ["pt-BR", "en", "es"]) {
+      const { tabs } = JSON.parse(readFileSync(path.join(process.cwd(), `messages/${locale}/nav.json`), "utf8")) as { tabs: Record<string, string> };
+      expect([tabs.home, tabs.explore, tabs.portal]).toEqual(["Social", "Onda", "Portal"]);
+      expect(tabs.personalities).toBeUndefined();
+    }
+  });
+
+  it("a lista de Heros e a página de cada um se abrem pela Social e a deixam marcada", () => {
+    for (const p of ["/inicio", "/personalities", "/personalities/erick-jacquin", "/personalities/erick-jacquin/produtos"]) expect(isActivePath(p, "/inicio")).toBe(true);
+    for (const p of ["/personalitiesx", "/explore", "/profile"]) expect(isActivePath(p, "/inicio")).toBe(false);
+    expect(isActivePath("/personalities/erick-jacquin", "/explore")).toBe(false);
+  });
+
+  it("Perfil e Comprar ficam no menu do avatar; Comprar some no app das lojas", () => {
+    const menu = readFileSync(path.join(process.cwd(), "src/components/layout/AccountMenu.tsx"), "utf8");
+    expect(menu).toContain('data-testid="header-profile-link"');
+    expect(menu).toMatch(/<li className="native:hidden">\s*<Link href=\{shop\.href\} data-testid="header-shop-link"/);
+  });
+
+  it("Evolução fica ativa sob o Perfil", () => {
     expect(isActivePath("/profile/evolution", "/profile")).toBe(true);
   });
 
-  it("Configurações deixam a aba Perfil ativa", () => {
+  it("Configurações contam como Perfil", () => {
     expect(isActivePath("/configuracoes", "/profile")).toBe(true);
     expect(isActivePath("/configuracoesx", "/profile")).toBe(false);
     expect(isActivePath("/configuracoes", "/explore")).toBe(false);
   });
 
-  it("Comprar fica ativa na loja e na página do produto, não no carrinho", () => {
+  it("Comprar vale na loja e na página do produto, não no carrinho", () => {
     expect(isActivePath("/shop", "/shop")).toBe(true);
     expect(isActivePath("/shop/e-creatina-po", "/shop")).toBe(true);
     expect(isActivePath("/shopping", "/shop")).toBe(false);
@@ -34,7 +55,6 @@ describe("navegação principal", () => {
     expect(isActivePath("/", "/")).toBe(true);
     expect(isActivePath("/explore", "/")).toBe(false);
     expect(isActivePath("/profiles", "/profile")).toBe(false);
-    expect(isActivePath("/personalities/erick-jacquin/produtos", "/personalities")).toBe(true);
   });
 });
 

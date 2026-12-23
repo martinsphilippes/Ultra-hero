@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLibraryKey, legacyLibraryTarget } from "@/lib/catalog/creator-libraries";
 import { legacyHeroPortalTarget } from "@/lib/hero-portal/routes";
-import { HERO_TAB, LOGIN_HOME } from "@/lib/auth/safe-next";
+import { LOGIN_HOME } from "@/lib/auth/safe-next";
 import { EXPLORE_COOKIE, NATIVE_VISITOR_ENTRY, rootDestination } from "@/lib/institutional/root";
 import { APP_ONLY_PATH, CHANGE_PASSWORD_PATH, decideAccess, isAndroidWebView, isApiPath, isCreatorAppOnlyEnabled, PENDING_PATH, readAccessClaims } from "@/lib/access/gate";
 import { QUICK_SIGNUP_PENDING_COOKIE } from "@/lib/auth/quick-signup";
 import { isMarketingHost, marketingDecision, parseMarketingHosts, requestHost } from "@/lib/marketing-host";
-import { isBlockedInNativeApp, isOpenToNativeVisitor, NATIVE_BLOCKED_FALLBACK, NATIVE_CHANNEL_COOKIE, nativeAppFrom, parseNativeApp } from "@/lib/native-app/surface";
+import { isBlockedInNativeApp, isOpenToNativeVisitor, isShellOpening, NATIVE_BLOCKED_FALLBACK, NATIVE_CHANNEL_COOKIE, NATIVE_START_PATHS, nativeAppFrom, parseNativeApp } from "@/lib/native-app/surface";
 import { updateSession, type SessionState } from "@/lib/supabase/middleware";
 
 // Rotas que exigem sessão. Papéis NÃO são checados aqui (os layouts fazem isso no servidor).
@@ -81,12 +81,24 @@ function nativeAppResponse(request: NextRequest): NextResponse | null {
 }
 
 // Endereço principal "/" (etapa 7, antes um redirect fixo do next.config para /personalities): com sessão ou "Pular e
-// explorar" (só na web) → aba Hero; visitante sem sessão → apresentação. 307 com a query.
+// explorar" (só na web) → Social; visitante sem sessão → apresentação. 307 com a query.
 async function rootResponse(request: NextRequest, signedIn: boolean): Promise<NextResponse> {
   const nativeApp = parseNativeApp(request.headers.get("user-agent")) !== null;
   const explored = request.cookies.get(EXPLORE_COOKIE)?.value === "1";
   const target = request.nextUrl.clone();
   target.pathname = rootDestination({ signedIn, nativeApp, explored });
+  return NextResponse.redirect(target, 307);
+}
+
+// App das lojas, com sessão: a casca publicada abre em /personalities, que deixou de ser aba (22/12/2026) → entrada.
+// O canal vale também sem a marca no user agent (navegação refeita pelo service worker no Android; NATIVE_CHANNEL_COOKIE).
+function shellOpeningResponse(request: NextRequest): NextResponse | null {
+  const { pathname, search } = request.nextUrl;
+  const headers = request.headers;
+  if (!isShellOpening({ pathname, search, rsc: headers.has("rsc"), referer: headers.get("referer") })) return null;
+  if (!nativeAppFrom(headers.get("user-agent"), request.cookies.get(NATIVE_CHANNEL_COOKIE)?.value)) return null;
+  const target = request.nextUrl.clone();
+  target.pathname = LOGIN_HOME;
   return NextResponse.redirect(target, 307);
 }
 
@@ -171,12 +183,17 @@ export async function middleware(request: NextRequest) {
     return root;
   }
   // Os cookies do request já foram atualizados por updateSession; valida o JWT.
-  if (signedIn) return response;
+  if (signedIn) {
+    const opening = shellOpeningResponse(request);
+    if (!opening) return response;
+    for (const cookie of response.cookies.getAll()) opening.cookies.set(cookie);
+    return opening;
+  }
 
   // App das lojas: só entra com login. A casca publicada abre em /personalities (a próxima, em /entrada): sem sessão, isso
   // é a abertura do app e leva à apresentação; o resto do que não é aberto (surface.ts) pede o login, como as rotas protegidas.
   const nativeApp = parseNativeApp(request.headers.get("user-agent")) !== null;
-  if (nativeApp && (pathname === HERO_TAB || pathname === LOGIN_HOME)) {
+  if (nativeApp && NATIVE_START_PATHS.includes(pathname)) {
     const entry = request.nextUrl.clone();
     entry.pathname = NATIVE_VISITOR_ENTRY;
     entry.search = "";

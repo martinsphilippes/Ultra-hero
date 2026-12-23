@@ -8,13 +8,14 @@ import { createPortal } from "react-dom";
 import { Button, buttonBase, buttonVariants } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { BRAND_ORANGE, LOGO_A_PATH, MARK_VIEWBOX } from "@/components/layout/brand-paths";
+import { HEROES_PATH, SOCIAL_TAB } from "@/lib/auth/safe-next";
 import { applyTemplate, currentTemplate, templates, type Template } from "@/lib/theme/template";
 import { cn } from "@/lib/utils";
 
-// Botão "Aparência" (só na aba Hero, /personalities; pedido do responsável; o /sobre tem aparência fixa) + painel com os 12 templates visuais. Trocar só muda o atributo
+// Botão "Aparência" (só na Social e na lista de Heros; pedido do responsável; o /sobre tem aparência fixa) + painel com os 12 templates visuais. Trocar só muda o atributo
 // data-template do <html>: nada recarrega nem remonta, então tela, formulários e rolagem ficam como estão.
 /** Telas onde o botão aparece. */
-const APPEARANCE_PATHS = ["/personalities"];
+const APPEARANCE_PATHS: readonly string[] = [SOCIAL_TAB, HEROES_PATH];
 
 export function AppearanceMenu() {
   const pathname = usePathname();

@@ -4,13 +4,15 @@ import { heroChannelBlocked } from "@/lib/access/server";
 import { z } from "zod";
 import { agencyFail } from "@/lib/agency/errors";
 import { requireUser } from "@/lib/auth/session";
+import { createMyHero, type HeroExists } from "@/lib/casting-open/create-hero";
 import { BR_UFS, PROFESSIONAL_SPECIALTIES, WIZARD_KINDS, cnpjDigits, isValidCnpj } from "@/lib/invitations/rules";
 import { createClient } from "@/lib/supabase/server";
 
 // Primeiro acesso (0091): quem aceitou convite de agência, marca, fornecedor ou profissional sem empresa cria a
 // empresa/perfil aqui. A RPC confere o passo em aberto da própria pessoa e dá o papel certo (Adm, Dono, owner).
 
-export type OnboardingResult = { ok: true; home: string } | { ok: false; error: string };
+/** exists (0157, só Hero): o nome já é de um perfil; a tela pergunta "É você?" em vez de criar o segundo. */
+export type OnboardingResult = { ok: true; home: string } | { ok: false; error: string; exists?: HeroExists };
 
 const name = (max: number) => z.string().trim().min(2).max(max);
 const optionalCnpj = z
@@ -110,16 +112,16 @@ export async function createProfessionalAction(input: { name: string; specialty:
 
 // Hero (0103, cadastro por perfil): nasce pendente de aprovação do admin; a pessoa vira titular e já pode preparar
 // posts no Portal do Hero. A RPC aceita o passo 'hero' em aberto no lugar do papel creator.
-export async function createHeroAction(input: { name: string }): Promise<OnboardingResult> {
+// 0157: com o nome de um perfil que já existe, não cria (exists); confirmed = "sou outra pessoa: criar mesmo assim".
+export async function createHeroAction(input: { name: string; confirmed?: boolean }): Promise<OnboardingResult> {
   await requireUser("/primeiro-acesso");
   // 0141: Hero/Creator só pelo aplicativo
   if (await heroChannelBlocked()) return agencyFail("creator_app_only");
-  const parsed = z.object({ name: name(80) }).safeParse(input);
+  const parsed = z.object({ name: name(80), confirmed: z.boolean().optional() }).safeParse(input);
   if (!parsed.success) return agencyFail("name_required");
   try {
-    const supabase = await createClient();
-    const { error } = await supabase.rpc("creator_create_my_hero", { p_name: parsed.data.name });
-    if (error) return agencyFail(error);
+    const result = await createMyHero(await createClient(), parsed.data.name, parsed.data.confirmed === true);
+    if (!result.ok) return result.exists ? { ok: false, error: "", exists: result.exists } : agencyFail(result.error);
     return done("/heroi");
   } catch (error) {
     return agencyFail(error);
