@@ -133,7 +133,8 @@
       "preparingFulfillments": "Shipments being prepared",
       "pendingHeroes": "Heroes awaiting approval",
       "selfSignups": "New sign-ups (7 days)",
-      "accessApprovals": "Sign-ups awaiting approval"
+      "accessApprovals": "Sign-ups awaiting approval",
+      "profileClaims": "\"That's me\" requests (existing profile)"
     }
   },
   "heroPublishing": {

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { agencyFail } from "@/lib/agency/errors";
 import { getOrigin } from "@/lib/auth/origin";
 import { requireUser } from "@/lib/auth/session";
+import { createMyHero, type HeroExists } from "@/lib/casting-open/create-hero";
 import { sendInviteEmail } from "@/lib/email/invite";
 import { createClient } from "@/lib/supabase/server";
 
@@ -91,16 +92,16 @@ export async function revokeHeroTeamInviteAction(input: { creatorId: string; id:
   }
 }
 
-export async function createMyHeroAction(input: { name: string }): Promise<HeroTeamResult> {
+/** 0157: com o nome de um perfil que já existe, não cria (exists); confirmed = "sou outra pessoa: criar mesmo assim". */
+export async function createMyHeroAction(input: { name: string; confirmed?: boolean }): Promise<HeroTeamResult | { ok: false; error: string; exists: HeroExists }> {
   await requireUser("/heroi/equipe");
   // 0141: Hero/Creator só pelo aplicativo
   if (await heroChannelBlocked()) return agencyFail("creator_app_only");
-  const parsed = z.object({ name: z.string().trim().min(2).max(80) }).safeParse(input);
+  const parsed = z.object({ name: z.string().trim().min(2).max(80), confirmed: z.boolean().optional() }).safeParse(input);
   if (!parsed.success) return agencyFail("name_required");
   try {
-    const supabase = await createClient();
-    const { error } = await supabase.rpc("creator_create_my_hero", { p_name: parsed.data.name });
-    if (error) return agencyFail(error);
+    const result = await createMyHero(await createClient(), parsed.data.name, parsed.data.confirmed === true);
+    if (!result.ok) return result.exists ? { ok: false, error: "", exists: result.exists } : agencyFail(result.error);
     revalidatePath("/heroi", "layout");
     revalidatePath("/profile");
     return { ok: true, message: (await getTranslations("invites.team"))("heroCreated") };

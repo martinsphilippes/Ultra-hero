@@ -53,6 +53,21 @@ export async function refreshAccessAction(): Promise<void> {
   redirect(LOGIN_HOME);
 }
 
+export type StageNameState = { status: "idle" } | { status: "saved" } | { status: "error"; error: "stageName" | "notPending" | "unknown" };
+
+/** Nome artístico (0157): ajuda quem aprova a achar o perfil que a Groscove já criou. Vazio limpa. */
+export async function saveStageNameAction(_prev: StageNameState, formData: FormData): Promise<StageNameState> {
+  const parsed = z.union([z.literal(""), z.string().min(2).max(80)]).safeParse(String(formData.get("stageName") ?? "").trim());
+  if (!parsed.success) return { status: "error", error: "stageName" };
+  const user = await getUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("account_stage_name_set", { p_name: parsed.data });
+  if (error) return { status: "error", error: error.message.includes("not_pending") ? "notPending" : "unknown" };
+  revalidatePath(PENDING_PATH);
+  return { status: "saved" };
+}
+
 const chooseSchema = z.object({ profile: z.enum(CHOOSABLE_PROFILES) });
 
 /** Quem entrou com Google/Apple sem escolher o perfil confirma "Como você vai usar o Ultra?" enquanto espera. */

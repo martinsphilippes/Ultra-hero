@@ -22,6 +22,8 @@ export type AccountAccess = {
   appOnly: boolean;
   email: string | null;
   name: string | null;
+  /** como a pessoa é conhecida (0157); indefinido = banco sem a 0157 (a tela não pergunta) */
+  stageName?: string | null;
 };
 
 export type QueueItem = {
@@ -38,6 +40,10 @@ export type QueueItem = {
   decidedByName: string | null;
   /** posse do e-mail comprovada (Google/Apple ou recuperação de senha); senha e cadastro rápido não comprovam */
   emailVerified: boolean;
+  /** como a pessoa disse que é conhecida (0157) */
+  stageName: string | null;
+  /** o perfil da Groscove a que a conta foi ligada (0157) */
+  linkedProfile: string | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -68,6 +74,7 @@ export function parseAccountAccess(data: unknown): AccountAccess | null {
     appOnly: r.app_only === true,
     email: str(r.email),
     name: str(r.name),
+    ...("stage_name" in r ? { stageName: str(r.stage_name) } : {}),
   };
 }
 
@@ -92,6 +99,8 @@ export function parseQueue(data: unknown): QueueItem[] {
       decisionNote: str(r.decision_note),
       decidedByName: str(r.decided_by_name),
       emailVerified: r.email_verified === true,
+      stageName: str(r.stage_name),
+      linkedProfile: str(r.linked_profile),
     });
   }
   return items;

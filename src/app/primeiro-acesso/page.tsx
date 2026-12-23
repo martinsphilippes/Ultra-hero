@@ -4,8 +4,10 @@ import Link from "next/link";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { OnboardingWizard } from "@/components/invites/OnboardingWizard";
 import { AgencyAccessPanel } from "@/components/team/AgencyAccessPanel";
+import { ClaimPending } from "@/components/casting-open/ClaimPending";
 import { HeroClaimStep } from "@/components/casting-open/HeroClaimStep";
-import type { ClaimCandidate } from "@/lib/casting-open/actions";
+import { getMyAccess } from "@/lib/access/presidency";
+import { findClaimCandidates } from "@/lib/casting-open/create-hero";
 import { BrandClaimStep } from "@/components/brand-universe/BrandClaimStep";
 import type { BrandCandidate } from "@/lib/brand-universe/actions";
 import { Clock } from "lucide-react";
@@ -40,9 +42,10 @@ export default async function FirstAccessPage() {
   const heroSelf = current?.kind === "hero" && current.source === "self";
   const claim = heroSelf ? ((await supabase.rpc("my_hero_claim")).data as { status?: string; talent?: string; agency?: string } | null) : null;
   const fullName = typeof user.user_metadata?.full_name === "string" ? (user.user_metadata.full_name as string) : "";
-  const candidates = heroSelf && claim?.status !== "pending" && fullName.trim().length >= 4
-    ? (((await supabase.rpc("hero_claim_candidates", { p_name: fullName })).data as ClaimCandidate[] | null) ?? [])
-    : [];
+  // 0157: procura também pelo nome artístico que a pessoa informou no cadastro ou na espera
+  const access = heroSelf ? await getMyAccess() : null;
+  const stageName = access?.available ? (access.access.stageName ?? "") : "";
+  const candidates = heroSelf && claim?.status !== "pending" ? await findClaimCandidates(supabase, [stageName, fullName]) : [];
   const th = heroSelf ? await getTranslations("heroClaim") : null;
   // 0129: "Você é da X?" — quem escolheu Marca vê as marcas do domínio do e-mail antes de cadastrar outra
   const brandSelf = current?.kind === "brand" && current.source === "self";
@@ -55,14 +58,8 @@ export default async function FirstAccessPage() {
         <div className="flex flex-col gap-4">
           {byRequest ? (
             <AgencyAccessPanel />
-          ) : heroSelf && claim?.status === "pending" && th ? (
-            <div className="flex items-start gap-3 rounded-2xl border-2 border-accent bg-accent-soft p-4" data-testid="hero-claim-pending">
-              <Clock className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden="true" />
-              <div className="flex flex-col gap-1">
-                <p className="font-semibold text-fg">{th("pendingTitle")}</p>
-                <p className="type-body-sm text-fg-muted">{th("pendingBody", { talent: claim.talent ?? "", agency: claim.agency ?? "" })}</p>
-              </div>
-            </div>
+          ) : heroSelf && claim?.status === "pending" ? (
+            <ClaimPending talent={claim.talent ?? ""} agency={claim.agency ?? ""} />
           ) : brandSelf && brandReq?.status === "pending" && tb ? (
             <div className="flex items-start gap-3 rounded-2xl border-2 border-accent bg-accent-soft p-4" data-testid="brand-claim-pending">
               <Clock className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden="true" />
@@ -77,9 +74,9 @@ export default async function FirstAccessPage() {
               <OnboardingWizard key={current.id} kind={current.kind} agencyName={current.agency} selfService />
             </BrandClaimStep>
           ) : heroSelf ? (
-            <HeroClaimStep initial={candidates} initialName={fullName}>
+            <HeroClaimStep initial={candidates} initialName={stageName || fullName}>
               {claim?.status === "rejected" && th ? <p className="type-body-sm text-fg-muted">{th("rejected", { talent: claim.talent ?? "" })}</p> : null}
-              <OnboardingWizard key={current.id} kind={current.kind} agencyName={current.agency} selfService />
+              <OnboardingWizard key={current.id} kind={current.kind} agencyName={current.agency} selfService initialName={stageName} />
             </HeroClaimStep>
           ) : (
             <OnboardingWizard key={current.id} kind={current.kind} agencyName={current.agency} selfService={current.source === "self"} />

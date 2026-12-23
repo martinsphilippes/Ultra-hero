@@ -49,9 +49,14 @@
       "creatorAppOnly": "El acceso de Creators es exclusivo por la aplicación Ultra Hero. Abre la app para continuar.",
       "groscoveDomain": "Este perfil pide el e-mail de Groscove Ultra. Sal y vuelve a entrar con el e-mail que Groscove te dio.",
       "notPending": "Este registro ya fue analizado. Actualiza el estado.",
-      "unknown": "Algo salió mal. Inténtalo de nuevo."
+      "unknown": "Algo salió mal. Inténtalo de nuevo.",
+      "stageName": "Escribe de 2 a 80 letras."
     },
-    "deleteAccount": "Eliminar mi cuenta"
+    "deleteAccount": "Eliminar mi cuenta",
+    "stageName": "Nombre artístico",
+    "stageNameHint": "Cómo te conoce la gente. Si Groscove ya creó tu perfil, así lo encuentra el equipo.",
+    "stageNameSave": "Guardar nombre",
+    "stageNameSaved": "Nombre guardado. El equipo lo ve junto con tu registro."
   },
   "appOnly": {
     "title": "Acceso por la aplicación",
@@ -102,6 +107,81 @@
       "already_decided": "Otra persona ya decidió este registro. Actualiza la fila para ver la decisión."
     },
     "emailUnverified": "Correo no comprobado",
-    "emailHint": "Los registros con correo y contraseña no comprueban que la persona sea dueña del correo. Revisa antes de aprobar, sobre todo los correos de Groscove."
+    "emailHint": "Los registros con correo y contraseña no comprueban que la persona sea dueña del correo. Revisa antes de aprobar, sobre todo los correos de Groscove.",
+    "approveUnlinked": "Aprobar sin vincular",
+    "approveUnlinkedText": "Si es la misma persona, se quedará con dos perfiles. ¿Aprobar sin vincular de todos modos?",
+    "approveUnlinkedConfirm": "Aprobar sin vincular"
+  },
+  "link": {
+    "title": "Perfiles",
+    "description": "Cada persona con un solo perfil. Aquí vinculas la cuenta de quien llegó al perfil que Groscove ya había creado.",
+    "knownAs": "Cómo se le conoce: {name}",
+    "suggested": "{count, plural, one {Groscove ya tiene un perfil que puede ser de esta persona} other {Groscove ya tiene perfiles que pueden ser de esta persona}}",
+    "match": {
+      "email": "Mismo correo del casting",
+      "name": "Mismo nombre",
+      "partial": "Nombre parecido"
+    },
+    "noPage": "aún sin página",
+    "contact": "Correo en el casting: {email}",
+    "approveAndLink": "Aprobar y vincular a este perfil",
+    "link": "Vincular a este perfil",
+    "dismiss": "No es la misma persona",
+    "taken": "Este perfil ya tiene cuenta ({email}). Si es la misma persona, rechaza este registro y pídele que entre con ese correo.",
+    "takenApproved": "Este perfil ya tiene cuenta ({email}). Si es la misma persona, pídele que entre con ese correo.",
+    "confirmTitle": "¿Vincular {email} al perfil {name}?",
+    "confirmAccess": "La persona pasa a ver las propuestas, los valores y los documentos de este perfil.",
+    "confirmPerson": "El mismo nombre no prueba quién es la persona. Confírmalo con ella por un contacto que Groscove ya tiene.",
+    "confirmProven": "El correo de esta cuenta está comprobado y es el mismo del casting.",
+    "confirmPageRetired": "La página {page}, creada por esta cuenta, sale del aire. Quien la seguía pasa a seguir este perfil.",
+    "confirmPageKept": "La página {page}, creada por esta cuenta, pasa a ser la de este perfil.",
+    "confirm": "Confirmar y vincular",
+    "cancel": "Cancelar",
+    "linkedToast": "{email} ahora entra en el perfil {name}. Para deshacerlo, abre Registros › Decididos.",
+    "dismissedToast": "Listo: {name} ya no se sugerirá para esta cuenta.",
+    "searchOpen": "Vincular a un perfil que ya existe",
+    "searchOther": "Buscar otro perfil",
+    "searchLabel": "Nombre del Hero",
+    "search": "Buscar",
+    "searchNone": "Ningún perfil con ese nombre.",
+    "linkedTo": "Vinculada al perfil {name}",
+    "undo": "Deshacer el vínculo",
+    "undoText": "La cuenta pierde al momento el acceso a las propuestas y los documentos de este perfil. Si la persona había creado una página, vuelve.",
+    "undoReason": "¿Por qué deshacerlo?",
+    "undoConfirm": "Deshacer el vínculo",
+    "undoneToast": "La cuenta ya no está vinculada al perfil {name}.",
+    "claimsTitle": "Solicitudes de \"Soy yo\"",
+    "claimsHint": "La persona se registró, encontró su propio perfil y pidió el acceso.",
+    "claimsEmpty": "Ninguna solicitud en espera.",
+    "claimLine": "Dice que es {name}.",
+    "duplicatesTitle": "Cuentas que pueden estar repetidas",
+    "duplicatesHint": "Cuentas ya aprobadas, con el mismo nombre o el mismo correo de un perfil que aún no tiene cuenta.",
+    "duplicatesEmpty": "Ninguna cuenta repetida.",
+    "ownPage": "Creó la página {name}",
+    "noOwnPage": "Aún sin página",
+    "card": {
+      "title": "Solicitudes de \"Soy yo\"",
+      "count": "{count, plural, one {# persona pidió su propio perfil} other {# personas pidieron su propio perfil}}",
+      "open": "Revisar"
+    },
+    "errors": {
+      "cannot_decide_self": "No decides tu propio registro.",
+      "profile_not_found": "Este perfil ya no existe. Actualiza la página.",
+      "profile_changed": "La persona cambió el perfil pedido. Revísalo de nuevo antes de decidir.",
+      "profile_conflict": "Esta cuenta ya es de una marca o de una industria. La persona necesita otro correo para entrar como Hero.",
+      "already_decided": "Otra persona ya decidió. Actualiza la página para ver la decisión.",
+      "already_claimed": "Este perfil ya fue vinculado a otra cuenta.",
+      "partner_suspended": "Este perfil está suspendido. Reactiva la página antes de vincular.",
+      "user_has_talent": "Esta cuenta ya está vinculada a otro perfil del casting.",
+      "hero_email_taken": "Esta cuenta ya tiene otro Hero.",
+      "page_has_posts": "La página que creó esta cuenta ya tiene publicaciones. Decide con el equipo cuál se queda antes de vincular.",
+      "demo_account_forbidden": "Una cuenta de ejemplo no se puede vincular a un perfil.",
+      "justification_required": "Escribe el motivo (al menos 5 letras).",
+      "not_linked": "Esta cuenta no está vinculada a ningún perfil.",
+      "not_found": "Registro no encontrado.",
+      "forbidden": "Solo la Presidencia y los ADM pueden decidir.",
+      "invalid_input": "Revisa los datos.",
+      "unknown": "No se pudo guardar. Inténtalo de nuevo."
+    }
   }
 }

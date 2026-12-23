@@ -49,9 +49,14 @@
       "creatorAppOnly": "O acesso de Creators é exclusivo pelo aplicativo Ultra Hero. Abra o app para continuar.",
       "groscoveDomain": "Este perfil pede o e-mail da Groscove Ultra. Saia e entre de novo com o e-mail que a Groscove liberou para você.",
       "notPending": "Este cadastro já foi analisado. Atualize a situação.",
-      "unknown": "Algo deu errado. Tente de novo."
+      "unknown": "Algo deu errado. Tente de novo.",
+      "stageName": "Escreva de 2 a 80 letras."
     },
-    "deleteAccount": "Excluir minha conta"
+    "deleteAccount": "Excluir minha conta",
+    "stageName": "Nome artístico",
+    "stageNameHint": "Como as pessoas conhecem você. Se a Groscove já criou o seu perfil, é por aqui que a equipe encontra.",
+    "stageNameSave": "Salvar nome",
+    "stageNameSaved": "Nome salvo. A equipe vê junto com o seu cadastro."
   },
   "appOnly": {
     "title": "Acesso pelo aplicativo",
@@ -102,6 +107,81 @@
       "already_decided": "Outra pessoa já decidiu este cadastro. Atualize a fila para ver a decisão."
     },
     "emailUnverified": "E-mail não comprovado",
-    "emailHint": "Cadastros com e-mail e senha não comprovam que a pessoa é dona do e-mail. Confira antes de aprovar, principalmente e-mails da Groscove."
+    "emailHint": "Cadastros com e-mail e senha não comprovam que a pessoa é dona do e-mail. Confira antes de aprovar, principalmente e-mails da Groscove.",
+    "approveUnlinked": "Aprovar sem ligar",
+    "approveUnlinkedText": "Se for a mesma pessoa, ela vai ficar com dois perfis. Aprovar sem ligar mesmo assim?",
+    "approveUnlinkedConfirm": "Aprovar sem ligar"
+  },
+  "link": {
+    "title": "Perfis",
+    "description": "Cada pessoa com um perfil só. Aqui você liga a conta de quem chegou ao perfil que a Groscove já tinha criado.",
+    "knownAs": "Como é conhecida: {name}",
+    "suggested": "{count, plural, one {A Groscove já tem um perfil que pode ser desta pessoa} other {A Groscove já tem perfis que podem ser desta pessoa}}",
+    "match": {
+      "email": "Mesmo e-mail do casting",
+      "name": "Mesmo nome",
+      "partial": "Nome parecido"
+    },
+    "noPage": "ainda sem página",
+    "contact": "E-mail no casting: {email}",
+    "approveAndLink": "Aprovar e ligar a este perfil",
+    "link": "Ligar a este perfil",
+    "dismiss": "Não é a mesma pessoa",
+    "taken": "Este perfil já tem conta ({email}). Se for a mesma pessoa, recuse este cadastro e peça para ela entrar com esse e-mail.",
+    "takenApproved": "Este perfil já tem conta ({email}). Se for a mesma pessoa, peça para ela entrar com esse e-mail.",
+    "confirmTitle": "Ligar {email} ao perfil {name}?",
+    "confirmAccess": "A pessoa passa a ver as propostas, os valores e os documentos deste perfil.",
+    "confirmPerson": "Nome igual não prova quem é a pessoa. Confirme com ela por um contato que a Groscove já tem.",
+    "confirmProven": "O e-mail desta conta é comprovado e é o mesmo do casting.",
+    "confirmPageRetired": "A página {page}, criada por esta conta, sai do ar. Quem a seguia passa a seguir este perfil.",
+    "confirmPageKept": "A página {page}, criada por esta conta, passa a ser a deste perfil.",
+    "confirm": "Confirmar e ligar",
+    "cancel": "Cancelar",
+    "linkedToast": "{email} agora entra no perfil {name}. Para desfazer, abra Cadastros › Decididos.",
+    "dismissedToast": "Pronto: {name} não será mais sugerido para esta conta.",
+    "searchOpen": "Ligar a um perfil que já existe",
+    "searchOther": "Procurar outro perfil",
+    "searchLabel": "Nome do Hero",
+    "search": "Procurar",
+    "searchNone": "Nenhum perfil com esse nome.",
+    "linkedTo": "Ligada ao perfil {name}",
+    "undo": "Desfazer a ligação",
+    "undoText": "A conta perde na hora o acesso às propostas e aos documentos deste perfil. Se a pessoa tinha criado uma página, ela volta.",
+    "undoReason": "Por que desfazer?",
+    "undoConfirm": "Desfazer a ligação",
+    "undoneToast": "A conta não está mais ligada ao perfil {name}.",
+    "claimsTitle": "Pedidos de \"Sou eu\"",
+    "claimsHint": "A pessoa se cadastrou, encontrou o próprio perfil e pediu o acesso.",
+    "claimsEmpty": "Nenhum pedido esperando.",
+    "claimLine": "Diz que é {name}.",
+    "duplicatesTitle": "Contas que podem estar repetidas",
+    "duplicatesHint": "Contas já aprovadas, com o mesmo nome ou o mesmo e-mail de um perfil que ainda não tem conta.",
+    "duplicatesEmpty": "Nenhuma conta repetida.",
+    "ownPage": "Criou a página {name}",
+    "noOwnPage": "Ainda sem página",
+    "card": {
+      "title": "Pedidos de \"Sou eu\"",
+      "count": "{count, plural, one {# pessoa pediu o próprio perfil} other {# pessoas pediram o próprio perfil}}",
+      "open": "Conferir"
+    },
+    "errors": {
+      "cannot_decide_self": "Você não decide o próprio cadastro.",
+      "profile_not_found": "Este perfil não existe mais. Atualize a página.",
+      "profile_changed": "A pessoa mudou o perfil pedido. Confira de novo antes de decidir.",
+      "profile_conflict": "Esta conta já é de uma marca ou de uma indústria. A pessoa precisa de outro e-mail para entrar como Hero.",
+      "already_decided": "Outra pessoa já decidiu. Atualize a página para ver a decisão.",
+      "already_claimed": "Este perfil já foi ligado a outra conta.",
+      "partner_suspended": "Este perfil está suspenso. Reative a página antes de ligar.",
+      "user_has_talent": "Esta conta já está ligada a outro perfil do casting.",
+      "hero_email_taken": "Esta conta já tem outro Hero.",
+      "page_has_posts": "A página que esta conta criou já tem publicações. Decida com a equipe qual das duas fica antes de ligar.",
+      "demo_account_forbidden": "Conta de exemplo não pode ser ligada a um perfil.",
+      "justification_required": "Escreva o motivo (pelo menos 5 letras).",
+      "not_linked": "Esta conta não está ligada a nenhum perfil.",
+      "not_found": "Cadastro não encontrado.",
+      "forbidden": "Só a Presidência e os ADMs podem decidir.",
+      "invalid_input": "Confira os dados.",
+      "unknown": "Não foi possível salvar. Tente de novo."
+    }
   }
 }

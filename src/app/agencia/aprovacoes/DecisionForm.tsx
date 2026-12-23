@@ -9,10 +9,13 @@ const INITIAL: DecideState = { status: "idle" };
 
 // Aprovar (um toque) ou recusar (com motivo opcional e confirmação). Recusado ainda pode ser aprovado depois.
 // O modo é a situação que a tela mostrou: vai junto para o banco recusar se outro aprovador já decidiu (0146).
-export function DecisionForm({ userId, mode, profile }: { userId: string; mode: "pending" | "rejected"; profile: string }) {
+// suggested (0157): há um perfil da Groscove que pode ser da pessoa; aprovar sem ligar pede confirmação, porque é assim que
+// a pessoa acaba com dois perfis.
+export function DecisionForm({ userId, mode, profile, suggested = false }: { userId: string; mode: "pending" | "rejected"; profile: string; suggested?: boolean }) {
   const t = useTranslations("access.queue");
   const [state, action, pending] = useActionState(decideAccessAction, INITIAL);
   const [rejecting, setRejecting] = useState(false);
+  const [unlinked, setUnlinked] = useState(false);
 
   if (state.status === "done") {
     return (
@@ -42,11 +45,29 @@ export function DecisionForm({ userId, mode, profile }: { userId: string; mode: 
             </Button>
           </div>
         </>
+      ) : unlinked ? (
+        <>
+          <p className="type-body-sm text-fg">{t("approveUnlinkedText")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" name="decision" value="approved" size="sm" loading={pending} data-testid="decision-approve-confirm">
+              {t("approveUnlinkedConfirm")}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setUnlinked(false)} disabled={pending}>
+              {t("cancel")}
+            </Button>
+          </div>
+        </>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" name="decision" value="approved" size="sm" loading={pending} data-testid="decision-approve">
-            {mode === "rejected" ? t("reconsider") : t("approve")}
-          </Button>
+          {suggested ? (
+            <Button type="button" variant="secondary" size="sm" onClick={() => setUnlinked(true)} disabled={pending} data-testid="decision-approve">
+              {t("approveUnlinked")}
+            </Button>
+          ) : (
+            <Button type="submit" name="decision" value="approved" size="sm" loading={pending} data-testid="decision-approve">
+              {mode === "rejected" ? t("reconsider") : t("approve")}
+            </Button>
+          )}
           {mode === "pending" ? (
             <Button type="button" variant="secondary" size="sm" onClick={() => setRejecting(true)} disabled={pending} data-testid="decision-reject">
               {t("reject")}

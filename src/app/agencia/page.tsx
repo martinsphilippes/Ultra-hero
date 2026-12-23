@@ -3,6 +3,7 @@ import { UserPlus, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { canApproveAccess, getPresidencyPendingCount } from "@/lib/access/presidency";
+import { getProfilePendingCount } from "@/lib/access/profiles-server";
 import { getPriorApprovalPendingCount } from "@/lib/prior-approval/server";
 import { KpiCard } from "@/components/admin-ops/KpiCard";
 import { AgencySwitcher } from "@/components/agency/AgencySwitcher";
@@ -78,8 +79,11 @@ export default async function AgencyDashboardPage({ searchParams }: Props) {
   // 0141/0146: cadastros esperando aprovação (só a Presidência e os ADMs veem; o banco confere a identidade)
   const approver = await canApproveAccess();
   // 0148: envios para marcas esperando a decisão de quem lê (Presidência; ADMs depois do prazo)
-  const [presidencyPending, sendsPending] = approver ? await Promise.all([getPresidencyPendingCount(), getPriorApprovalPendingCount()]) : [null, null];
-  const [tp, tpa] = await Promise.all([getTranslations("access.queue.card"), getTranslations("priorApproval.card")]);
+  // 0157: gente que se cadastrou e pediu o próprio perfil ("Sou eu")
+  const [presidencyPending, sendsPending, profilesPending] = approver
+    ? await Promise.all([getPresidencyPendingCount(), getPriorApprovalPendingCount(), getProfilePendingCount()])
+    : [null, null, null];
+  const [tp, tpa, tpf] = await Promise.all([getTranslations("access.queue.card"), getTranslations("priorApproval.card"), getTranslations("access.link.card")]);
   // sem setor e sem filtro escolhido: o gestor vê todos os setores; o colaborador, as etapas dele
   const sectorToday =
     !asked && firstToday.data && firstToday.data.sectors.length === 0
@@ -109,6 +113,19 @@ export default async function AgencyDashboardPage({ searchParams }: Props) {
             <span className="type-body-sm text-fg-muted">{tp("count", { count: presidencyPending })}</span>
           </span>
           <span className="shrink-0 text-sm font-semibold text-accent-text">{tp("open")}</span>
+        </Link>
+      ) : null}
+      {profilesPending ? (
+        <Link
+          href="/agencia/aprovacoes?aba=perfis"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-accent bg-accent-soft p-4 transition-colors hover:bg-surface-hover"
+          data-testid="profile-claims-banner"
+        >
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-semibold text-fg">{tpf("title")}</span>
+            <span className="type-body-sm text-fg-muted">{tpf("count", { count: profilesPending })}</span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-accent-text">{tpf("open")}</span>
         </Link>
       ) : null}
       {sendsPending ? (
