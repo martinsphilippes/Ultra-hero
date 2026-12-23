@@ -40,6 +40,8 @@ scripts/e2e-local/down.sh    # para os processos (o banco fica até o próximo u
 `scripts/e2e-local/prioritarios.sh` roda a bateria dos fluxos que o roadmap pede para testar no banco que já está de
 pé; `--banco-novo` recria o banco antes (`up.sh`). A bateria tem de passar nas duas situações: num banco novo e rodando
 de novo no mesmo banco (cada rodada usa nomes e e-mails próprios e devolve ao estado inicial o que é compartilhado).
+O `acessos` roda por último e sozinho: ele liga a regra de e-mail dos Heros, que vale para o banco todo, e recusaria os
+cadastros dos outros testes.
 
 ```bash
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium scripts/e2e-local/prioritarios.sh --banco-novo

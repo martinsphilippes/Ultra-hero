@@ -16,7 +16,6 @@ SPECS=(
   tests/e2e/cadastro-continua-perfil.spec.ts
   tests/e2e/navegacao-perfis.spec.ts
   tests/e2e/publicar-groscove.spec.ts
-  tests/e2e/acessos.spec.ts
   tests/e2e/aprovacao-previa.spec.ts
   tests/e2e/plano-belgos.spec.ts
   tests/e2e/importacao-plano.spec.ts
@@ -24,9 +23,15 @@ SPECS=(
   tests/e2e/rotina.spec.ts
   tests/e2e/numeros-conar-entrada.spec.ts
 )
+# Liga por alguns segundos a regra de e-mail dos Heros, que vale para o banco todo: ao mesmo tempo que os outros, ela
+# recusava (como deve) os cadastros deles. Roda sozinho, depois.
+SOZINHOS=(tests/e2e/acessos.spec.ts)
 if [ "${1:-}" = "--banco-novo" ]; then
   shift
   "$ROOT/scripts/e2e-local/up.sh"
 fi
 [ "$#" -gt 0 ] || set -- --project=desktop
-exec "$ROOT/scripts/e2e-local/run.sh" "${SPECS[@]}" "$@"
+falhou=0
+"$ROOT/scripts/e2e-local/run.sh" "${SPECS[@]}" "$@" || falhou=$?
+E2E_SKIP_BUILD=1 "$ROOT/scripts/e2e-local/run.sh" "${SOZINHOS[@]}" "$@" || falhou=$?
+exit "$falhou"
