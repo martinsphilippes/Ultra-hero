@@ -37,7 +37,17 @@ type Props = {
    * link pronto para a entrega. Sem ele, nada muda.
    */
   campaign?: { id: string; caption: string; mode: "video" | "photo" | null } | null;
+  /**
+   * Publicar pela Indústria (0156): a página escolhida em /agencia/publicar. O servidor confere que a escolha não mudou
+   * em outra aba. A página da casa não é um Hero: não escolhe pilar nem abre os campos dele.
+   */
+  page?: { id: string; name: string; house: boolean } | null;
+  /** Rascunho da própria pessoa que parou no meio (foto ou vídeo já enviado): a tela abre no texto, pronta para publicar. */
+  resume?: PostResume | null;
+  /** Aparece só na escolha da foto ou do vídeo (ex.: os rascunhos da pessoa nesta página). */
+  intro?: ReactNode;
 };
+export type PostResume = { contentId: string; kind: MediaKind; title: string; caption: string; previewUrl: string | null };
 type PickSource = "photoCamera" | "videoCamera" | "gallery";
 
 type Step = "pick" | "compose" | "done";
@@ -106,7 +116,8 @@ function leavingLink(event: MouseEvent): boolean {
 // Composer de post do Hero, pensado para o celular: escolher → enviar e escrever → publicado.
 // Vídeo: o envio (tus, direto para o Cloudflare) roda em segundo plano enquanto a pessoa escreve.
 // Foto (0043): reduzida no aparelho e enviada pelo servidor ao bucket post-photos; não depende do Stream.
-export function PostComposer({ configured, photoState, defaultPillar, blockOptions, blockHrefs, campaign = null }: Props) {
+export function PostComposer({ configured, photoState, defaultPillar, blockOptions, blockHrefs, campaign = null, page = null, resume = null, intro = null }: Props) {
+  const pageId = page?.id ?? null;
   const t = useTranslations("creator.post");
   const te = useTranslations("creator.post.errors");
   const tpe = useTranslations("creator.post.photo.errors");
@@ -121,7 +132,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   // Tipo do post em andamento: os callbacks leem o ref (atual no mesmo tique); a tela, o estado.
-  const kindRef = useRef<MediaKind>("video");
+  const kindRef = useRef<MediaKind>(resume?.kind ?? "video");
   const photoRef = useRef<{ blob: Blob; mime: string } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const uploadRef = useRef<Upload | null>(null);
@@ -140,17 +151,19 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
   // descartado ou de uma tela desmontada são ignoradas.
   const generationRef = useRef(0);
 
-  const [step, setStep] = useState<Step>("pick");
-  const [kind, setKind] = useState<MediaKind>("video");
+  const [step, setStep] = useState<Step>(resume ? "compose" : "pick");
+  const [kind, setKind] = useState<MediaKind>(resume?.kind ?? "video");
   const [checking, setChecking] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [upload, setUpload] = useState<UploadState>({ state: "idle" });
+  const [previewUrl, setPreviewUrl] = useState<string | null>(resume?.previewUrl ?? null);
+  const [upload, setUpload] = useState<UploadState>({ state: resume ? "done" : "idle" });
   // primeiro envio sem a declaração de direitos (Termos do Parceiro): confirma e envia de novo
   const [rightsOpen, setRightsOpen] = useState(false);
   const [publish, setPublish] = useState<PublishState>({ state: "idle" });
-  const [title, setTitle] = useState("");
-  const [caption, setCaption] = useState(campaign?.caption ?? "");
+  const [title, setTitle] = useState(resume?.title ?? "");
+  const [caption, setCaption] = useState(resume?.caption ?? campaign?.caption ?? "");
+  // o que já está gravado no rascunho retomado: sair sem mudar o texto não perde nada
+  const [saved, setSaved] = useState({ title: resume?.title ?? "", caption: resume?.caption ?? "" });
   // 0127: nível do conteúdo e aceite de responsabilidade antes de publicar
   const [level, setLevel] = useState<ContentLevel | null>(null);
   const [responsible, setResponsible] = useState(false);
@@ -159,18 +172,24 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
   const [drafts, setDrafts] = useState<BlockDrafts>(() => emptyDrafts());
   const [blockError, setBlockError] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
-  const [contentId, setContentId] = useState<string | null>(null);
+  const [contentId, setContentId] = useState<string | null>(resume?.contentId ?? null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   // Leitor de tela ouve só mudanças de estado (e o envio a cada 25%), não cada ponto percentual.
   const [announcement, setAnnouncement] = useState("");
 
-  // Texto do tipo: a variante "photo.<chave>" quando existe, senão a do vídeo.
+  // Texto do tipo: a variante "photo.<chave>" quando existe, senão a do vídeo. Quem publica pela Indústria não tem "Meus
+  // conteúdos": os avisos de rascunho têm a variante "team.<chave>".
+  const byTeam = Boolean(page);
   const text = useCallback(
-    (k: MediaKind, key: string, values?: Record<string, string | number>) => (k === "photo" && t.has(`photo.${key}`) ? t(`photo.${key}`, values) : t(key, values)),
-    [t],
+    (k: MediaKind, key: string, values?: Record<string, string | number>) =>
+      byTeam && t.has(`team.${key}`) ? t(`team.${key}`, values) : k === "photo" && t.has(`photo.${key}`) ? t(`photo.${key}`, values) : t(key, values),
+    [t, byTeam],
   );
-  const errorText = useCallback((k: MediaKind, code: string) => (k === "photo" && tpe.has(code) ? tpe(code) : te.has(code) ? te(code) : te("generic")), [te, tpe]);
+  const errorText = useCallback(
+    (k: MediaKind, code: string) => (byTeam && t.has(`team.errors.${code}`) ? t(`team.errors.${code}`) : k === "photo" && tpe.has(code) ? tpe(code) : te.has(code) ? te(code) : te("generic")),
+    [t, te, tpe, byTeam],
+  );
   const message = useCallback((code: string) => errorText(kind, code), [errorText, kind]);
   const options = pickOptions({ videoConfigured: configured, photo: photoState });
 
@@ -237,7 +256,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
   const publishBusy = publish.state === "publishing" || publish.state === "processing";
   // Vídeo enviado e texto digitado mas ainda não publicado: título e legenda só são salvos ao
   // publicar, então sair também perde algo (o rascunho fica com o título provisório).
-  const unsavedText = step === "compose" && upload.state === "done" && publish.state === "idle" && (title.trim() !== "" || caption.trim() !== "");
+  const unsavedText = step === "compose" && upload.state === "done" && publish.state === "idle" && (title.trim() !== saved.title || caption.trim() !== saved.caption);
   const leaveMessage = uploadBusy ? text(kind, "leaveWarning") : publishBusy ? text(kind, "leaveWarningProcessing") : unsavedText ? text(kind, "leaveWarningText") : null;
   const guarding = leaveMessage !== null;
 
@@ -372,6 +391,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
     try {
       const form = new FormData();
       form.append("file", new File([picked.blob], picked.mime === "image/webp" ? "foto.webp" : "foto.jpg", { type: picked.mime }));
+      if (pageId) form.append("pageId", pageId);
       const result = await startPhotoPost(form);
       if (generation !== generationRef.current) {
         if (result.ok) void discardPhotoPost({ contentId: result.contentId }).catch(() => undefined);
@@ -388,7 +408,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
     } catch {
       if (generation === generationRef.current) updateUpload({ state: "error", error: "network" });
     }
-  }, [updateUpload]);
+  }, [updateUpload, pageId]);
 
   const beginUpload = useCallback(async () => {
     if (kindRef.current === "photo") return beginPhotoUpload();
@@ -399,7 +419,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
     let session = sessionRef.current;
     if (!session) {
       try {
-        const result = await startVideoPost({ fileSize: picked.file.size, fileName: picked.file.name, durationSec: picked.durationSec });
+        const result = await startVideoPost({ fileSize: picked.file.size, fileName: picked.file.name, durationSec: picked.durationSec, pageId });
         if (generation !== generationRef.current) return;
         if (!result.ok) {
           if (result.error === UPLOAD_RIGHTS_REQUIRED) setRightsOpen(true);
@@ -415,7 +435,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
       }
     }
     await runTus(picked.file, session.uploadUrl, generation);
-  }, [runTus, updateUpload, beginPhotoUpload]);
+  }, [runTus, updateUpload, beginPhotoUpload, pageId]);
 
   // Envio parado por rede retoma sozinho: no evento "online" (estava offline), ao voltar para a aba
   // e, com o navegador dizendo que está online (sinal fraco, timeout), por tempo.
@@ -575,6 +595,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
     setPublish({ state: "idle" });
     setTitle("");
     setCaption(campaign?.caption ?? "");
+    setSaved({ title: "", caption: "" });
     setPillar(defaultPillar);
     setDrafts(emptyDrafts());
     setBlockError(null);
@@ -610,7 +631,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
     if (failure) {
       // Nada foi apagado: a tela fica como estava (o rascunho segue em Meus conteúdos) e o envio
       // interrompido acima volta a andar.
-      toast({ title: t("discardFailed"), description: t("discardFailedDescription"), variant: "error" });
+      toast({ title: t("discardFailed"), description: text(discardedKind, "discardFailedDescription"), variant: "error" });
       if (discardedKind === "video" && (upload.state === "starting" || upload.state === "uploading")) void beginUpload();
       return;
     }
@@ -628,14 +649,14 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
     if (!contentId || !canPublish) return;
     const id = contentId;
     // bloco do pilar: rascunho vazio sai sem bloco; preenchido pela metade avisa antes de publicar
-    const blockResult = draftToBlock(pillar, drafts);
+    const blockResult = page?.house ? { ok: true as const, block: null } : draftToBlock(pillar, drafts);
     if (!blockResult.ok) {
       setBlockError(t(`blocks.errors.${blockResult.error}`));
       return;
     }
     setBlockError(null);
     // Texto congelado no toque: os campos ficam desabilitados enquanto publica/processa.
-    const payload = { contentId: id, title: trimmedTitle, caption: caption.trim(), pillar, block: blockResult.block, level: level ?? 0, responsibility: responsible };
+    const payload = { contentId: id, pageId, title: trimmedTitle, caption: caption.trim(), pillar, block: blockResult.block, level: level ?? 0, responsibility: responsible };
     stopPolling();
     setPublish({ state: "publishing" });
     setAnnouncement(t("sr.publishing"));
@@ -688,7 +709,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
           <StepHeading ref={headingRef} className="text-2xl font-bold text-fg">
             {t("doneTitle")}
           </StepHeading>
-          <p className="type-body-sm text-fg-muted">{t("doneDescription")}</p>
+          <p className="type-body-sm text-fg-muted">{page ? t(page.house ? "team.doneHouse" : "team.doneHero", { name: page.name }) : t("doneDescription")}</p>
         </div>
         <div className="flex flex-col gap-3">
           {campaign && slug ? (
@@ -706,6 +727,13 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
           <Button type="button" size="lg" variant="secondary" block leadingIcon={<Plus />} className="min-h-14" onClick={reset}>
             {t("another")}
           </Button>
+          {page ? (
+            <Button asChild size="lg" variant="ghost" block className="min-h-14">
+              <Link href="/agencia/publicar" data-testid="post-other-page">
+                {t("team.otherPage")}
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
     );
@@ -719,6 +747,7 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
         <StepHeading ref={headingRef} className="sr-only">
           {tsteps("pick")}
         </StepHeading>
+        {intro}
         {/* Avisos independentes: sem o Stream a foto continua funcionando, e vice-versa. */}
         {!configured && campaign?.mode !== "photo" && (
           <div role="status" data-testid="video-not-configured" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-fg">
@@ -855,26 +884,31 @@ export function PostComposer({ configured, photoState, defaultPillar, blockOptio
           <FormField label={t("captionLabel")} optionalLabel={t("optional")} hint={t("counter", { count: caption.length, max: CAPTION_MAX })}>
             <Textarea value={caption} maxLength={CAPTION_MAX} rows={3} placeholder={text(kind, "captionPlaceholder")} onChange={(e) => setCaption(e.target.value)} />
           </FormField>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-semibold text-fg">{t("pillarLabel")}</legend>
-            <div className="flex flex-wrap gap-2">
-              {PILLARS.map((p) => (
-                <Chip
-                  key={p}
-                  selected={pillar === p}
-                  onClick={() => {
-                    setPillar(p);
-                    setBlockError(null);
-                  }}
-                  className="min-h-12 px-5 text-base disabled:opacity-55"
-                >
-                  {tp(p)}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
-          {/* o pilar abre os campos dele (0075): Rotina não abre nada */}
-          <PillarBlockEditor pillar={pillar} drafts={drafts} onChange={setDrafts} options={blockOptions} hrefs={blockHrefs} error={blockError} disabled={publishing} />
+          {/* a página da casa (0156) publica novidade, não pilar */}
+          {page?.house ? null : (
+            <>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-semibold text-fg">{t("pillarLabel")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {PILLARS.map((p) => (
+                    <Chip
+                      key={p}
+                      selected={pillar === p}
+                      onClick={() => {
+                        setPillar(p);
+                        setBlockError(null);
+                      }}
+                      className="min-h-12 px-5 text-base disabled:opacity-55"
+                    >
+                      {tp(p)}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              {/* o pilar abre os campos dele (0075): Rotina não abre nada */}
+              <PillarBlockEditor pillar={pillar} drafts={drafts} onChange={setDrafts} options={blockOptions} hrefs={blockHrefs} error={blockError} disabled={publishing} />
+            </>
+          )}
         </fieldset>
 
         <ContentLevelPicker level={level} onLevel={setLevel} accepted={responsible} onAccepted={setResponsible} disabled={publishing} />

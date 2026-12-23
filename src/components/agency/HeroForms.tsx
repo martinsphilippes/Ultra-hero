@@ -20,7 +20,8 @@ function slugify(name: string): string {
 }
 
 // Perfil do Hero gerenciado pela agência (0070): criar (com o endereço público) ou editar texto e pilares.
-export function HeroProfileForm({ heroId, initial }: { heroId?: string; initial?: Omit<HeroValues, "slug"> & { slug?: string } }) {
+// A página da casa (0156) não é um Hero: não escolhe pilar.
+export function HeroProfileForm({ heroId, initial, house = false }: { heroId?: string; initial?: Omit<HeroValues, "slug"> & { slug?: string }; house?: boolean }) {
   const t = useTranslations("agency.heroes.form");
   const tp = useTranslations("common.pillars");
   const router = useRouter();
@@ -81,14 +82,16 @@ export function HeroProfileForm({ heroId, initial }: { heroId?: string; initial?
           />
         </FormField>
       ) : null}
-      <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-medium text-fg">{t("pillars")}</legend>
-        <div className="flex flex-wrap gap-x-4">
-          {PILLARS.map((pillar) => (
-            <Checkbox key={pillar} id={`pillar-${pillar}`} label={tp(pillar)} checked={values.pillars.includes(pillar)} onChange={(e) => togglePillar(pillar, e.target.checked)} />
-          ))}
-        </div>
-      </fieldset>
+      {house ? null : (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-sm font-medium text-fg">{t("pillars")}</legend>
+          <div className="flex flex-wrap gap-x-4">
+            {PILLARS.map((pillar) => (
+              <Checkbox key={pillar} id={`pillar-${pillar}`} label={tp(pillar)} checked={values.pillars.includes(pillar)} onChange={(e) => togglePillar(pillar, e.target.checked)} />
+            ))}
+          </div>
+        </fieldset>
+      )}
       <FormField label={t("headline")} optionalLabel={t("optional")}>
         <Input value={values.headline} maxLength={160} onChange={(e) => setValues((v) => ({ ...v, headline: e.target.value }))} />
       </FormField>

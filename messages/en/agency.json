@@ -1444,5 +1444,61 @@
       "emailInvalid": "Check the brand contact e-mail.",
       "openBrand": "Open brand"
     }
+  },
+  "publish": {
+    "title": "Publish",
+    "description": "In Onda, the post goes out as {name}. In Social, it goes out on behalf of the hero you choose.",
+    "descriptionHeroes": "The post goes out in Social, on behalf of the hero you choose.",
+    "onda": {
+      "title": "In Onda, as {name}",
+      "description": "News, campaigns and behind the scenes. The post shows in the Onda tab.",
+      "see": "See Onda",
+      "cta": "Publish in Onda",
+      "edit": "Edit the page",
+      "pageDescription": "The {name} page, which publishes in Onda. Change the photo, cover and text here.",
+      "avatarHint": "Shown on the Onda posts and on the public page."
+    },
+    "social": {
+      "title": "In Social, on behalf of a hero",
+      "description": "The post shows in Social and on the hero page. Who published it is recorded.",
+      "searchLabel": "Search a hero by name",
+      "search": "Search",
+      "failed": "We couldn’t load the heroes. Refresh the page.",
+      "noMatch": "No hero matches “{q}”",
+      "noMatchHint": "Check the name. Only heroes on the roster who already have a page show here.",
+      "empty": "No hero with a page yet",
+      "emptyHint": "Create the hero page in Roster to publish on their behalf.",
+      "clear": "Clear search",
+      "count": "{count, plural, =1 {1 hero} other {# heroes}}",
+      "countPartial": "Showing {shown} of {total} heroes. Search by name to find the others.",
+      "cta": "Publish",
+      "ctaFor": "Publish on behalf of {name}"
+    },
+    "recent": {
+      "title": "Latest posts by the team",
+      "description": "What the team published in Onda and on behalf of the heroes.",
+      "empty": "The team hasn’t published anything yet.",
+      "lineOnda": "Onda · {page} · by {author} · {date}",
+      "lineSocial": "Social · {page} · by {author} · {date}"
+    },
+    "composer": {
+      "house": "This post goes out in Onda, as {name}.",
+      "hero": "This post goes out on behalf of {name}, in Social and on the public page."
+    },
+    "drafts": {
+      "title": "Your drafts on this page",
+      "hint": "The photo or video is already uploaded. Write the text and publish.",
+      "photo": "Untitled photo",
+      "video": "Untitled video",
+      "continue": "Continue",
+      "continueNamed": "Continue “{title}”"
+    },
+    "team": {
+      "title": "Who publishes",
+      "label": "The whole team publishes",
+      "description": "On: staff members also publish in Onda and on behalf of the heroes. Off: only Managers and Admins.",
+      "savedOn": "The whole team can publish now.",
+      "savedOff": "Only Managers and Admins can publish now."
+    }
   }
 }

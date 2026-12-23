@@ -256,7 +256,8 @@
       "invalid_reference": "A chosen recipe or product is no longer available. Remove it and choose another.",
       "hero_not_active": "Your hero has not been approved yet. The post was kept as a draft; publish after approval.",
       "missing_level": "Choose the content level and accept responsibility before publishing.",
-      "invalid_level": "Choose the content level and accept responsibility before publishing."
+      "invalid_level": "Choose the content level and accept responsibility before publishing.",
+      "page_changed": "The chosen page changed in another tab. Open Publish, choose the page again and continue: what was already uploaded stays as a draft."
     },
     "photo": {
       "draftTitle": "Photo post",
@@ -376,7 +377,24 @@
       }
     },
     "backToCampaign": "Back to the campaign",
-    "publishHintLevel": "Choose the content level and accept responsibility to publish."
+    "publishHintLevel": "Choose the content level and accept responsibility to publish.",
+    "team": {
+      "doneHouse": "It’s live in Onda.",
+      "doneHero": "It’s live in Social and on {name}’s page.",
+      "otherPage": "Publish on another page",
+      "leaveWarningProcessing": "The post is being prepared. If you leave now, it stays as a draft on this page, in Publish.",
+      "leaveWarningText": "The photo or video stays as a draft on this page, in Publish, but the text you wrote will be lost.",
+      "discardFailedDescription": "Try again. Meanwhile, the draft stays on this page, in Publish.",
+      "errors": {
+        "acting_hero_required": "Open Publish, choose the page and try again.",
+        "creator_unavailable": "This page is not active.",
+        "not_a_hero": "This page is not active.",
+        "hero_not_active": "This page has not been approved yet. The post was kept as a draft; publish after approval.",
+        "review_required": "This kind of post needs a review before going live. Contact the administration.",
+        "already_published": "This post has been live before.",
+        "media_license_mismatch": "The video licence does not match the media. Discard it and upload again."
+      }
+    }
   },
   "reviews": {
     "title": "Review history",

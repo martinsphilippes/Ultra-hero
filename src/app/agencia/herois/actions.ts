@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { z } from "zod";
-import { ACTING_HERO_COOKIE, ACTING_HERO_MAX_AGE } from "@/lib/acting-hero/constants";
+import { chooseActingPage } from "@/lib/acting-hero/choose";
 import { actingClient, getActingHero } from "@/lib/acting-hero/server";
 import { agencyFail } from "@/lib/agency/errors";
 import { requireAgency } from "@/lib/agency/server";
@@ -76,18 +75,8 @@ export async function chooseHeroAction(heroId: string): Promise<Result> {
   const parsed = z.uuid().safeParse(heroId);
   if (!parsed.success) return agencyFail("invalid_input");
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("agency_act_as_hero", { p_creator: parsed.data });
-    if (error) return agencyFail(error);
-    if ((data as { id?: string } | null)?.id !== parsed.data) return agencyFail("generic");
-    (await cookies()).set(ACTING_HERO_COOKIE, parsed.data, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: ACTING_HERO_MAX_AGE,
-    });
-    return { ok: true };
+    const chosen = await chooseActingPage(parsed.data);
+    return chosen.ok ? { ok: true } : agencyFail(chosen.error);
   } catch (error) {
     return agencyFail(error);
   }

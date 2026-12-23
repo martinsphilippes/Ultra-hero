@@ -144,6 +144,8 @@ const ICONS: Record<string, LucideIcon> = {
   approvals: UserCheck,
   // Acessos: lista dos Heros e regra de e-mail (0153)
   access: KeyRound,
+  // Publicar na Onda e na Social (0156)
+  publish: SquarePlus,
 };
 
 function isActive(pathname: string, href: string, root: string) {

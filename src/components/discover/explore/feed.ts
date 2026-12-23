@@ -1,24 +1,24 @@
 import "server-only";
+import { isMissingFunction } from "@/lib/acting-hero/server";
 import { createClient } from "@/lib/supabase/server";
 import type { ExploreParams } from "./params";
-import { CONTENT_TILE_SELECT, MAX_OFFSET, pageCursor, spreadCreators, TILE_PAGE_SIZE, type ContentTileData } from "./tiles";
+import { CONTENT_TILE_SELECT, MAX_OFFSET, pageCursor, TILE_PAGE_SIZE, type ContentTileData } from "./tiles";
 
 export type SearchQuery = Omit<ExploreParams, "tab">;
 export type FeedPage = { items: ContentTileData[]; hasMore: boolean; nextOffset: number };
 
-// Uma página da grade. Sem texto: explore_feed (variedade de Heros, ordem rotacionada pela semente).
-// Com texto: search_content (relevância). Nas duas, pedimos um a mais para saber se há próxima página
-// e depois buscamos os dados dos quadros numa única query, preservando a ordem da RPC.
-export async function exploreFeedPage(query: SearchQuery, seed: number, offset: number): Promise<FeedPage> {
+// Uma página da Onda (onda_feed, 0156): só as páginas liberadas pela Groscove (a dela e as marcadas com
+// creator_profiles.onda), da novidade mais nova para a mais antiga; com texto, só o que casa com a busca. O filtro é no
+// banco: antes ele vinha depois da paginação e deixava páginas vazias no meio da rolagem. Pedimos um a mais para saber se
+// há próxima página e depois buscamos os dados dos quadros numa única query, preservando a ordem da RPC.
+export async function ondaFeedPage(query: SearchQuery, offset: number): Promise<FeedPage> {
   const supabase = await createClient();
   const safeOffset = Math.max(0, Math.min(Math.trunc(offset) || 0, MAX_OFFSET));
-  // sem filtro de acesso: o app é gratuito (0069), todo conteúdo é livre
-  const filters = { p_pillar: query.pillar, p_type: query.type, p_difficulty: query.difficulty };
   const q = query.q.trim();
 
-  const { data, error } = q
-    ? await supabase.rpc("search_content", { p_query: q, ...filters, p_limit: TILE_PAGE_SIZE + 1, p_offset: safeOffset }).select("id")
-    : await supabase.rpc("explore_feed", { ...filters, p_seed: Math.max(0, Math.trunc(seed) || 0), p_limit: TILE_PAGE_SIZE + 1, p_offset: safeOffset }).select("id");
+  const { data, error } = await supabase.rpc("onda_feed", { ...(q ? { p_query: q } : {}), p_limit: TILE_PAGE_SIZE + 1, p_offset: safeOffset }).select("id");
+  // banco ainda sem a 0156: nenhuma página está na Onda, então ela está vazia
+  if (isMissingFunction(error)) return { items: [], hasMore: false, nextOffset: safeOffset };
   if (error) throw error;
 
   const rows = data ?? [];
@@ -27,16 +27,9 @@ export async function exploreFeedPage(query: SearchQuery, seed: number, offset: 
   const ids = rows.slice(0, TILE_PAGE_SIZE).map((row) => row.id);
   if (ids.length === 0) return { items: [], hasMore: false, nextOffset: safeOffset };
 
-  // 0127: a Onda (o antigo Explorar) só mostra conteúdo das páginas liberadas pela Groscove (creator_profiles.onda)
-  const { data: tiles, error: tilesError } = await supabase
-    .from("content")
-    .select(`${CONTENT_TILE_SELECT}, onda:creator_profiles!inner(onda)`)
-    .in("id", ids)
-    .eq("onda.onda", true);
+  const { data: tiles, error: tilesError } = await supabase.from("content").select(CONTENT_TILE_SELECT).in("id", ids);
   if (tilesError) throw tilesError;
 
   const byId = new Map((tiles as unknown as ContentTileData[]).map((tile) => [tile.id, tile]));
-  const items = ids.map((id) => byId.get(id)).filter((tile): tile is ContentTileData => Boolean(tile));
-  // Com texto a ordem é por relevância; só o feed ganha o afastamento de vizinhos do mesmo Hero.
-  return { items: q ? items : spreadCreators(items), hasMore, nextOffset };
+  return { items: ids.map((id) => byId.get(id)).filter((tile): tile is ContentTileData => Boolean(tile)), hasMore, nextOffset };
 }

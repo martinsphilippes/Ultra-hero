@@ -1,4 +1,5 @@
 import "server-only";
+import { HOUSE_SLUG } from "@/lib/heroes/house";
 import { isMissingSchema } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 import { toTalentAccess, type TalentAccessInfo } from "./access";
@@ -416,7 +417,7 @@ export async function listManagers(agencyId: string): Promise<ManagerOption[]> {
 /** Heros ativos para ligar a um talento (o banco recusa quem já está em outro casting). */
 export async function listHeroOptions(): Promise<{ id: string; name: string; slug: string; avatarUrl: string | null }[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("creator_profiles").select("id, name, slug, avatar_url").eq("status", "active").order("name").limit(500);
+  const { data } = await supabase.from("creator_profiles").select("id, name, slug, avatar_url").eq("status", "active").neq("slug", HOUSE_SLUG).order("name").limit(500);
   return (data ?? []).map((c) => ({ id: c.id, name: c.name, slug: c.slug, avatarUrl: c.avatar_url }));
 }
 

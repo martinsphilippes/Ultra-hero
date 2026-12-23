@@ -32,12 +32,12 @@ export function canSeeValues(role: AgencyRole | null, platformAdmin = false): bo
 }
 
 // ---------------------------------------------------------------- menus por papel (6.2 e 6.3)
-export const AGENCY_NAV = ["dashboard", "approvals", "access", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "adRules", "notifications", "settings", "team", "finance", "history", "profile"] as const;
+export const AGENCY_NAV = ["dashboard", "publish", "approvals", "access", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "adRules", "notifications", "settings", "team", "finance", "history", "profile"] as const;
 export type AgencyNavKey = (typeof AGENCY_NAV)[number];
 
 /** Itens do menu da agência (P1a: + Pipeline para todos, o colaborador vê só os negócios dele;
  *  Configurações gestor+; Equipe só o Adm). */
-export function agencyNavKeys(role: AgencyRole | null, platformAdmin = false, opts: { groscove?: boolean; approver?: boolean } = {}): AgencyNavKey[] {
+export function agencyNavKeys(role: AgencyRole | null, platformAdmin = false, opts: { groscove?: boolean; approver?: boolean; publisher?: boolean } = {}): AgencyNavKey[] {
   // Estratégias para marcas (0111): banco de ideias mensal — todo membro propõe; Estratégia/Adm aprovam
   // Publicidade e CONAR (Fase 7, A16, D11): o resumo do guia do CONAR vale para toda a Indústria e a equipe
   const keys: AgencyNavKey[] = ["dashboard", "pipeline", "tasks", "agenda", "strategies", "casting", "brands", "adRules", "notifications"];
@@ -46,6 +46,8 @@ export function agencyNavKeys(role: AgencyRole | null, platformAdmin = false, op
   if (opts.approver) keys.splice(1, 0, "approvals", "access");
   // Heros (0070): gestor+ cria os perfis e publica em nome deles
   if (agencyCan(role, "manager", platformAdmin)) keys.splice(1, 0, "heroes");
+  // Publicar (0156): na Onda como a Indústria e na Social em nome dos Heros; toda a equipe, com a chave ligada
+  if (opts.publisher) keys.splice(1, 0, "publish");
   // Patrocínio (0085): gestor+ publica e decide; as respostas das marcas não são do colaborador
   if (agencyCan(role, "manager", platformAdmin)) keys.splice(keys.indexOf("agenda") + 1, 0, "sponsorships");
   // Onda Digital (0132): os pedidos das marcas chegam só à Groscove
@@ -87,6 +89,13 @@ export const AGENCY_ROUTE_MIN: Record<string, AgencyRole> = {
   "/agencia/historico": "admin",
   "/agencia/oportunidades": "manager",
 };
+
+/** Quem publica pela Indústria (0156; espelha publish_creator_ids no banco): Gestor+ sempre; o Colaborador, com a chave
+ *  "toda a equipe publica" ligada (agencies.team_can_publish). */
+export function canPublishForAgency(role: AgencyRole | null, teamCanPublish: boolean, platformAdmin = false): boolean {
+  if (agencyCan(role, "manager", platformAdmin)) return true;
+  return role === "staff" && teamCanPublish;
+}
 
 /** Quem mexe num negócio: gestor+ sempre; o colaborador só quando é responsável ou está na equipe dele. */
 export function canWorkDeal(role: AgencyRole | null, isOwnerOrTeam: boolean, platformAdmin = false): boolean {

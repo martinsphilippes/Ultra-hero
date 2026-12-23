@@ -33,8 +33,9 @@ export function OndaToggle({ creatorId, on }: { creatorId: string; on: boolean }
   );
 }
 
-/** Só para a Groscove: tira o conteúdo do ar (arquiva), com o motivo. */
-export function TakedownButton({ contentId }: { contentId: string }) {
+/** Tira o conteúdo do ar (arquiva), com o motivo: a Groscove, qualquer um; quem publicou pela Indústria (0156), o próprio.
+ *  afterHref = null fica na mesma tela (a lista se atualiza). */
+export function TakedownButton({ contentId, afterHref = "/inicio" }: { contentId: string; afterHref?: string | null }) {
   const t = useTranslations("contentLevel.groscove");
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -65,7 +66,8 @@ export function TakedownButton({ contentId }: { contentId: string }) {
                   const r = await takedownContentAction({ contentId, reason });
                   if (!r.ok) return setError(t(r.error === "reason_required" ? "reasonRequired" : "failed"));
                   setOpen(false);
-                  router.push("/inicio");
+                  if (afterHref) router.push(afterHref);
+                  else router.refresh();
                 })
               }
               data-testid="takedown-confirm"

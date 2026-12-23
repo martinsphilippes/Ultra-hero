@@ -6,6 +6,7 @@ import { FeedSkeleton } from "@/components/discover/home/feed/FeedSkeleton";
 import { AdRulesSocialCard } from "@/components/help/AdRulesSocialCard";
 import { HomeFeed } from "@/components/discover/home/feed/HomeFeed";
 import { HeroFinder } from "@/components/heroes/HeroFinder";
+import { PublishBar } from "@/components/publishing/PublishShortcut";
 import { getFollowContext } from "@/lib/heroes/follow-context";
 import { FEED_PARAM, FEED_TABS, feedHref, parseFeedParam, resolveFeedTab } from "@/lib/heroes/follows";
 import { getShopComingSoonState } from "@/lib/shop/coming-soon-server";
@@ -40,6 +41,12 @@ export default async function HomePage({ searchParams }: Props) {
       <Suspense fallback={null}>
         <HeroFinder />
       </Suspense>
+      {/* Publicar (0156): a equipe da Indústria escolhe a página; o Hero vai direto ao Novo post */}
+      {follow.signedIn ? (
+        <Suspense fallback={null}>
+          <PublishBar />
+        </Suspense>
+      ) : null}
       {/* Colecionáveis ao vivo (0057): destaque pequeno; sem item ao vivo ou com a loja em "Em breve" para quem vê, nada */}
       {shop.locked ? null : (
         <Suspense fallback={null}>

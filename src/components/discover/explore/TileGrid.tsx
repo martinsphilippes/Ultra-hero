@@ -11,13 +11,7 @@ import { joinSentences, readGridHistory, writeGridHistory } from "./tiles";
 
 type Props = {
   query: SearchQuery;
-  /**
-   * Semente da ordem (dia UTC); vai junto nas próximas páginas para a ordem não mudar no meio da rolagem.
-   * Fica fixa durante a vida do componente: quando muda (virada do dia, troca de idioma), o pai remonta a
-   * grade pela key, porque os lotes já carregados foram gerados com a semente e o idioma antigos.
-   */
-  seed: number;
-  /** Identidade da grade (busca + semente + idioma), a mesma usada como key pelo pai. */
+  /** Identidade da grade (busca + idioma), a mesma usada como key pelo pai: mudou, a grade remonta. */
   gridKey: string;
   nextOffset: number;
   hasMore: boolean;
@@ -54,7 +48,7 @@ const AUTO_PAGES = 5;
 
 // Rolagem infinita por offset: a ação devolve quadros renderizados no servidor e o cliente só anexa.
 // A grade é única (primeira página + lotes) para as colunas continuarem alinhadas.
-export function TileGrid({ query, seed, gridKey, nextOffset, hasMore, initialCount, children }: Props) {
+export function TileGrid({ query, gridKey, nextOffset, hasMore, initialCount, children }: Props) {
   const t = useTranslations("discover.explore.grid");
   const [batches, setBatches] = useState<Batch[]>([]);
   const [cursor, setCursor] = useState<Cursor>({ offset: nextOffset, hasMore });
@@ -91,7 +85,7 @@ export function TileGrid({ query, seed, gridKey, nextOffset, hasMore, initialCou
       setManual(!auto);
       startTransition(async () => {
         try {
-          const result = await loadMoreTiles({ ...query, seed, offset: cursor.offset });
+          const result = await loadMoreTiles({ ...query, offset: cursor.offset });
           if (!result.ok) {
             setError(t("loadMoreError"));
             return;
@@ -116,7 +110,7 @@ export function TileGrid({ query, seed, gridKey, nextOffset, hasMore, initialCou
         }
       });
     },
-    [cursor, loaded, query, say, seed, t],
+    [cursor, loaded, query, say, t],
   );
 
   // Foco no primeiro quadro do lote recém-carregado por toque.
@@ -143,7 +137,7 @@ export function TileGrid({ query, seed, gridKey, nextOffset, hasMore, initialCou
       let next: Cursor = { offset: nextOffset, hasMore };
       const restored: Batch[] = [];
       for (let page = 1; page < saved.pages && next.hasMore; page++) {
-        const result = await loadMoreTiles({ ...query, seed, offset: next.offset }).catch(() => null);
+        const result = await loadMoreTiles({ ...query, offset: next.offset }).catch(() => null);
         if (cancelled || !result || !result.ok) break;
         restored.push({ id: next.offset, nodes: result.nodes, count: result.count });
         next = { offset: result.nextOffset, hasMore: result.hasMore };

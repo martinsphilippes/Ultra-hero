@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { isUuid } from "@/lib/acting-hero/constants";
-import { actingClient, getActingHero } from "@/lib/acting-hero/server";
+import { actingClient, getActingHero, getActingPublisher } from "@/lib/acting-hero/server";
 import { getRoles, getUser, hasRole } from "@/lib/auth/session";
 import { hasHeroRole } from "@/lib/auth/talent-scope";
 import { MY_HERO_COOKIE } from "@/lib/creator-content/rules";
@@ -16,7 +16,8 @@ import type { CreatorSupabase } from "./content-insert";
 //   * "post" (Novo post): o Hero em uso (my_creator_id(); em mais de uma equipe, o escolhido: x-my-hero), ou o admin pelo
 //     Hero escolhido.
 //   * "own" (perfil de chef): só o próprio perfil, como antes; sem modo do admin.
-//   * agência (0070): no "post", o Hero dela escolhido no portal da agência (o banco confere o vínculo).
+//   * agência (0070 e 0156): no "post", a página escolhida em "Publicar" (um Hero dela ou a página da casa), para quem
+//     publica por ela: Gestor+ e, com a chave da Indústria ligada, toda a equipe (o banco confere em cada chamada).
 //   * "content" (0092, Novo conteúdo e Meus conteúdos): o admin pelo Hero escolhido, ou o creator (titular ou membro)
 //     pelo Hero dele; com mais de uma equipe, o Hero escolhido no seletor vai no cabeçalho x-my-hero e o banco só o
 //     honra para membro ativo daquela equipe (my_creator_id). "recipes": igual, sempre no Hero padrão (o Storage
@@ -32,6 +33,14 @@ export type CreatorActionContext = {
   actingFor: string | null;
 };
 
+/**
+ * A escolha da página mudou (outra aba, outro Hero) desde que a tela abriu? Quem publica por muitos nomes abre várias
+ * abas, e o cookie guarda uma escolha só: melhor parar do que publicar no nome errado (0156).
+ */
+export function pageChanged(ctx: CreatorActionContext, pageId: string | null | undefined): ActionFailure | null {
+  return pageId && pageId.toLowerCase() !== ctx.creatorId ? { ok: false, error: "page_changed" } : null;
+}
+
 export async function creatorActionContext(scope: CreatorActionScope = "manage"): Promise<CreatorActionContext | ActionFailure> {
   const user = await getUser();
   if (!user) return { ok: false, error: "unauthenticated" };
@@ -44,9 +53,9 @@ export async function creatorActionContext(scope: CreatorActionScope = "manage")
   }
   if (scope === "manage") return { ok: false, error: "forbidden" };
 
-  // agência (0070): só o Novo post (foto e vídeo), pelo Hero dela escolhido no portal da agência
+  // agência (0070 e 0156): só o Novo post (foto e vídeo), pela página escolhida em "Publicar"
   if (scope === "post" && (await hasRole("agency"))) {
-    const acting = await getActingHero();
+    const acting = await getActingPublisher();
     if (acting.status === "ok") return { ok: true, userId: user.id, creatorId: acting.hero.id, supabase: await actingClient(acting.hero.id), actingFor: acting.hero.id };
     if (!hasHeroRole(await getRoles())) return { ok: false, error: acting.status === "unavailable" ? "acting_unavailable" : "acting_hero_required" };
   }

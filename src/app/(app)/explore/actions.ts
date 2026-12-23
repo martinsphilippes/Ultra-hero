@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { DIFFICULTIES, MAX_QUERY_LENGTH } from "@/components/discover/explore/params";
-import { exploreFeedPage } from "@/components/discover/explore/feed";
+import { ondaFeedPage } from "@/components/discover/explore/feed";
 import { renderContentTiles } from "@/components/discover/explore/renderTiles";
 import { MAX_OFFSET, TILE_PAGE_SIZE } from "@/components/discover/explore/tiles";
 import { renderRecipeCards } from "@/components/recipes/catalog/renderRecipeCards";
@@ -49,8 +49,6 @@ const tilesSchema = z.object({
   pillar: z.enum(PILLARS).optional(),
   type: z.enum(CONTENT_TYPES).optional(),
   difficulty: z.enum(DIFFICULTIES).optional(),
-  // A semente vem do cliente para a página seguinte continuar a MESMA ordem da primeira (virada de dia no meio da rolagem não repete nem pula).
-  seed: z.number().int().min(0).max(2_147_483_647),
   offset: z.number().int().min(0).max(MAX_OFFSET),
 });
 
@@ -61,8 +59,8 @@ export async function loadMoreTiles(input: LoadMoreTilesInput): Promise<Result<{
   const parsed = tilesSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {
-    const { offset, seed, ...query } = parsed.data;
-    const page = await exploreFeedPage({ ...query, q: query.q.trim() }, seed, offset);
+    const { offset, ...query } = parsed.data;
+    const page = await ondaFeedPage({ ...query, q: query.q.trim() }, offset);
     return { ok: true, nodes: renderContentTiles(page.items), count: page.items.length, hasMore: page.hasMore, nextOffset: page.nextOffset };
   } catch (error) {
     return fail(error);

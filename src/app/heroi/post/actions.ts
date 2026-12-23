@@ -13,7 +13,7 @@ import { isMissingSchema, rpcErrorCode, type LocaleCode, type Pillar } from "@/l
 import { getStreamProvider, thumbnailPath } from "@/lib/video";
 import { failFrom, type ActionFailure } from "../_lib/action-utils";
 import { insertCreatorContent } from "../_lib/content-insert";
-import { creatorActionContext, type CreatorActionContext } from "../_lib/creator-action";
+import { creatorActionContext, pageChanged, type CreatorActionContext } from "../_lib/creator-action";
 import { setDraftSlug } from "../_lib/draft-slug";
 import { checkStreamVideo, providerFailure, readVideoUploadConfigured } from "../_lib/video-post";
 import { schedulePushDispatch } from "@/lib/push/schedule";
@@ -35,10 +35,13 @@ const startSchema = z.object({
   fileSize: z.number().int().positive().max(MAX_POST_BYTES),
   fileName: z.string().max(255).optional().default(""),
   durationSec: z.number().nonnegative().max(86_400).nullable().optional().default(null),
+  // a página em que a tela abriu (0156): a Indústria publica por muitas, e a escolha pode ter mudado em outra aba
+  pageId: z.uuid().nullish(),
 });
 
 const publishSchema = z.object({
   contentId: z.uuid(),
+  pageId: z.uuid().nullish(),
   title: z.string().trim().min(1).max(TITLE_MAX),
   caption: z.string().trim().max(CAPTION_MAX).optional().default(""),
   pillar: z.enum(PILLAR_VALUES),
@@ -81,7 +84,7 @@ async function abandonUpload(admin: Admin, uid: string, contentId?: string) {
   await deleteProviderVideo(admin, uid);
 }
 
-export async function startVideoPost(input: { fileSize: number; fileName?: string; durationSec?: number | null }): Promise<StartResult> {
+export async function startVideoPost(input: { fileSize: number; fileName?: string; durationSec?: number | null; pageId?: string | null }): Promise<StartResult> {
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) {
     const tooBig = typeof input?.fileSize === "number" && input.fileSize > MAX_POST_BYTES;
@@ -93,6 +96,8 @@ export async function startVideoPost(input: { fileSize: number; fileName?: strin
 
   const ctx = await creatorActionContext("post");
   if (!ctx.ok) return ctx;
+  const changed = pageChanged(ctx, parsed.data.pageId);
+  if (changed) return changed;
   const { supabase, creatorId, userId } = ctx;
   // Termos do Parceiro (0068): quem envia (Hero, ou a agência no admin pelo Hero) confirma os direitos antes
   if (!(await hasUploadRights(supabase, userId))) return { ok: false, error: UPLOAD_RIGHTS_REQUIRED };
@@ -182,7 +187,7 @@ async function loadOwnContent(ctx: CreatorActionContext, contentId: string): Pro
   return data as OwnDraft;
 }
 
-export async function publishVideoPost(input: { contentId: string; title: string; caption?: string; pillar: Pillar; block?: PillarBlock | null; level: number; responsibility: boolean }): Promise<PublishResult> {
+export async function publishVideoPost(input: { contentId: string; pageId?: string | null; title: string; caption?: string; pillar: Pillar; block?: PillarBlock | null; level: number; responsibility: boolean }): Promise<PublishResult> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) {
     const first = parsed.error.issues[0]?.path[0];
@@ -192,6 +197,8 @@ export async function publishVideoPost(input: { contentId: string; title: string
 
   const ctx = await creatorActionContext("post");
   if (!ctx.ok) return ctx;
+  const changed = pageChanged(ctx, parsed.data.pageId);
+  if (changed) return changed;
   const { supabase, creatorId } = ctx;
 
   const content = await loadOwnContent(ctx, contentId);

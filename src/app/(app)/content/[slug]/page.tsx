@@ -55,7 +55,7 @@ import { listMyHeroesAll } from "@/app/heroi/_lib/creator";
 import { creatorContentHref } from "@/lib/creator-content/rules";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
-import { getProfile, getUser } from "@/lib/auth/session";
+import { getProfile, getUser, hasRole } from "@/lib/auth/session";
 import { loadContentBrandChips, loadContentRecommended, loadContentSmartTags } from "@/lib/brands/queries";
 import { supabaseBaseUrl } from "@/lib/avatar/paths";
 import { loadLocalizedBody } from "@/lib/catalog/localized-body";
@@ -167,6 +167,11 @@ export default async function ContentPage({ params, searchParams }: PageProps) {
   const myRoleOnHero =
     user && content.creator_id ? ((await listMyHeroesAll()).find((h) => h.id === content.creator_id)?.role ?? null) : null;
   const groscoveAdmin = user ? (await supabase.rpc("is_groscove_admin")).data === true : false;
+  // 0156: quem publicou pela Indústria tira do ar o próprio post (o banco confere de novo)
+  const publishedByMe =
+    user && !groscoveAdmin && (await hasRole("agency"))
+      ? Boolean((await supabase.from("content").select("id").eq("id", content.id).eq("created_by", user.id).maybeSingle()).data)
+      : false;
   const uiLocale = locale as Locale;
   const wantsLocalization = content.source_locale !== uiLocale;
 
@@ -465,8 +470,8 @@ export default async function ContentPage({ params, searchParams }: PageProps) {
                       {myRoleOnHero === "owner" ? <ArchiveContentButton contentId={content.id} afterHref="/heroi/conteudos" /> : null}
                     </>
                   ) : null}
-                  {/* 0127: a Groscove tira do ar conteúdo fora do padrão */}
-                  {groscoveAdmin ? <TakedownButton contentId={content.id} /> : null}
+                  {/* 0127: a Groscove tira do ar conteúdo fora do padrão; 0156: quem publicou, o próprio post */}
+                  {groscoveAdmin || publishedByMe ? <TakedownButton contentId={content.id} /> : null}
                 </>
               ) : null}
               {isRecipe ? <RecipeShareButtons title={title} path={path} canPrint={Boolean(recipeOpen && structured)} /> : null}

@@ -106,6 +106,7 @@
   "backToProfile": "Profile",
   "agency": {
     "dashboard": "Home",
+    "publish": "Publish",
     "approvals": "Approvals",
     "access": "Access",
     "heroes": "Heroes",

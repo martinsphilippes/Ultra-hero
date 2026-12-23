@@ -33,7 +33,7 @@
   },
   "explore": {
     "title": "Onda",
-    "description": "Lo que está pasando: solo las páginas liberadas por Groscove (portales, la propia Groscove y Heroes elegidos).",
+    "description": "Novedades, campañas y detrás de escena de Groscove.",
     "recipesDescription": "Recetas de los chefs con búsqueda por nombre, chef o ingrediente y filtros.",
     "search": {
       "label": "Buscar contenidos",
@@ -44,7 +44,9 @@
       "emptyTitle": "Nada encontrado",
       "emptyDescription": "Prueba otras palabras o quita algunos filtros.",
       "clearAllAction": "Borrar búsqueda",
-      "resultsHeading": "Resultados"
+      "resultsHeading": "Resultados",
+      "nothingYetTitle": "Todavía no hay nada en la Onda",
+      "nothingYetDescription": "Lo que publique Groscove aparece aquí."
     },
     "grid": {
       "loading": "Cargando más publicaciones…",
@@ -199,7 +201,8 @@
         "sourceApi": "API oficial",
         "sourceTeam": "informado por el equipo",
         "itemLabel": "{network} de {handle}: {numbers}. Datos del {date}, {source}."
-      }
+      },
+      "backOnda": "Onda"
     },
     "libraries": {
       "title": "Bibliotecas de {name}",
@@ -231,5 +234,9 @@
     },
     "notFoundTitle": "Hero no encontrado",
     "notFoundDescription": "La dirección puede haber cambiado o el perfil ya no está activo."
+  },
+  "publish": {
+    "bar": "Publicar foto o video",
+    "button": "Publicar"
   }
 }

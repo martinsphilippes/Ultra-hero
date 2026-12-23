@@ -113,6 +113,8 @@ export const PORTAL_LINKS: Record<Portal, readonly PortalLink[]> = {
   // Agência (0064): o menu é filtrado pelo papel no servidor (agencyNavKeys; só o Adm vê Equipe).
   agency: [
     { key: "dashboard", href: "/agencia" },
+    // Publicar (0156): na Onda como a Indústria e na Social em nome dos Heros; toda a equipe, com a chave ligada
+    { key: "publish", href: "/agencia/publicar" },
     // Aprovação de cadastros (0141/0146): a fila só aparece para a Presidência e os ADMs
     { key: "approvals", href: "/agencia/aprovacoes" },
     // Acessos (0153): lista dos Heros (quem entrou, último acesso, app) e a regra de e-mail por perfil; os mesmos que aprovam

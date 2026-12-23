@@ -10,6 +10,7 @@ import { RevokeInvitationButton } from "@/components/admin-ops/StatusActions";
 import { Badge, PageHeader } from "@/components/ui";
 import { formatDateTime } from "@/i18n/format";
 import { getLocale } from "@/i18n/server";
+import { HOUSE_SLUG } from "@/lib/heroes/house";
 import { getInvitesEnabled } from "@/lib/invitations/flag";
 import { isAdminInviteRole, type AdminInviteRole } from "@/lib/invitations/rules";
 import { createClient } from "@/lib/supabase/server";
@@ -81,7 +82,7 @@ export default async function AdminInvitationsPage({ searchParams }: { searchPar
   const withPro = withAgency.error ? await listQuery(`${base}, professional_id`) : withAgency;
   const [{ data, error, count }, creatorsRes, sellersRes, creatorRolesRes, tr] = await Promise.all([
     withPro.error ? listQuery(base) : Promise.resolve(withPro),
-    supabase.from("creator_profiles").select("id, name, user_id, slug, avatar_url").order("name"),
+    supabase.from("creator_profiles").select("id, name, user_id, slug, avatar_url").neq("slug", HOUSE_SLUG).order("name"),
     supabase.from("seller_organizations").select("id, name").order("name"),
     // pessoas com papel creator (para a equipe do Hero); o admin lê todos os papéis
     supabase.from("role_assignments").select("user_id").eq("role", "creator").is("revoked_at", null).limit(500),

@@ -17,11 +17,6 @@ export function pageCursor(rowCount: number, offset: number, pageSize: number = 
   return { hasMore: rowCount > pageSize && nextOffset <= MAX_OFFSET, nextOffset };
 }
 
-/** Semente do feed: muda uma vez por dia (UTC) para a ordem rotacionar sem quebrar a paginação. */
-export function daySeed(now: Date = new Date()): number {
-  return Math.floor(now.getTime() / 86_400_000);
-}
-
 /** Placeholder da marca para o pilar (capa ausente ou que não carregou). */
 export function coverFallback(pillar: Pillar): string {
   return `/placeholders/cover-${pillar}-1.svg`;
@@ -48,22 +43,6 @@ export function tileLabel({ title, creator, type, restriction }: TileLabelParts)
   return [title, creator, type, restriction].filter((part): part is string => Boolean(part && part.trim())).join(" · ");
 }
 
-// A RPC garante no máximo um post por Hero em cada rodada, mas na fronteira entre rodadas o último
-// de uma e o primeiro da outra podem ser do mesmo Hero. Este passe, só dentro da página (não muda
-// quais itens vêm em cada offset, só a ordem local), afasta vizinhos repetidos quando há alternativa.
-export function spreadCreators<T extends { id: string; creator: { slug: string } | null }>(items: T[]): T[] {
-  const out = [...items];
-  const key = (item: T) => item.creator?.slug ?? `#${item.id}`;
-  for (let i = 1; i < out.length; i++) {
-    if (key(out[i]) !== key(out[i - 1])) continue;
-    const j = out.findIndex((item, index) => index > i && key(item) !== key(out[i - 1]));
-    if (j === -1) break;
-    const [moved] = out.splice(j, 1);
-    out.splice(i, 0, moved);
-  }
-  return out;
-}
-
 export type ContentTileData = Pick<
   ContentCardData,
   "id" | "slug" | "title" | "cover_url" | "pillar" | "type" | "access_level" | "creator" | "source_locale"
@@ -81,7 +60,7 @@ export type GridHistory = { key: string; pages: number; slug: string | null };
 
 const HISTORY_FIELD = "exploreGrid";
 
-/** Lê o estado salvo para esta grade (mesma busca, semente e idioma); null se não houver ou não bater. */
+/** Lê o estado salvo para esta grade (mesma busca e idioma); null se não houver ou não bater. */
 export function readGridHistory(state: unknown, key: string): GridHistory | null {
   if (!state || typeof state !== "object") return null;
   const raw = (state as Record<string, unknown>)[HISTORY_FIELD];

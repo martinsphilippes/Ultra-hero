@@ -256,7 +256,8 @@
       "invalid_reference": "Uma receita ou produto escolhido não está mais disponível. Remova e escolha outro.",
       "hero_not_active": "Seu Hero ainda não foi aprovado. O post ficou guardado como rascunho; publique depois da aprovação.",
       "missing_level": "Escolha o nível do conteúdo e aceite a responsabilidade antes de publicar.",
-      "invalid_level": "Escolha o nível do conteúdo e aceite a responsabilidade antes de publicar."
+      "invalid_level": "Escolha o nível do conteúdo e aceite a responsabilidade antes de publicar.",
+      "page_changed": "A página escolhida mudou em outra aba. Abra Publicar, escolha a página de novo e continue: o que já foi enviado fica como rascunho."
     },
     "photo": {
       "draftTitle": "Post com foto",
@@ -376,7 +377,24 @@
       }
     },
     "backToCampaign": "Voltar para a campanha",
-    "publishHintLevel": "Escolha o nível do conteúdo e aceite a responsabilidade para publicar."
+    "publishHintLevel": "Escolha o nível do conteúdo e aceite a responsabilidade para publicar.",
+    "team": {
+      "doneHouse": "Já está na Onda.",
+      "doneHero": "Já está na Social e na página de {name}.",
+      "otherPage": "Publicar em outra página",
+      "leaveWarningProcessing": "O post está sendo preparado. Se sair agora, ele fica como rascunho nesta página, em Publicar.",
+      "leaveWarningText": "A foto ou o vídeo fica como rascunho nesta página, em Publicar, mas o texto que você escreveu se perde.",
+      "discardFailedDescription": "Tente de novo. Enquanto isso, o rascunho continua nesta página, em Publicar.",
+      "errors": {
+        "acting_hero_required": "Abra Publicar, escolha a página e tente de novo.",
+        "creator_unavailable": "Esta página não está ativa.",
+        "not_a_hero": "Esta página não está ativa.",
+        "hero_not_active": "Esta página ainda não foi aprovada. O post ficou como rascunho; publique depois da aprovação.",
+        "review_required": "Este tipo de post precisa de revisão antes de ir ao ar. Fale com a administração.",
+        "already_published": "Este post já esteve no ar.",
+        "media_license_mismatch": "A licença do vídeo não combina com a mídia. Descarte e envie de novo."
+      }
+    }
   },
   "reviews": {
     "title": "Histórico de revisões",

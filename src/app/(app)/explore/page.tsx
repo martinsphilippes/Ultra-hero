@@ -11,6 +11,7 @@ import { SearchForm } from "@/components/discover/explore/SearchForm";
 import { SearchResults } from "@/components/discover/explore/SearchResults";
 import { CardsSkeleton, TilesSkeleton } from "@/components/discover/SectionSkeleton";
 import { UrlTabs } from "@/components/discover/UrlTabs";
+import { PublishOndaButton } from "@/components/publishing/PublishShortcut";
 import { RecipeCatalog } from "@/components/recipes/catalog/RecipeCatalog";
 import { RecipeCatalogSkeleton } from "@/components/recipes/catalog/RecipeCatalogSkeleton";
 import { RecipeSearchForm } from "@/components/recipes/catalog/RecipeFilters";
@@ -64,7 +65,7 @@ export default async function ExplorePage({ searchParams }: Props) {
   return (
     <ShopComingSoonGate section="explore" nextPath="/explore">
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={recipes ? t("recipesDescription") : t("description")} eyebrow={t("eyebrow")}>
+      <PageHeader title={t("title")} description={recipes ? t("recipesDescription") : t("description")} eyebrow={t("eyebrow")} actions={recipes ? null : <PublishOndaButton />}>
         {recipes ? <RecipeSearchForm params={recipes} base="/explore" fixed={RECIPES_FIXED} idPrefix="explore-recipes" /> : <SearchForm params={params} />}
       </PageHeader>
 

@@ -8,6 +8,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { agencyCan } from "@/lib/agency/roles";
 import { requireAgency } from "@/lib/agency/server";
+import { TeamPublishingSwitch } from "@/components/publishing/PublishButtons";
+import { teamCanPublish } from "@/lib/publishing/server";
 import { agencyPaymentSettings, agencyRates } from "@/lib/finance/queries";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AgencySettingsPage() {
   const ctx = await requireAgency("manager");
   const isAdmin = agencyCan(ctx.role, "admin", ctx.platformAdmin);
-  const [t, tr, tf, tp, rate, payment, tpr] = await Promise.all([
+  const [t, tr, tf, tp, rate, payment, tpr, teamPublishing, tpb] = await Promise.all([
     getTranslations("agency.settings"),
     getTranslations("roadmap.catalog"),
     getTranslations("agency.finance"),
@@ -30,6 +32,8 @@ export default async function AgencySettingsPage() {
     isAdmin ? agencyRates(ctx.agency.id) : Promise.resolve(null),
     isAdmin ? agencyPaymentSettings(ctx.agency.id) : Promise.resolve(null),
     getTranslations("projectRoom.settings"),
+    isAdmin ? teamCanPublish(ctx.agency.id) : Promise.resolve(null),
+    getTranslations("agency.publish.team"),
   ]);
   return (
     <div className="flex flex-col gap-6">
@@ -72,6 +76,15 @@ export default async function AgencySettingsPage() {
           initial={{ name: ctx.agency.name, timezone: ctx.agency.timezone, relationshipAlertDays: ctx.agency.relationshipAlertDays, contactEmail: ctx.agency.contactEmail }}
         />
       </section>
+      {/* 0156: quem publica na Onda e na Social; sem a migração (null), a chave não aparece */}
+      {isAdmin && teamPublishing !== null ? (
+        <section aria-labelledby="agency-publishing" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4" data-testid="agency-publishing">
+          <h2 id="agency-publishing" className="type-h3 text-fg">
+            {tpb("title")}
+          </h2>
+          <TeamPublishingSwitch initial={teamPublishing} label={tpb("label")} description={tpb("description")} locked={ctx.agency.isDemo} />
+        </section>
+      ) : null}
       {isAdmin && rate !== null ? (
         <section aria-labelledby="agency-rate" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4" data-testid="agency-rate">
           <div className="flex flex-col gap-1">

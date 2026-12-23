@@ -2690,6 +2690,7 @@ export type Database = {
           level: string | null;
           segments: string[];
           onda: boolean;
+          house_agency_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2718,6 +2719,7 @@ export type Database = {
           level?: string | null;
           segments?: string[];
           onda?: boolean;
+          house_agency_id?: string | null;
         };
         Update: {
           avatar_url?: string | null;
@@ -2745,6 +2747,7 @@ export type Database = {
           level?: string | null;
           segments?: string[];
           onda?: boolean;
+          house_agency_id?: string | null;
         };
         Relationships: [];
       };
@@ -7341,6 +7344,7 @@ export type Database = {
           timezone: string;
           updated_at: string;
           email_domains: string[];
+          team_can_publish: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -7359,6 +7363,7 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           email_domains?: string[];
+          team_can_publish?: boolean;
         };
         Update: {
           platform_calendar_editor?: boolean;
@@ -7376,6 +7381,7 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           email_domains?: string[];
+          team_can_publish?: boolean;
         };
         Relationships: [];
       };
@@ -13803,6 +13809,16 @@ isOneToOne: false
       hero_avatar_set: { Args: { p_url: string }; Returns: string };
       confirm_upload_rights: { Args: { p_version: string }; Returns: undefined };
       acting_hero_id: { Args: Record<PropertyKey, never>; Returns: string };
+      acting_publisher_id: { Args: Record<PropertyKey, never>; Returns: string };
+      acting_publish_only: { Args: Record<PropertyKey, never>; Returns: boolean };
+      agency_team_publishing_set: { Args: { p_agency: string; p_on: boolean }; Returns: boolean };
+      can_publish_as: { Args: { p_creator: string }; Returns: boolean };
+      publish_creator_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
+      onda_feed: {
+        Args: { p_limit?: number; p_offset?: number; p_query?: string };
+        Returns: Database["public"]["Tables"]["content"]["Row"][];
+        SetofOptions: { from: "*"; to: "content"; isOneToOne: false; isSetofReturn: true };
+      };
       admin_act_as_hero: { Args: { p_creator: string }; Returns: Json };
       admin_advance_transport: {
         Args: { p_minutes?: number };

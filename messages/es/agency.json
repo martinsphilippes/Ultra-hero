@@ -1444,5 +1444,61 @@
       "emailInvalid": "Revisa el e-mail del contacto de la marca.",
       "openBrand": "Abrir la marca"
     }
+  },
+  "publish": {
+    "title": "Publicar",
+    "description": "En la Onda, el post sale como {name}. En la Social, sale en nombre del Hero que elijas.",
+    "descriptionHeroes": "El post sale en la Social, en nombre del Hero que elijas.",
+    "onda": {
+      "title": "En la Onda, como {name}",
+      "description": "Novedades, campañas y detrás de escena. El post aparece en la pestaña Onda.",
+      "see": "Ver la Onda",
+      "cta": "Publicar en la Onda",
+      "edit": "Editar la página",
+      "pageDescription": "La página {name}, que publica en la Onda. Aquí cambias la foto, la portada y el texto.",
+      "avatarHint": "Aparece en los posts de la Onda y en la página pública."
+    },
+    "social": {
+      "title": "En la Social, en nombre de un Hero",
+      "description": "El post aparece en la Social y en la página del Hero. Queda registrado quién publicó.",
+      "searchLabel": "Buscar Hero por nombre",
+      "search": "Buscar",
+      "failed": "No se pudieron cargar los Heros. Actualiza la página.",
+      "noMatch": "Ningún Hero con “{q}”",
+      "noMatchHint": "Revisa el nombre. Aquí solo aparecen los Heros del casting que ya tienen página.",
+      "empty": "Todavía no hay Heros con página",
+      "emptyHint": "Crea la página del Hero en el Casting para publicar en su nombre.",
+      "clear": "Borrar búsqueda",
+      "count": "{count, plural, =1 {1 Hero} other {# Heros}}",
+      "countPartial": "Mostrando {shown} de {total} Heros. Busca por nombre para encontrar a los demás.",
+      "cta": "Publicar",
+      "ctaFor": "Publicar en nombre de {name}"
+    },
+    "recent": {
+      "title": "Últimas publicaciones del equipo",
+      "description": "Lo que el equipo publicó en la Onda y en nombre de los Heros.",
+      "empty": "El equipo todavía no publicó nada.",
+      "lineOnda": "Onda · {page} · por {author} · {date}",
+      "lineSocial": "Social · {page} · por {author} · {date}"
+    },
+    "composer": {
+      "house": "Este post sale en la Onda, como {name}.",
+      "hero": "Este post sale en nombre de {name}, en la Social y en la página pública."
+    },
+    "drafts": {
+      "title": "Tus borradores en esta página",
+      "hint": "La foto o el video ya se envió. Falta escribir y publicar.",
+      "photo": "Foto sin título",
+      "video": "Video sin título",
+      "continue": "Continuar",
+      "continueNamed": "Continuar “{title}”"
+    },
+    "team": {
+      "title": "Quién publica",
+      "label": "Todo el equipo publica",
+      "description": "Activado: los Colaboradores también publican en la Onda y en nombre de los Heros. Desactivado: solo Gestores y Adm.",
+      "savedOn": "Ahora todo el equipo publica.",
+      "savedOff": "Ahora solo publican Gestores y Adm."
+    }
   }
 }
