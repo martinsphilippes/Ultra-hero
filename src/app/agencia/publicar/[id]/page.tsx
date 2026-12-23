@@ -75,8 +75,10 @@ export default async function PublishComposerPage({ params, searchParams }: Prop
       <PageHeader title={t("title")} description={house ? tp("composer.house", { name: acting.hero.name }) : tp("composer.hero", { name: acting.hero.name })} backHref="/agencia/publicar" backLabel={tp("title")} />
       {!house && page && needsImageAuthorization(page) ? <ImageAuthorizationNotice audience="agency" compact /> : null}
       {/* receitas e vínculos de produto não são da Indústria (0045): o atalho leva à página pública do Hero */}
+      {/* a chave vem do endereço, e não do rascunho achado: ao publicar, ele deixa de ser rascunho, a página se atualiza e a
+          tela não pode recomeçar do zero (sumia o "Publicado!", e a pessoa podia publicar de novo) */}
       <PostComposer
-        key={resume?.contentId ?? "novo"}
+        key={chosen ?? "novo"}
         configured={configured}
         photoState={photoState}
         defaultPillar={defaultPillar}

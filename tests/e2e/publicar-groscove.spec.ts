@@ -219,6 +219,9 @@ test("parou no meio: o rascunho continua de onde estava", async ({ browser }) =>
   await expect(page.getByLabel(/Título/)).toHaveValue("");
   await page.waitForLoadState("networkidle");
   await writeAndPublish(page, T_DRAFT);
+  // a confirmação fica na tela depois que a página se atualiza sozinha (o rascunho deixou de existir)
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("heading", { name: "Publicado!" })).toBeVisible();
   await page.goto(`/agencia/publicar/${HERO.creator}`);
   await expect(page.getByTestId("publish-drafts")).toHaveCount(0);
   await page.context().close();

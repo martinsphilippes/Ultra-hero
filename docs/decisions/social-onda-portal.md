@@ -93,8 +93,8 @@ batismo não era achado e criava uma segunda página. Quem aprovava a conta não
 
 ## Ordem em produção
 
-1. Publicar o site. Ele tolera o banco sem as duas migrações: quem já publica em nome dos Heros (Gestor e Adm) segue
-   publicando, e o que depende delas (a equipe toda, a página da casa na Onda e ligar contas) só aparece depois.
+1. Publicar o site. Ele tolera o banco sem as duas migrações: o admin da plataforma segue publicando em nome dos Heros, e o
+   que depende delas (a equipe publicar, a página da casa na Onda e ligar contas) só funciona depois.
 2. Aplicar logo em seguida a 0156 e depois a 0157.
 
 Conferido em 23/12/2026 com o banco local parado na 0155: 212 telas abertas por perfil no site publicado e no novo. As
