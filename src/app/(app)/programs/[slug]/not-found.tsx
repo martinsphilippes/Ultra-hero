@@ -1,7 +1,7 @@
 import { Compass } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
-import { Button, EmptyState } from "@/components/ui";
+import { OndaExitButton } from "@/components/discover/OndaExit";
+import { EmptyState } from "@/components/ui";
 
 // Programa inexistente ou não publicado (RLS).
 export default async function ProgramNotFound() {
@@ -12,11 +12,7 @@ export default async function ProgramNotFound() {
         icon={<Compass />}
         title={t("notFoundTitle")}
         description={t("notFoundDescription")}
-        action={
-          <Button asChild variant="primary">
-            <Link href="/explore">{t("backToExplore")}</Link>
-          </Button>
-        }
+        action={<OndaExitButton>{t("backToExplore")}</OndaExitButton>}
       />
     </div>
   );

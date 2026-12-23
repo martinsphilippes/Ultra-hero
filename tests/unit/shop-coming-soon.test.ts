@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { countdownParts, isShopComingSoon, isShopComingSoonDisabled, pad2, resolveShopOpensAt, SHOP_OPENS_AT, shopHomeHref, shopLockedFor } from "@/lib/shop/coming-soon";
+import { countdownParts, isShopComingSoon, isShopComingSoonDisabled, ondaExit, pad2, resolveShopOpensAt, SHOP_OPENS_AT, shopHomeHref, shopLockedFor } from "@/lib/shop/coming-soon";
 
 const OPEN = Date.parse("2027-01-01T03:00:00Z");
 
@@ -74,6 +74,20 @@ describe("Coming soon da loja (Comprar) e da Onda", () => {
   it("aba padrão: Colecionáveis no modo, Loja depois", () => {
     expect(shopHomeHref(true)).toBe("/shop/colecionaveis");
     expect(shopHomeHref(false)).toBe("/shop");
+  });
+
+  it("tela sem conteúdo e voltar de um link: a Social enquanto a Onda está fechada para quem vê, a Onda depois", () => {
+    expect(ondaExit(true)).toEqual({ href: "/inicio", social: true });
+    expect(ondaExit(true, "/explore?tab=receitas")).toEqual({ href: "/inicio", social: true });
+    expect(ondaExit(false)).toEqual({ href: "/explore", social: false });
+    expect(ondaExit(false, "/explore?tab=receitas")).toEqual({ href: "/explore?tab=receitas", social: false });
+  });
+
+  it("nenhuma tela de não encontrado ou de erro manda direto para a Onda", () => {
+    const app = path.join(process.cwd(), "src/app");
+    const exits = readdirSync(app, { recursive: true, encoding: "utf8" }).filter((f) => /(^|\/)(not-found|error)\.tsx$/.test(f));
+    expect(exits.length).toBeGreaterThan(5);
+    for (const f of exits) expect(readFileSync(path.join(app, f), "utf8"), f).not.toMatch(/\bhref="\/explore/);
   });
 
   it("a Social está aberta (22/12/2026); a Onda espera a data, com a equipe Groscove entrando antes", () => {

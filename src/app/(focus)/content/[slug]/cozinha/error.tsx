@@ -4,10 +4,11 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect } from "react";
 import { Button, ErrorState } from "@/components/ui";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 
 type Props = { error: Error & { digest?: string }; reset: () => void };
 
-// Erro do Modo Cozinha (fora da casca do app): tenta de novo ou volta ao Explorar.
+// Erro do Modo Cozinha (fora da casca do app): tenta de novo ou volta ao início.
 export default function CookModeError({ error, reset }: Props) {
   const tc = useTranslations("common.actions");
   useEffect(() => {
@@ -21,7 +22,7 @@ export default function CookModeError({ error, reset }: Props) {
           digest={error.digest}
           action={
             <Button asChild variant="ghost">
-              <Link href="/explore">{tc("goHome")}</Link>
+              <Link href={SOCIAL_TAB}>{tc("goHome")}</Link>
             </Button>
           }
         />

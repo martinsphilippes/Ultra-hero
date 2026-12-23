@@ -1,6 +1,7 @@
 import { ChevronRight, Flame, Moon, Sun } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { OndaExitButton } from "@/components/discover/OndaExit";
 import { heroComparisonScreen } from "@/components/heroes/HeroComparison";
 import { Button } from "@/components/ui";
 import { ScreenCards, type Screen, type ScreenCard } from "@/components/ui/screen-cards";
@@ -87,7 +88,21 @@ export async function TodayHub({ view, evolution, hideWatch = false, compare = t
         </div>
       ),
     },
-    { id: "programas", title: t("programs.title"), body: <ContinuePrograms suggestions={evolution.suggestions} bare /> },
+    {
+      id: "programas",
+      title: t("programs.title"),
+      body: (
+        <ContinuePrograms
+          suggestions={evolution.suggestions}
+          emptyAction={
+            <OndaExitButton ondaHref="/explore?tab=programas" size="sm">
+              {t("programs.emptyCta")}
+            </OndaExitButton>
+          }
+          bare
+        />
+      ),
+    },
     ...(comparison ? [{ id: "comparacao", ...comparison }] : []),
   ];
 

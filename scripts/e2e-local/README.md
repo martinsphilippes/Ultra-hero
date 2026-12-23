@@ -61,7 +61,7 @@ PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium E2E_SKIP_BUILD=1 scripts/e2e-
 | Aprovação prévia | `aprovacao-previa` | fila do Jon, prazo de 24 h e substituição pelos ADMs (D2, D3, D4) |
 | Negociação | `negociacao` | aba no negócio, campos obrigatórios e quem vê os valores (D5) |
 | Agenda | `rotina` | rotina de segunda a sexta como modelo editável (D10) |
-| Navegação | `navegacao-perfis`, `numeros-conar-entrada` | as três abas, achar Heros pela Social, menu por cargo na Indústria, escolha de portais e aba Portal (também na barra do celular), parceira Belgos, portal alheio pelo endereço |
+| Navegação | `navegacao-perfis`, `troca-de-tela`, `numeros-conar-entrada` | as três abas, achar Heros pela Social, menu por cargo na Indústria, escolha de portais e aba Portal (também na barra do celular), parceira Belgos, portal alheio pelo endereço, botões que saem de tela sem conteúdo (Social enquanto a Onda está fechada), tela nova no topo no celular |
 | Publicar | `publicar-groscove` | toda a equipe publica na Onda e em nome dos Heros, rascunho, página trocada em outra aba, tirar do ar, chave da Indústria (0156) |
 | Lista de Heros | `heros-todos` | todos os Heros com Todos, Brasil e EUA, busca nos dois países, lista que continua ao rolar, aviso de quem está sem página, Novo Hero com a página já marcada, buscas da equipe (0158) |
 

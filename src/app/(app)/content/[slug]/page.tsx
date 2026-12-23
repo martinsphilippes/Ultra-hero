@@ -10,6 +10,7 @@ import { BrandStrip } from "@/components/brands/BrandStrip";
 import { RecommendedProducts } from "@/components/brands/RecommendedProducts";
 import { SmartTagLayer } from "@/components/brands/SmartTagLayer";
 import { ContentCard } from "@/components/catalog";
+import { OndaBackLink } from "@/components/discover/OndaExit";
 import {
   DisclaimerBanner,
   displayTimeZone,
@@ -30,7 +31,6 @@ import {
 } from "@/components/content";
 import { FeedbackWidget } from "@/components/feedback/FeedbackWidget";
 import { ReportBlockActions } from "@/components/moderation/ReportBlockActions";
-import { BackLink } from "@/components/ui/back-link";
 import { recipeCategoryOptions } from "@/components/recipes/catalog/RecipeCatalog";
 import { RecipeGate } from "@/components/recipes/RecipeGate";
 import { RecipeKitchenEntry } from "@/components/recipes/kitchen/RecipeKitchenEntry";
@@ -354,9 +354,7 @@ export default async function ContentPage({ params, searchParams }: PageProps) {
 
       {/* Cabeçalho com capa */}
       <header className="flex flex-col gap-5">
-        <BackLink href={isRecipe ? "/explore?tab=receitas" : "/explore"} className="print:hidden">
-          {t("backToExplore")}
-        </BackLink>
+        <OndaBackLink ondaHref={isRecipe ? "/explore?tab=receitas" : undefined} className="print:hidden" />
         {playerOnTop && videoProps ? (
           <div className="print:hidden" data-testid="content-top-player">
             <VideoBody {...videoProps} part="player" />

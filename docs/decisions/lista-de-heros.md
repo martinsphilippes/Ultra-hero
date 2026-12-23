@@ -2,8 +2,8 @@
 
 Pedido do responsável em 23/12/2026, feito na branch `claude/gallant-allen-mokfui`. Migração:
 `0158_todos_os_heros.sql`. Cenários de banco: `S158` em `supabase/tests/rls_scenarios.sql`. Unitários: `heros-todos` e
-`hero-categories`. E2E: `heros-todos`, `hero-categories`, `hero-follows` e `hero-cover` (Supabase local, ver
-`scripts/e2e-local/README.md`).
+`hero-categories`. E2E: `heros-todos`, `hero-categories`, `hero-follows`, `hero-cover` e `troca-de-tela` (Supabase local,
+ver `scripts/e2e-local/README.md`).
 
 ## O que foi pedido e o que foi decidido
 
@@ -12,6 +12,8 @@ Pedido do responsável em 23/12/2026, feito na branch `claude/gallant-allen-mokf
 | 1 | "tem que aparecer todos os heros, igual como ja aparece na aba Casting" | Todo Hero do casting ganha página pública e entra na lista do app, com o mesmo cartão do Portal. |
 | 1 | "tem que ter a divisão Brasil e EUA" | Seletor Todos, Brasil e EUA no topo da lista, com o número de cada um. |
 | 2 | "na aba Casting Troca o nome de Casting para Heros" | Menu, título, abas e textos dizem "Heros". O item que já se chamava "Heros" passou a "Páginas dos Heros". |
+| 3 | "Publica todos e coloca tambem as paginas sem autorização" | As 835 páginas vão ao ar juntas, também as de quem não autorizou a imagem. Nenhuma fica fora do Google. |
+| 4 | "E com as duas correções" | Nenhum botão leva mais à Onda fechada, e trocar de tela no celular abre a tela nova no topo. |
 
 ## Por que faltavam Heros
 
@@ -75,16 +77,18 @@ Os textos da tela de edição e da política de privacidade acompanham. Em produ
 - Criar as páginas não manda aviso nem e-mail a ninguém.
 - Para tirar do ar só estas páginas, o cabeçalho da migração traz a regra. A ficha no casting não muda.
 
-### O risco, para o responsável decidir antes de publicar
+### Decisão de publicar sem autorização
 
-São artistas de gravadoras, 755 deles internacionais, sem contato, contrato nem autorização de imagem registrados. Uma
-página pública com foto e "Seguir" pode parecer que a pessoa faz parte do app ou é representada pela Groscove. Isso pesa
-em pedido de retirada de imagem e na revisão da App Store e do Google Play.
+O responsável decidiu em 23/12/2026 publicar todos, sem esperar as autorizações e sem tirar ninguém do Google.
 
-Alternativas, se o responsável preferir:
+O risco apresentado antes da decisão continua valendo. São artistas de gravadoras, 755 deles internacionais, sem contato,
+contrato nem autorização de imagem registrados. Uma página pública com foto e "Seguir" pode parecer que a pessoa faz parte
+do app ou é representada pela Groscove. Isso pesa em pedido de retirada de imagem e na revisão da App Store e do Google
+Play.
 
-1. Publicar agora só os 80 do Brasil (`casting_publish_pages('groscove', 'BR')`) e os demais conforme as autorizações.
-2. Publicar todos e manter fora do Google as páginas sem autorização (`noindex`).
+Se alguém pedir para sair, um administrador abre a pessoa em Administração › Heros e usa "Suspender", com a justificativa: a
+página some da lista e do ar, e o registro fica na auditoria. Para tirar todas de uma vez, a regra está no cabeçalho da
+migração. A ficha no casting não muda.
 
 ## Ordem em produção
 
@@ -101,9 +105,29 @@ Alternativas, se o responsável preferir:
   Rogan e "Dasha" com o de outra pessoa.
 - Decidir se arquivar um Hero no Portal também tira a página dele do ar. Hoje a página continua.
 
-## Encontrado no caminho, sem mudança aqui
+## Duas correções que foram junto
 
-- No celular, trocar de tela pelo menu do Portal com a página rolada, ou entrar com senha, abre a tela nova no meio, não no
-  topo. A tela de carregamento é curta, o Next entende que o topo já está visível e não rola. Vale para telas que esta
-  mudança não toca, como Marcas.
-- Os botões "voltar" de um post e o de "Conteúdo não encontrado" levam à Onda, que fica fechada ao público até 01/01/2027.
+### Botões que levavam à Onda fechada
+
+A Onda abre ao público em 01/01/2027. Quem abria um link que não existe mais, ou voltava de um post aberto por link, caía no
+"Em breve". Agora esses botões perguntam se a Onda está aberta para quem vê (`ondaExit`, em `src/lib/shop/coming-soon.ts`):
+
+| Onde | Com a Onda fechada | Com a Onda aberta (e hoje, para a equipe Groscove) |
+| --- | --- | --- |
+| Conteúdo, programa ou lista que não existe | "Ir para a Social" | Onda |
+| Voltar de um post, programa, lista ou da página da Groscove abertos por link | Social | Onda |
+| Favoritos, receitas, lista de compras, evolução e programas ainda vazios | "Ir para a Social" | Onda |
+| Telas de erro | Social ou busca de Heros | igual |
+
+Ninguém precisa mexer em nada no dia 01/01/2027: a troca segue a mesma data da Onda. Links que são da própria Onda, como "Ver
+tudo" em receitas parecidas, continuam apontando para ela.
+
+### Tela nova abre no topo
+
+No celular, trocar de tela com a página rolada, ou entrar com senha, abria a tela nova no meio. A tela de carregamento é
+curta, o navegador encosta a rolagem no fim dela, o Next entende que o topo já está visível e não rola. Quando o conteúdo
+chega, a posição antiga volta.
+
+A regra fica num lugar só, `NavHistory`, montado em todas as telas: mudou a tela, vai ao topo. Ficam de fora o voltar do
+navegador (a pessoa retorna ao ponto em que estava), os endereços com âncora e as abas da agenda, que trocam só o miolo
+(`data-keep-scroll`). No app das lojas quem cuida disso continua sendo `NativeGestures`.

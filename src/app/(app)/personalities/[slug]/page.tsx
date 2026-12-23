@@ -9,12 +9,14 @@ import { HeroCollectibleBanner } from "@/components/collectibles/HeroCollectible
 import { HeroCoverImage } from "@/components/creator/HeroCoverImage";
 import { TILE_GRID } from "@/components/discover/grid";
 import { InlineError } from "@/components/discover/InlineError";
+import { OndaBackLink } from "@/components/discover/OndaExit";
 import { HeroBio } from "@/components/discover/personalities/HeroBio";
 import { HeroPageViewTracker } from "@/components/discover/personalities/HeroPageViewTracker";
 import { HeroPublicNumbers } from "@/components/discover/personalities/HeroPublicNumbers";
 import { LibraryHighlights } from "@/components/discover/personalities/LibraryHighlights";
 import { FollowButton } from "@/components/heroes/FollowButton";
 import { AvatarQuickEdit } from "@/components/creator/AvatarQuickEdit";
+import { HEROES_PATH } from "@/lib/auth/safe-next";
 import { getAvatarPhotoState } from "@/lib/avatar/availability";
 import { supabaseBaseUrl } from "@/lib/avatar/paths";
 import { getUser } from "@/lib/auth/session";
@@ -114,7 +116,7 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
       {/* visita à página do Hero (0061): contador por dia, sem a pessoa */}
       <HeroPageViewTracker creatorId={creator.id} />
       {/* volta para a tela anterior do app; aberto de fora, cai na lista de Heros (a página da casa, na Onda) */}
-      <BackLink href={house ? "/explore" : "/personalities"}>{t(house ? "backOnda" : "back")}</BackLink>
+      {house ? <OndaBackLink /> : <BackLink href={HEROES_PATH}>{t("back")}</BackLink>}
       {/* 0127: só a Groscove vê — põe ou tira esta página da Onda (a da casa está sempre) */}
       {ondaAdmin && !house ? (
         <div className="flex justify-end">

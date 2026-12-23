@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Bookmark, ChefHat, Heart, History, ListChecks } from "lucide-react";
 import { RemoveFromListButton } from "@/components/discover/explore/RemoveFromListButton";
+import { OndaExitButton } from "@/components/discover/OndaExit";
 import { UrlTabs } from "@/components/discover/UrlTabs";
 import { RecipeCard } from "@/components/recipes/catalog/RecipeCard";
 import { RECIPE_GRID } from "@/components/recipes/catalog/grid";
@@ -90,11 +91,7 @@ export default async function RecipeCollectionPage({ searchParams }: SearchParam
           icon={<Heart />}
           title={t("saved.emptyTitle")}
           description={t("saved.emptyDescription")}
-          action={
-            <Button asChild variant="primary">
-              <Link href="/explore">{t("saved.emptyCta")}</Link>
-            </Button>
-          }
+          action={<OndaExitButton>{t("saved.emptyCta")}</OndaExitButton>}
         />
       </div>
     ) : (
@@ -174,9 +171,9 @@ export default async function RecipeCollectionPage({ searchParams }: SearchParam
           title={t("lists.emptyTitle")}
           description={t("lists.emptyDescription")}
           action={
-            <Button asChild variant="secondary">
-              <Link href="/explore?tab=listas">{t("lists.manage")}</Link>
-            </Button>
+            <OndaExitButton variant="secondary" ondaHref="/explore?tab=listas">
+              {t("lists.manage")}
+            </OndaExitButton>
           }
         />
       </div>

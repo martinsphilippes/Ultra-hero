@@ -4,7 +4,7 @@ import { CircleCheck, Compass } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { completeContent } from "@/app/(app)/content/actions";
 import { useActionError, useCompletionFeedback } from "@/components/library/useCompletionFeedback";
 import { Badge, Button, EmptyState, useToast } from "@/components/ui";
@@ -17,7 +17,15 @@ const PLACEHOLDER_COVER = "/placeholders/cover-routine-1.svg";
 // "Continue seus programas": os próximos passos obrigatórios dos programas ativos, que antes
 // ficavam no Hoje. Mesma ação de concluir (completeContent → mesma RPC e o mesmo feedback de
 // sequência); o estado "feito" é otimista e a revalidação do servidor confirma.
-export function ContinuePrograms({ suggestions, bare = false }: { suggestions: ProgramSuggestion[]; /** Tela do card Evolução: sem moldura e sem título (o título é o da tela). */ bare?: boolean }) {
+type Props = {
+  suggestions: ProgramSuggestion[];
+  /** Botão de quem ainda não tem programa: a Onda ou, enquanto ela está fechada, a Social (OndaExitButton). */
+  emptyAction: ReactNode;
+  /** Tela do card Evolução: sem moldura e sem título (o título é o da tela). */
+  bare?: boolean;
+};
+
+export function ContinuePrograms({ suggestions, emptyAction, bare = false }: Props) {
   const t = useTranslations("me.today.programs");
   const { toast } = useToast();
   const announce = useCompletionFeedback();
@@ -71,11 +79,7 @@ export function ContinuePrograms({ suggestions, bare = false }: { suggestions: P
             icon={<Compass />}
             title={t("empty")}
             description={t("emptyDescription")}
-            action={
-              <Button asChild variant="primary" size="sm">
-                <Link href="/explore?tab=programas">{t("emptyCta")}</Link>
-              </Button>
-            }
+            action={emptyAction}
           />
         </div>
       ) : (

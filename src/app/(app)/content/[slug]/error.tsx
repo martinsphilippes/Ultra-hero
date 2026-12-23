@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect } from "react";
 import { Button, ErrorState } from "@/components/ui";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 
 type Props = { error: Error & { digest?: string }; reset: () => void };
 
@@ -20,7 +21,7 @@ export default function ContentError({ error, reset }: Props) {
         digest={error.digest}
         action={
           <Button asChild variant="ghost">
-            <Link href="/explore">{tc("goHome")}</Link>
+            <Link href={SOCIAL_TAB}>{tc("goHome")}</Link>
           </Button>
         }
       />

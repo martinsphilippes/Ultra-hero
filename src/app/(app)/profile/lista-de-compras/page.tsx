@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { ShoppingBasket } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { loadShoppingList } from "@/components/recipes/shopping/load-shopping-list";
 import { ShoppingListView } from "@/components/recipes/shopping/ShoppingListView";
 import { loadUnitLabels } from "@/components/recipes/view/RecipeView";
-import { Button, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { OndaExitButton } from "@/components/discover/OndaExit";
+import { EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { SHOPPING_LIST_PATH } from "@/lib/recipes/shopping";
 import { createClient } from "@/lib/supabase/server";
@@ -45,11 +45,7 @@ export default async function ShoppingListPage() {
             icon={<ShoppingBasket />}
             title={unavailable ? t("unavailable.title") : t("empty.title")}
             description={unavailable ? t("unavailable.description") : t("empty.description")}
-            action={
-              <Button asChild variant="primary">
-                <Link href="/explore?tab=receitas">{t("empty.cta")}</Link>
-              </Button>
-            }
+            action={<OndaExitButton ondaHref="/explore?tab=receitas">{t("empty.cta")}</OndaExitButton>}
           />
         </div>
       </div>

@@ -6,6 +6,7 @@ import { Award, BookOpen, CheckCircle2, ChefHat, Compass, Download, Dumbbell, Fi
 import { AchievementsGrid, type AchievementRow } from "@/components/me/AchievementsGrid";
 import { ActivityStrip } from "@/components/me/ActivityStrip";
 import { isValidTimeZone, localDateIn, longestRun } from "@/components/me/dates";
+import { OndaExitButton } from "@/components/discover/OndaExit";
 import { Badge, Button, EmptyState, PageHeader, PillarBadge, ProgressBar } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatRelativeTime } from "@/i18n/format";
@@ -136,11 +137,7 @@ export default async function EvolutionPage() {
             icon={<Compass />}
             title={t("empty.title")}
             description={t("empty.description")}
-            action={
-              <Button asChild variant="primary">
-                <Link href="/explore">{t("empty.cta")}</Link>
-              </Button>
-            }
+            action={<OndaExitButton>{t("empty.cta")}</OndaExitButton>}
           />
         </div>
       ) : null}

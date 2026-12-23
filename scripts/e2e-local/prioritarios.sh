@@ -2,7 +2,7 @@
 # Bateria dos fluxos prioritários (Roadmap Belgos + Groscove v2, item 10 / Fase 8, e o pedido de 22/12/2026) no Supabase
 # local: cadastro, login e ligação ao perfil que já existe, aprovações (de cadastro e prévia), publicar pela equipe,
 # lista de Heros (todos, Brasil e EUA), tarefas e anexos do plano, importação, notificações, negociação, agenda,
-# números/CONAR/entrada e navegação por perfil.
+# números/CONAR/entrada, navegação por perfil e troca de tela (saídas da Onda fechada e rolagem no celular).
 # Ver o mapa em scripts/e2e-local/README.md.
 #
 #   scripts/e2e-local/prioritarios.sh                 roda no banco que já está de pé (segunda rodada inclusive)
@@ -16,6 +16,7 @@ SPECS=(
   tests/e2e/cadastro-aprovacao.spec.ts
   tests/e2e/cadastro-continua-perfil.spec.ts
   tests/e2e/navegacao-perfis.spec.ts
+  tests/e2e/troca-de-tela.spec.ts
   tests/e2e/publicar-groscove.spec.ts
   tests/e2e/heros-todos.spec.ts
   tests/e2e/aprovacao-previa.spec.ts

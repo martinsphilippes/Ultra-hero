@@ -8,6 +8,7 @@
 //   SHOP_COMING_SOON_DISABLED=1         → desliga o modo na hora (kill switch)
 
 // A data e a contagem são as do lançamento (src/lib/launch.ts): a loja e o teaser da /conheca contam a mesma data.
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 import { LAUNCH_AT, LAUNCH_TIMEZONE, resolveLaunchAt } from "@/lib/launch";
 
 export { countdownParts, pad2, type CountdownParts } from "@/lib/launch";
@@ -44,6 +45,18 @@ export function isShopComingSoon(now: number | Date = Date.now(), env: Env = def
 /** Loja trancada para quem vê: modo ativo e a pessoa não é admin da plataforma. */
 export function shopLockedFor(input: { comingSoon: boolean; isAdmin: boolean }): boolean {
   return input.comingSoon && !input.isAdmin;
+}
+
+export type OndaExit = {
+  href: string;
+  /** Vai para a Social: o botão diz isso no lugar do texto da Onda. */
+  social: boolean;
+};
+
+/** Botão que tira a pessoa de uma tela solta (voltar de um link, não encontrado, lista vazia) e levava à Onda: enquanto ela
+ *  está fechada para quem vê, leva à Social. */
+export function ondaExit(locked: boolean, ondaHref = "/explore"): OndaExit {
+  return locked ? { href: SOCIAL_TAB, social: true } : { href: ondaHref, social: false };
 }
 
 /** Aba padrão de Comprar: Colecionáveis enquanto o modo vale para quem vê; depois, a Loja de sempre. */

@@ -4,10 +4,11 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect } from "react";
 import { Button, ErrorState } from "@/components/ui";
+import { HEROES_PATH } from "@/lib/auth/safe-next";
 
 type Props = { error: Error & { digest?: string }; reset: () => void };
 
-// Limite de erro do grupo (app): cobre o Início e rotas sem error.tsx próprio.
+// Limite de erro do grupo (app): cobre a Social e rotas sem error.tsx próprio. A saída é a busca de Heros, aberta a todos.
 export default function AppError({ error, reset }: Props) {
   const tc = useTranslations("common.actions");
   useEffect(() => {
@@ -20,7 +21,7 @@ export default function AppError({ error, reset }: Props) {
         digest={error.digest}
         action={
           <Button asChild variant="ghost">
-            <Link href="/explore">{tc("search")}</Link>
+            <Link href={HEROES_PATH}>{tc("search")}</Link>
           </Button>
         }
       />

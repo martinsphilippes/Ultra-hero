@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ListChecks } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { EntryCard } from "@/components/catalog";
@@ -9,10 +8,12 @@ import { ListActions } from "@/components/discover/explore/ListActions";
 import { RemoveFromListButton } from "@/components/discover/explore/RemoveFromListButton";
 import { CARD_GRID } from "@/components/discover/grid";
 import { InlineError } from "@/components/discover/InlineError";
-import { Button, EmptyState, PageHeader } from "@/components/ui";
+import { OndaExitButton } from "@/components/discover/OndaExit";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { formatRelativeTime } from "@/i18n/format";
 import { getLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
+import { getOndaExit } from "@/lib/shop/coming-soon-server";
 import { isMissingMixedListsError, LIST_ITEM_SELECT, LIST_ITEM_SELECT_LEGACY, toListEntries, type ListItemRow } from "@/lib/library/list-items";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ListPage({ params }: Params) {
   const { id } = await params;
   await requireUser(`/explore/lists/${id}`);
-  const [list, t, locale] = await Promise.all([loadList(id), getTranslations("discover.explore.lists"), getLocale()]);
+  const [list, t, tn, locale, exit] = await Promise.all([loadList(id), getTranslations("discover.explore.lists"), getTranslations("nav.tabs"), getLocale(), getOndaExit(LISTS_HREF)]);
   if (!list) notFound();
 
   const supabase = await createClient();
@@ -54,9 +55,9 @@ export default async function ListPage({ params }: Params) {
       <PageHeader
         title={list.name}
         description={`${t("items", { count: items.length })} · ${t("updated", { when: formatRelativeTime(list.updated_at, locale) })}`}
-        backHref={LISTS_HREF}
-        backLabel={t("backToLists")}
-        actions={<ListActions listId={list.id} name={list.name} size="md" afterDeleteHref={LISTS_HREF} />}
+        backHref={exit.href}
+        backLabel={exit.social ? tn("home") : t("backToLists")}
+        actions={<ListActions listId={list.id} name={list.name} size="md" afterDeleteHref={exit.href} />}
       />
 
       {error ? (
@@ -67,11 +68,7 @@ export default async function ListPage({ params }: Params) {
             icon={<ListChecks />}
             title={t("listEmptyTitle")}
             description={`${t("mixHint")} ${t("listEmptyDescription")}`}
-            action={
-              <Button asChild variant="secondary">
-                <Link href="/explore">{t("browseContent")}</Link>
-              </Button>
-            }
+            action={<OndaExitButton variant="secondary">{t("browseContent")}</OndaExitButton>}
           />
         </div>
       ) : (

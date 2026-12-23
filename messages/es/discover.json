@@ -208,8 +208,7 @@
         "sourceApi": "API oficial",
         "sourceTeam": "informado por el equipo",
         "itemLabel": "{network} de {handle}: {numbers}. Datos del {date}, {source}."
-      },
-      "backOnda": "Onda"
+      }
     },
     "libraries": {
       "title": "Bibliotecas de {name}",
