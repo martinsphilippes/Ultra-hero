@@ -107,8 +107,11 @@ mostra 1.105 Heros, 349 do Brasil e 756 dos EUA.
 - As autorizações de imagem, começando por quem vai aparecer nas capturas das lojas.
 - Trocar a foto do Jonathas Groscove, o primeiro cartão da lista: a do documento traz a marca d'água da Getty Images. Já
   estava no ar antes desta mudança.
-- Conferir nomes do documento das gravadoras que parecem trocados: "41" com o Instagram de Sum 41, "Joe" com o de Joe
-  Rogan e "Dasha" com o de outra pessoa.
+- Conferir o Instagram de oito fichas do documento das gravadoras. O nome e o Instagram são de pessoas diferentes, e pela
+  gravadora o provável é que o errado seja o Instagram: "41" (@sum41), "Joe" (@joerogan), "Dasha" (@da_astafieva), "Dylan"
+  (@bobdylan), "Nelly" (@nellyfurtado), "Robi" (@robin.gibb), "V.I.C." (@villagersofioanninacity) e "Jon B"
+  (@_disparition_). A página pública não mostra o Instagram e nenhuma das oito tem número de seguidores. Corrigir antes de
+  ligar a leitura automática dos números (0154), que traria os da pessoa errada.
 - Decidir se arquivar um Hero no Portal também tira a página dele do ar. Hoje a página continua.
 
 ## Duas correções que foram junto
