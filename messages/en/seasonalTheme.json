@@ -121,7 +121,7 @@
     "windowMissing": "Incomplete period: set start and end (or link an event).",
     "areas": "Where it shows",
     "area": {
-      "app": "App (Hero, Social, Explore, Shop, Profile)",
+      "app": "App (Social, Onda, heroes, shop and Profile)",
       "portals": "Hero, industry and brand portals",
       "institutional": "Sign-in, sign-up and institutional page"
     },

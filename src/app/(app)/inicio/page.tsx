@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { ShopComingSoonGate } from "@/components/commerce/coming-soon/ShopComingSoonGate";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LiveHighlight } from "@/components/collectibles/LiveHighlight";
 import { FeedSkeleton } from "@/components/discover/home/feed/FeedSkeleton";
 import { AdRulesSocialCard } from "@/components/help/AdRulesSocialCard";
 import { HomeFeed } from "@/components/discover/home/feed/HomeFeed";
+import { HeroFinder } from "@/components/heroes/HeroFinder";
 import { getFollowContext } from "@/lib/heroes/follow-context";
 import { FEED_PARAM, FEED_TABS, feedHref, parseFeedParam, resolveFeedTab } from "@/lib/heroes/follows";
+import { getShopComingSoonState } from "@/lib/shop/coming-soon-server";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,27 +16,37 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("home") };
 }
 
-// Início: feed infinito de posts dos Heros, um abaixo do outro, como no Instagram. No celular a capa
-// vai de borda a borda; no computador o feed fica numa coluna central. Logado, "Seguindo | Todos"
-// no topo (?feed=…); o padrão é "Seguindo" para quem segue ao menos um Hero.
+// Social: onde o app abre (22/12/2026; aberta antes da loja e da Onda). No topo, achar Heros (busca e fileira); embaixo,
+// o feed infinito de posts dos Heros, um abaixo do outro, como no Instagram. No celular a capa vai de borda a borda; no
+// computador o feed fica numa coluna central. Logado, "Seguindo | Todos" (?feed=…); o padrão é "Seguindo" para quem
+// segue ao menos um Hero.
 type Props = { searchParams: Promise<{ [FEED_PARAM]?: string | string[] }> };
 
 export default async function HomePage({ searchParams }: Props) {
   const params = await searchParams;
-  const [t, th, tf, follow] = await Promise.all([getTranslations("discover.common"), getTranslations("discover.home.feed"), getTranslations("follows.feed"), getFollowContext()]);
+  const [t, th, tf, follow, shop] = await Promise.all([
+    getTranslations("discover.common"),
+    getTranslations("discover.home.feed"),
+    getTranslations("follows.feed"),
+    getFollowContext(),
+    getShopComingSoonState(),
+  ]);
   const tab = resolveFeedTab({ param: parseFeedParam(params[FEED_PARAM]), followCount: follow.following.size, available: follow.available, signedIn: follow.signedIn });
   const showTabs = follow.available && follow.signedIn;
 
-  // coming soon (mesma data e regra da aba Comprar): conteúdo desfocado por baixo, ampulheta e contagem por cima; admin vê normal
   return (
-    <ShopComingSoonGate section="social" nextPath="/inicio">
-    <div className="-mx-gutter flex flex-col gap-8 md:mx-auto md:w-full md:max-w-[470px]">
+    <div className="-mx-gutter flex flex-col gap-6 md:mx-auto md:w-full md:max-w-[470px]">
       <h1 className="sr-only">{th("title")}</h1>
-      {/* Colecionáveis ao vivo (0057): destaque pequeno no topo; sem item ao vivo, nada */}
       <Suspense fallback={null}>
-        <LiveHighlight />
+        <HeroFinder />
       </Suspense>
-      {/* Publicidade e CONAR (Fase 7, A16, D11): lembrete para a Indústria, a equipe e os Heros quando a área abrir */}
+      {/* Colecionáveis ao vivo (0057): destaque pequeno; sem item ao vivo ou com a loja em "Em breve" para quem vê, nada */}
+      {shop.locked ? null : (
+        <Suspense fallback={null}>
+          <LiveHighlight />
+        </Suspense>
+      )}
+      {/* Publicidade e CONAR (Fase 7, A16, D11): lembrete para a Indústria, a equipe e os Heros */}
       {follow.signedIn ? (
         <Suspense fallback={null}>
           <AdRulesSocialCard />
@@ -74,6 +85,5 @@ export default async function HomePage({ searchParams }: Props) {
       </Suspense>
       <p className="type-caption px-gutter text-fg-subtle md:px-0">{t("educationalNote")}</p>
     </div>
-    </ShopComingSoonGate>
   );
 }

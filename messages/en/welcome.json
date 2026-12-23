@@ -26,21 +26,17 @@
     "app": {
       "title": "Welcome to Groscove Ultra",
       "steps": {
-        "heroes": {
-          "title": "Heroes",
-          "body": "Follow athletes, chefs and experts and see up close how they live."
-        },
         "social": {
           "title": "Social",
-          "body": "Like, comment and keep up with the people you follow."
+          "body": "Photos and videos from the heroes. Like, comment and follow the ones you admire."
+        },
+        "heroes": {
+          "title": "Heroes",
+          "body": "Find any hero by name with the search at the top of Social."
         },
         "explore": {
-          "title": "Explore",
-          "body": "Discover workouts, recipes and programs based on what you like."
-        },
-        "shop": {
-          "title": "Shop",
-          "body": "A store and collectibles signed by the heroes are coming soon."
+          "title": "Onda",
+          "body": "The news Groscove publishes."
         }
       }
     },

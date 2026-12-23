@@ -26,21 +26,17 @@
     "app": {
       "title": "Boas-vindas ao Groscove Ultra",
       "steps": {
-        "heroes": {
-          "title": "Heros",
-          "body": "Siga atletas, chefs e especialistas e veja de perto como eles vivem."
-        },
         "social": {
           "title": "Social",
-          "body": "Curta, comente e acompanhe as novidades de quem você segue."
+          "body": "Fotos e vídeos dos Heros. Curta, comente e siga quem você admira."
+        },
+        "heroes": {
+          "title": "Heros",
+          "body": "Ache qualquer Hero pelo nome, na busca do topo da Social."
         },
         "explore": {
-          "title": "Explorar",
-          "body": "Descubra treinos, receitas e programas pelo que você gosta."
-        },
-        "shop": {
-          "title": "Comprar",
-          "body": "Loja e colecionáveis assinados pelos Heros chegam em breve."
+          "title": "Onda",
+          "body": "As novidades que a Groscove publica."
         }
       }
     },

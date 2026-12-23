@@ -12,6 +12,8 @@
 //   soon (/shop, /cart, /checkout: o aviso da loja é o protagonista ali); nos navegadores de E2E (cookie uh-e2e).
 //   Fluxo de cadastro (/login, /primeiro-acesso, /onboarding) fica fora dos layouts que montam o card.
 
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
+
 export const WELCOME_AREAS = ["app", "heroi", "marca", "agencia"] as const;
 export type WelcomeArea = (typeof WELCOME_AREAS)[number];
 
@@ -36,7 +38,6 @@ export type WelcomeIcon =
   | "users"
   | "heart"
   | "compass"
-  | "shoppingBag"
   | "handshake"
   | "calendar"
   | "wallet"
@@ -54,11 +55,11 @@ export type WelcomeStep = { key: string; icon: WelcomeIcon };
 // 3–5 passos por área (textos em welcome.areas.<área>.steps.<key>.title/body); o último passo ("Mais novidades em
 // breve.") é igual para todos e não entra aqui.
 export const WELCOME_STEPS: Record<WelcomeArea, readonly WelcomeStep[]> = {
+  // as abas do app (22/12/2026): Social, onde também se acham os Heros, e Onda; o Portal tem o seu próprio card
   app: [
-    { key: "heroes", icon: "users" },
     { key: "social", icon: "heart" },
+    { key: "heroes", icon: "users" },
     { key: "explore", icon: "compass" },
-    { key: "shop", icon: "shoppingBag" },
   ],
   heroi: [
     { key: "opportunities", icon: "handshake" },
@@ -91,7 +92,7 @@ export function welcomeStepCount(area: WelcomeArea): number {
 /** Parâmetro que reabre o card ("Como funciona"). */
 export const WELCOME_OPEN_PARAM = "como-funciona";
 
-const AREA_HOME: Record<WelcomeArea, string> = { app: "/personalities", heroi: "/heroi", marca: "/marca", agencia: "/agencia" };
+const AREA_HOME: Record<WelcomeArea, string> = { app: SOCIAL_TAB, heroi: "/heroi", marca: "/marca", agencia: "/agencia" };
 
 /** Link "Como funciona" de uma área. */
 export function welcomeHref(area: WelcomeArea): string {

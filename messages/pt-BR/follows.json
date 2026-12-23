@@ -33,7 +33,7 @@
     "countOne": "Você segue 1 Hero.",
     "countOther": "Você segue {n} Heros.",
     "emptyTitle": "Você ainda não segue nenhum Hero",
-    "emptyDescription": "Na aba Hero, toque em Seguir nos Heros que inspiram você.",
+    "emptyDescription": "Ache os Heros na Social e toque em Seguir.",
     "emptyCta": "Ver Heros",
     "listLabel": "Heros que você segue",
     "openHero": "Ver perfil de {name}",

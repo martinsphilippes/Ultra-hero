@@ -7,8 +7,9 @@ import { PushRegistrar } from "@/components/push/PushRegistrar";
 import { IconButton } from "@/components/ui/icon-button";
 import { getSessionSummary } from "@/lib/auth/session";
 import { getNativeApp } from "@/lib/native-app/server";
+import { HEROES_PATH } from "@/lib/auth/safe-next";
 import { getMyPortalItems } from "@/lib/portals/server";
-import { isShopComingSoon, shopLockedFor } from "@/lib/shop/coming-soon";
+import { getOndaComingSoonState } from "@/lib/shop/coming-soon-server";
 import { resolveTheme, THEME_COOKIE } from "@/lib/theme/constants";
 import { BottomNav, TopNavLinks } from "./AppNav";
 import { portalNavHref } from "./nav-items";
@@ -20,18 +21,17 @@ import { UserMenu } from "./UserMenu";
 
 // Casca do consumidor: barra superior (md+), conteúdo e barra inferior (mobile).
 export async function AppShell({ children }: { children: ReactNode }) {
-  const [session, cookieStore, t, ta, nativeApp, portals] = await Promise.all([
+  const [session, cookieStore, t, ta, nativeApp, portals, onda] = await Promise.all([
     getSessionSummary(),
     cookies(),
     getTranslations("nav"),
     getTranslations("common.a11y"),
     getNativeApp(),
     getMyPortalItems(),
+    getOndaComingSoonState(),
   ]);
   const themeCookie = cookieStore.get(THEME_COOKIE)?.value;
   const theme = resolveTheme(themeCookie);
-  // Coming soon da aba Comprar: selo "Em breve" e Colecionáveis como entrada (admin vê a loja normal)
-  const shopSoon = shopLockedFor({ comingSoon: isShopComingSoon(), isAdmin: session?.roles.includes("admin") ?? false });
   const portalHref = portalNavHref(portals.map((portal) => portal.href));
 
   return (
@@ -52,12 +52,13 @@ export async function AppShell({ children }: { children: ReactNode }) {
 
           {/* Navegação principal só no desktop; no mobile fica na barra inferior */}
           <nav aria-label={ta("mainNavigation")} className="hidden md:block">
-            <TopNavLinks shopSoon={shopSoon} portalHref={portalHref} />
+            <TopNavLinks ondaSoon={onda.locked} portalHref={portalHref} />
           </nav>
 
           <div className="flex items-center gap-0.5">
             <IconButton asChild label={t("actions.search")} icon={<Search />} className="hidden md:inline-flex">
-              <Link href="/explore" />
+              {/* a busca do cabeçalho acha Heros: a Onda, onde se busca conteúdo, ainda pode estar em "Em breve" */}
+              <Link href={HEROES_PATH} />
             </IconButton>
             <AppearanceMenu />
             <ThemeToggle initialTheme={theme} />
@@ -76,7 +77,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <div className="print:hidden">
-        <BottomNav shopSoon={shopSoon} portalHref={portalHref} />
+        <BottomNav ondaSoon={onda.locked} portalHref={portalHref} />
       </div>
       {/* app das lojas, logado: mantém o token de push deste aparelho na conta */}
       {session && nativeApp ? <PushRegistrar /> : null}

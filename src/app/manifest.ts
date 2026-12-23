@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Rotina, treino, nutrição e gastronomia em um só lugar.",
     lang: "pt-BR",
     dir: "ltr",
-    start_url: "/personalities",
+    start_url: "/inicio",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

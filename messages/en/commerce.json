@@ -362,9 +362,8 @@
     "loginHint": "Sign in or create your account to get the notice.",
     "backToShop": "Back to Shop",
     "adminNotice": "“Coming soon” is live for the public until {date} (Brasília time). As an admin, you see and use the regular store to prepare products.",
-    "eyebrowSocial": "Social",
     "eyebrowExplore": "Onda",
-    "bodySocial": "Social, with the Heros’ posts and videos, arrives in 2027.",
-    "bodyExplore": "Onda, with news from the pages approved by Groscove, arrives in 2027."
+    "bodyExplore": "Onda, with what Groscove publishes, arrives in 2027.",
+    "ondaNotice": "Onda opens to the public on {date} (Brasília time). You can already get in because you are part of Groscove: publish now and it opens with content."
   }
 }

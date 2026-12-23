@@ -1,10 +1,11 @@
-import { Compass, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { daySeed } from "@/components/discover/explore/tiles";
 import { InlineError } from "@/components/discover/InlineError";
 import { Button, EmptyState } from "@/components/ui";
 import { getLocale } from "@/i18n/server";
+import { HEROES_PATH } from "@/lib/auth/safe-next";
 import type { FollowContext } from "@/lib/heroes/follow-context";
 import { feedHref, type FeedTab } from "@/lib/heroes/follows";
 import { feedFollowProps } from "./follow";
@@ -29,7 +30,7 @@ export async function HomeFeed({ tab, follow }: Props) {
   }
 
   if (page.items.length === 0) {
-    // "Seguindo" vazio: ninguém seguido (ou seguidos sem posts) — sugere a aba Hero e o "Todos"
+    // "Seguindo" vazio: ninguém seguido (ou seguidos sem posts) — sugere a lista de Heros e o "Todos"
     if (following) {
       return (
         <div className="mx-gutter rounded-2xl border border-border bg-surface md:mx-0" data-testid="feed-following-empty">
@@ -40,7 +41,7 @@ export async function HomeFeed({ tab, follow }: Props) {
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button asChild variant="primary">
-                  <Link href="/personalities">{tf("discoverHeroes")}</Link>
+                  <Link href={HEROES_PATH}>{tf("discoverHeroes")}</Link>
                 </Button>
                 <Button asChild variant="secondary">
                   <a href={feedHref("todos")}>{tf("seeAll")}</a>
@@ -54,12 +55,12 @@ export async function HomeFeed({ tab, follow }: Props) {
     return (
       <div className="rounded-2xl border border-border bg-surface">
         <EmptyState
-          icon={<Compass />}
+          icon={<Users />}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
           action={
             <Button asChild variant="secondary">
-              <Link href="/explore">{t("emptyCta")}</Link>
+              <Link href={HEROES_PATH}>{t("emptyCta")}</Link>
             </Button>
           }
         />

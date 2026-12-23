@@ -1,11 +1,13 @@
 // Caminhos para onde não faz sentido voltar após autenticar (/reset-password é destino legítimo da recuperação).
 const BLOCKED_PREFIXES = ["/auth/", "/login", "/signup", "/forgot-password"];
 
-/** A aba Hero (todos os Heros): onde fica quem não tem portal e o visitante que escolheu explorar. */
-export const HERO_TAB = "/personalities";
+/** A aba Social: onde o app abre para todos (22/12/2026; substitui a D7) e onde se acham os Heros. */
+export const SOCIAL_TAB = "/inicio";
 
-/** D7 (Roadmap Belgos + Groscove v2): ponto de entrada depois do login — o Portal de quem tem portal; a aba Hero para os
- *  demais (src/app/entrada/page.tsx decide). Todo login sem destino pedido vai para cá. */
+/** Todos os Heros (busca e categorias). Deixou de ser aba em 22/12/2026: abre a partir da Social. */
+export const HEROES_PATH = "/personalities";
+
+/** Ponto de entrada depois do login (src/app/entrada/page.tsx decide). Todo login sem destino pedido vai para cá. */
 export const LOGIN_HOME = "/entrada";
 
 // Garante que `next` é um caminho relativo da mesma origem (evita open redirect).
@@ -21,9 +23,9 @@ export function safeNext(next: unknown, fallback = "/"): string {
   return next;
 }
 
-/** Destino depois do login: o `next` pedido (seguro) ou a entrada (D7). A aba Hero sozinha não conta como destino
- *  pedido: o "Entrar" de quem estava só olhando os Heros leva ao Portal de quem tem portal, como qualquer login. */
+/** Destino depois do login: o `next` pedido (seguro) ou a entrada. A lista de Heros sozinha não conta como destino
+ *  pedido: é onde o app publicado nas lojas abre, e a entrada de todo login é a mesma. */
 export function safeLoginNext(next: unknown): string {
   const target = safeNext(next, LOGIN_HOME);
-  return target === HERO_TAB ? LOGIN_HOME : target;
+  return target === HEROES_PATH ? LOGIN_HOME : target;
 }
