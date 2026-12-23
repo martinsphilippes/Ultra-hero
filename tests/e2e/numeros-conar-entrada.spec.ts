@@ -117,6 +117,8 @@ async function loginPlain(browser: Browser, email: string, next?: string): Promi
 }
 
 async function axe(page: Page) {
+  // na troca de tela pelo menu, o título chega logo depois do conteúdo
+  await expect(page).toHaveTitle(/\S/);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 }

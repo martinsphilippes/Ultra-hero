@@ -102,6 +102,11 @@ async function loginPlain(browser: Browser, email: string): Promise<Page> {
   return page;
 }
 
+/** Abre um endereço logo depois de um desvio: a troca de tela anterior ainda pode estar terminando e cancela o primeiro goto. */
+async function go(page: Page, path: string) {
+  await expect(() => page.goto(path)).toPass({ timeout: 15_000 });
+}
+
 async function axe(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
@@ -145,7 +150,7 @@ test("Indústria: ADM e Presidência veem Aprovações e Acessos; a equipe não,
   await expectMenu(staff, ["Início", "Publicar", "Pipeline", "Tarefas", "Agenda", "Plano de projetos", "Publicidade (CONAR)", "Meu cadastro"], [...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY]);
   await axe(staff);
   for (const path of ["/agencia/aprovacoes", "/agencia/acessos", "/agencia/equipe", "/agencia/casting/novo"]) {
-    await staff.goto(path);
+    await go(staff, path);
     await expect(staff, path).toHaveURL(/\/agencia$/);
   }
   await staff.context().close();
@@ -194,7 +199,7 @@ test("organização parceira: a aba Portal abre o Plano de projetos, e ela só v
   await expect(page).toHaveURL(/\/projetos\/plano$/);
   await expectMenu(page, ["Plano de projetos", "Meus projetos", "Avisos e mensagens"], ["Início", "Pipeline", "Casting"]);
   for (const path of ["/agencia", "/agencia/plano-de-projetos", "/marca"]) {
-    await page.goto(path);
+    await go(page, path);
     await expect(page, path).toHaveURL(/\/projetos\/plano$/);
   }
   await page.context().close();
@@ -215,7 +220,7 @@ test("sem portal: sem a aba Portal, Perfil e Comprar no avatar, e os portais pel
   await page.getByTestId("header-profile-link").click();
   await expect(page).toHaveURL(/\/profile$/);
   for (const path of ["/agencia", "/marca", "/heroi"]) {
-    await page.goto(path);
+    await go(page, path);
     await expect(page, path).toHaveURL(/\/inicio$/);
   }
   await page.context().close();
