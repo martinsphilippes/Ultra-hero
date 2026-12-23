@@ -69,7 +69,7 @@
     "agency_member_elsewhere": "This person already belongs to another industry.",
     "brand_not_linked": "The brand is no longer with this industry.",
     "partner_suspended": "This access is suspended right now.",
-    "user_has_talent": "This account is already in a roster.",
+    "user_has_talent": "This account already has a hero record in an industry.",
     "talent_already_linked": "This invite was already used by another account.",
     "admin_invite_max_48h": "An Admin invite is valid for 48 hours at most.",
     "admin_confirm_required": "Confirm the person will have full control of Ultra.",
@@ -157,7 +157,10 @@
       "listLabel": "Active heroes",
       "empty": "No active heroes right now.",
       "current": "Current",
-      "choosing": "Opening…"
+      "choosing": "Opening…",
+      "search": "Search by name",
+      "showing": "Showing {shown, number} of {total, number}. Search by name to find the others.",
+      "found": "{count, plural, =0 {No hero with that name.} one {# hero} other {# heroes}}"
     },
     "errors": {
       "generic": "Could not choose this hero. Try again.",
@@ -296,7 +299,7 @@
     "expiredNote": "expired",
     "roleAgency": "Industry",
     "roleBrand": "Brand",
-    "talentTarget": "Casting profile"
+    "talentTarget": "Hero record"
   },
   "invite": {
     "title": "Invitation",
@@ -391,7 +394,7 @@
       "photoRemoved": "Photo removed",
       "coverRemove": "Remove uploaded cover",
       "coverRemoveTitle": "Remove the cover uploaded by the hero?",
-      "coverRemoveDescription": "The cover leaves the hero card and is deleted from Storage. The card gets a plain background. The action is audited.",
+      "coverRemoveDescription": "The cover leaves the top of the hero page and is deleted from Storage. The page has no cover. The action is audited.",
       "coverRemoved": "Cover removed"
     },
     "status": {
@@ -455,7 +458,9 @@
       "emptyDescription": "Publish a product in the shop to allocate it to this hero.",
       "count": "{n, plural, =1 {# validated product} other {# validated products}}",
       "jump": "Linked products ({n})"
-    }
+    },
+    "searchPlaceholder": "Hero name",
+    "emptySearch": "No one matches these filters."
   },
   "sellers": {
     "title": "Suppliers",

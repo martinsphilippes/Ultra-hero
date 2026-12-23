@@ -129,7 +129,7 @@ Na conversa: *"a gente não tem certeza, porque não trabalha com isso, mas quan
 
 ### 7.2 Portal da Agência (`/agencia`, na web e no app)
 - **Início executivo:** negócios por etapa, contratos ativos, comissão, entregas atrasadas, heróis sem contato.
-- **Casting:** ficha de cada herói ou talento, com segmentos, redes, media kit, documentos e histórico.
+- **Heros** (a aba se chamava Casting até 23/12/2026)**:** ficha de cada herói ou talento, com segmentos, redes, media kit, documentos e histórico.
 - **Marcas:** carteira de clientes.
 - **Pipeline:** funil comercial do briefing ao encerramento, com shortlist, consulta de interesse e proposta.
 - **Tarefas, agenda da equipe e calendário comercial.**

@@ -16,6 +16,7 @@ import { formatDateTime } from "@/i18n/format";
 import { hasRecipeDetails, loadRecipeRows } from "@/lib/recipes/rows";
 import { signerChoiceValue } from "@/lib/recipes/showcase";
 import type { Enums } from "@/lib/supabase/helpers";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Detalhe de um conteúdo para o admin: metadados, corpo (resumo + JSON), histórico de revisão e ações.
@@ -82,7 +83,7 @@ async function loadShowcase(contentId: string): Promise<ShowcaseData> {
   const supabase = await createClient();
   const [linksRes, heroesRes, signerRes, readyRes] = await Promise.all([
     supabase.from("creator_recipe_links").select("status, creator:creator_profiles(id, name)").eq("content_id", contentId).eq("status", "validated"),
-    supabase.from("creator_profiles").select("id, name, slug, avatar_url").eq("status", "active").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name, slug, avatar_url").eq("status", "active").order("name").order("id").range(from, to)),
     supabase.from("recipe_signers").select("chef_id").eq("content_id", contentId).maybeSingle(),
     supabase.from("recipe_ready_products").select("product:products(id, title, status)").eq("content_id", contentId).maybeSingle(),
   ]);
@@ -93,7 +94,7 @@ async function loadShowcase(contentId: string): Promise<ShowcaseData> {
   const ready = (readyRes.data as unknown as { product: { id: string; title: string; status: string } | null } | null)?.product ?? null;
   return {
     showcase,
-    heroes: (heroesRes.data ?? []) as { id: string; name: string; slug: string; avatar_url: string | null }[],
+    heroes: heroesRes.data,
     available: !signerRes.error && !readyRes.error,
     signer: signerChoiceValue(signerRes.data),
     ready,

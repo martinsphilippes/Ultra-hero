@@ -89,7 +89,7 @@ export function HeroCategoriesEditor({ categories }: Props) {
                   <IconButton icon={<Pencil />} label={`${tc("edit")} · ${name}`} size="sm" onClick={() => setEditing(row)} />
                   {row.is_active && row.visibleCount > 0 ? (
                     <IconButton asChild icon={<ExternalLink />} label={`${t("viewInApp")} · ${name}`} size="sm">
-                      <Link href={personalitiesHref(row.slug)} target="_blank" rel="noopener" />
+                      <Link href={personalitiesHref({ category: row.slug })} target="_blank" rel="noopener" />
                     </IconButton>
                   ) : null}
                   <ActionButton action={() => setHeroCategoryActiveAction(row.id, !row.is_active)} variant="ghost">

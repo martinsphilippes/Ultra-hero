@@ -13,9 +13,19 @@ export type CastingCardProps = {
   category: string | null;
   /** Os temas do Hero (até 3 aparecem, um por linha). */
   topics: string[];
-  instagram: { handle: string; url: string | null } | null;
+  instagram?: { handle: string; url: string | null } | null;
   /** Informações de gestão, discretas, no pé do cartão. */
   meta?: ReactNode;
+  /** Selo azul de verificado. A lista pública não mostra: ali ele diria que a pessoa confirmou o perfil. */
+  verified?: boolean;
+  /** Texto corrido no lugar dos temas (a bio de quem escreveu a própria). */
+  text?: string | null;
+  /** Selos pequenos sob o nome (categorias do Hero, perfil ilustrativo). */
+  badges?: ReactNode;
+  /** Botão no pé do cartão, por cima do link (ex.: Seguir). */
+  action?: ReactNode;
+  /** Foto carregada antes das outras (primeiros cartões da tela). */
+  priority?: boolean;
   testId?: string;
 };
 
@@ -23,7 +33,7 @@ export type CastingCardProps = {
 // direita, selo de verificado + categoria, nome grande, temas separados por fios finos e o @ do Instagram (nova aba).
 // O cartão inteiro abre a ficha (link "esticado" no nome); o @ fica por cima com o próprio link. Sem foto: iniciais.
 // O fundo é escuro nos dois temas (como o documento); as cores ficam todas aqui, sem depender do tema do app.
-export function CastingCard({ href, name, photoUrl, category, topics, instagram, meta, testId }: CastingCardProps) {
+export function CastingCard({ href, name, photoUrl, category, topics, instagram = null, meta, verified = true, text, badges, action, priority, testId }: CastingCardProps) {
   const t = useTranslations("agency.casting.card");
   const shown = topics.filter(Boolean).slice(0, 3);
   const handle = instagram?.handle.replace(/^@/, "") ?? null;
@@ -40,6 +50,9 @@ export function CastingCard({ href, name, photoUrl, category, topics, instagram,
             alt=""
             fill
             sizes="(min-width: 1280px) 180px, (min-width: 640px) 22vw, 40vw"
+            priority={priority}
+            // as fotos do casting já vêm no tamanho deste cartão (446 × 600, ~20 KB): vão direto, sem passar pelo otimizador
+            original={photoUrl?.startsWith("/casting/")}
             className="object-cover object-top"
             fallback={
               <span className="absolute inset-0 flex items-center justify-center text-3xl font-extrabold uppercase tracking-wide text-white/70" aria-hidden="true">
@@ -51,7 +64,7 @@ export function CastingCard({ href, name, photoUrl, category, topics, instagram,
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
         <p className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-white/60">
-          <BadgeCheck className="size-4 shrink-0 fill-[#2f80ed] text-[#0b0d10]" aria-label={t("verified")} role="img" />
+          {verified ? <BadgeCheck className="size-4 shrink-0 fill-[#2f80ed] text-[#0b0d10]" aria-label={t("verified")} role="img" /> : null}
           <span className="truncate">{category || t("defaultCategory")}</span>
         </p>
         <h3 className="text-xl font-extrabold leading-[1.05] tracking-tight [overflow-wrap:anywhere] sm:text-2xl">
@@ -59,6 +72,7 @@ export function CastingCard({ href, name, photoUrl, category, topics, instagram,
             {name}
           </Link>
         </h3>
+        {badges ? <div className="flex flex-wrap gap-1.5">{badges}</div> : null}
         {shown.length > 0 ? (
           <ul className="mt-auto flex flex-col border-b border-white/10 text-sm text-white/85">
             {shown.map((topic) => (
@@ -67,6 +81,8 @@ export function CastingCard({ href, name, photoUrl, category, topics, instagram,
               </li>
             ))}
           </ul>
+        ) : text ? (
+          <p className="mt-auto line-clamp-3 text-sm leading-snug text-white/75 [overflow-wrap:anywhere]">{text}</p>
         ) : (
           <span className="mt-auto" />
         )}
@@ -84,6 +100,7 @@ export function CastingCard({ href, name, photoUrl, category, topics, instagram,
             </a>
           ) : null}
           {meta ? <div className="text-[0.6875rem] leading-snug text-white/55">{meta}</div> : null}
+          {action ? <div className="relative z-10 self-start">{action}</div> : null}
         </div>
       </div>
     </article>

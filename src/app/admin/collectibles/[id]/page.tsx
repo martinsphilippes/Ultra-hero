@@ -16,6 +16,7 @@ import { fetchCollectibleViews, PHASE_BADGE } from "@/lib/collectibles/admin";
 import { EMPTY_MINE, fetchCollectible, finalizeIfDue, phaseOf } from "@/lib/collectibles/queries";
 import { isContactStatus } from "@/lib/collectibles/rules";
 import { getPostPhotoState } from "@/lib/post-photo/availability";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Detalhe do colecionável no admin: lançar/agendar/cancelar, lances chegando ao vivo, indicadores
@@ -41,7 +42,7 @@ export default async function AdminCollectiblePage({ params }: Props) {
   if (await finalizeIfDue(supabase, loaded.item, true)) loaded = (await fetchCollectible(supabase, id)) ?? loaded;
   const { item } = loaded;
   const [{ data: heroes }, { data: audit }, views, { data: result }, photoState] = await Promise.all([
-    supabase.from("creator_profiles").select("id, name, slug, avatar_url").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name, slug, avatar_url").order("name").order("id").range(from, to)),
     supabase
       .from("admin_audit")
       .select("id, action, justification, created_at")

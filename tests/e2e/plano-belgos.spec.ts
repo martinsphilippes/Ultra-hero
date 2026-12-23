@@ -217,6 +217,9 @@ test.describe("plano de projetos com a Belgos (0147)", () => {
     // aba Portal: com um portal só (o da organização parceira), abre direto no plano
     await page.goto("/portais");
     await expect(page).toHaveURL(/\/projetos\/plano$/);
+    // o redirecionamento termina antes de abrir a próxima tela (com a máquina cheia, uma navegação cortava a outra)
+    await expect(page.getByTestId("partner-plan")).toBeVisible();
+    await page.waitForLoadState("networkidle");
 
     await page.goto(`/projetos/plano/${PROJECT}`);
     await expect(page.getByTestId("group-project")).toHaveAttribute("data-side", "partner");

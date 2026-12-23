@@ -1,14 +1,18 @@
 "use client";
 
-import { Check, ChefHat, FilePlus2, Files, LayoutDashboard, Link2, SquarePen, type LucideIcon } from "lucide-react";
+import { Check, ChefHat, FilePlus2, Files, LayoutDashboard, Link2, Search, SquarePen, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { chooseActingHero } from "@/app/admin/hero-actions";
-import { Avatar, Badge, Sheet, Spinner } from "@/components/ui";
+import { Avatar, Badge, Input, Sheet, Spinner } from "@/components/ui";
+import { searchKey } from "@/components/ui/entity-select";
 import { HERO_SHORTCUTS, type HeroCard } from "@/lib/acting-hero/constants";
 
 export type PickerHero = { id: string; slug: string; name: string; avatar_url: string | null };
+
+/** Quantos o seletor mostra de uma vez; o resto se acha pelo nome (são mais de mil Heros). */
+const PICKER_SIZE = 30;
 
 type Props = {
   heroes: PickerHero[];
@@ -39,11 +43,16 @@ export function HeroPublishing({ heroes, current, initialCard, available }: Prop
   const [card, setCard] = useState<HeroCard | null>(available ? initialCard : null);
   const [choosing, setChoosing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [pending, startTransition] = useTransition();
   const ordered = current ? [current, ...heroes.filter((h) => h.id !== current.id)] : heroes;
+  const words = searchKey(query).split(/\s+/).filter(Boolean);
+  const found = words.length === 0 ? ordered : ordered.filter((h) => words.every((w) => searchKey(h.name).includes(w)));
+  const shown = found.slice(0, PICKER_SIZE);
 
   function open(next: HeroCard) {
     setError(null);
+    setQuery("");
     setCard(next);
   }
 
@@ -110,11 +119,28 @@ export function HeroPublishing({ heroes, current, initialCard, available }: Prop
         description={card ? t("picker.description", { card: t(`cards.${card}`) }) : undefined}
       >
         <div data-testid="hero-picker" className="flex flex-col gap-3 pb-4">
+          {ordered.length > PICKER_SIZE ? (
+            <div className="flex flex-col gap-1.5">
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label={t("picker.search")}
+                placeholder={t("picker.search")}
+                autoComplete="off"
+                leadingIcon={<Search />}
+                data-testid="hero-picker-search"
+              />
+              <p role="status" className="type-caption text-fg-muted">
+                {found.length > shown.length ? t("picker.showing", { shown: shown.length, total: found.length }) : t("picker.found", { count: found.length })}
+              </p>
+            </div>
+          ) : null}
           {ordered.length === 0 ? (
             <p className="type-body-sm text-fg-muted">{t("picker.empty")}</p>
           ) : (
             <ul className="flex flex-col gap-2" aria-label={t("picker.listLabel")}>
-              {ordered.map((hero) => {
+              {shown.map((hero) => {
                 const isCurrent = current?.id === hero.id;
                 const busy = choosing === hero.id;
                 return (

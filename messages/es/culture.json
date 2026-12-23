@@ -79,7 +79,7 @@
   },
   "compat": {
     "title": "Compatibilidad",
-    "hint": "Heros de tu casting y marcas que atiendes con interés en este evento.",
+    "hint": "Tus Heros y las marcas que atiendes con interés en este evento.",
     "hintAdmin": "Todos los Heros y marcas con interés en este evento.",
     "heroes": "Heros",
     "brands": "Marcas",
@@ -150,7 +150,7 @@
       "published": "Publicado"
     },
     "audienceAdmin": "Va a todos los perfiles con portal (Heros, marcas y industrias).",
-    "audienceAgency": "Va a tu red: equipo, marcas atendidas y Heros del casting.",
+    "audienceAgency": "Va a tu red: equipo, marcas atendidas y tus Heros.",
     "form": {
       "kind": "Tipo",
       "title": "Título",

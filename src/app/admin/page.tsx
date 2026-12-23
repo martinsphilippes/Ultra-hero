@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { HeroPublishing, type PickerHero } from "@/components/admin-ops/HeroPublishing";
+import { HeroPublishing } from "@/components/admin-ops/HeroPublishing";
 import { KpiCard } from "@/components/admin-ops/KpiCard";
 import { MiniBarChart, type DailyPoint } from "@/components/admin-ops/MiniBarChart";
 import { parsePeriod } from "@/components/admin-ops/period";
@@ -15,6 +15,7 @@ import { getPresidencyPendingCount } from "@/lib/access/presidency";
 import { getProfilePendingCount } from "@/lib/access/profiles-server";
 import { isHeroCard, type HeroCard } from "@/lib/acting-hero/constants";
 import { actingAvailable, getActingHero } from "@/lib/acting-hero/server";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,14 +46,14 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Se
 async function HeroPublishingSection({ initialCard }: { initialCard: HeroCard | null }) {
   const supabase = await createClient();
   const [{ data: heroes }, acting, available] = await Promise.all([
-    supabase.from("creator_profiles").select("id, slug, name, avatar_url").eq("status", "active").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, slug, name, avatar_url").eq("status", "active").order("name").order("id").range(from, to)),
     getActingHero(),
     actingAvailable(),
   ]);
   return (
     <HeroPublishing
       key={initialCard ?? "fechado"}
-      heroes={(heroes ?? []) as PickerHero[]}
+      heroes={heroes}
       current={acting.status === "ok" ? acting.hero : null}
       initialCard={initialCard}
       available={available && acting.status !== "unavailable"}

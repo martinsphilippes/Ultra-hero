@@ -2691,6 +2691,7 @@ export type Database = {
           segments: string[];
           onda: boolean;
           house_agency_id: string | null;
+          country: string;
         };
         ComputedFields: never;
         Insert: {
@@ -2720,6 +2721,7 @@ export type Database = {
           segments?: string[];
           onda?: boolean;
           house_agency_id?: string | null;
+          country?: string;
         };
         Update: {
           avatar_url?: string | null;
@@ -2748,6 +2750,7 @@ export type Database = {
           segments?: string[];
           onda?: boolean;
           house_agency_id?: string | null;
+          country?: string;
         };
         Relationships: [];
       };
@@ -12770,6 +12773,12 @@ isOneToOne: false
       [_ in never]: never;
     };
     Functions: {
+"casting_publish_pages":
+{ Args: { "p_agency_slug": string,"p_country"?: string | null }; Returns: Json
+                           };
+"heroes_directory":
+{ Args: { "p_category"?: string | null,"p_country"?: string | null,"p_limit"?: number | null,"p_offset"?: number | null,"p_q"?: string | null }; Returns: Json
+                           };
       projection_key: { Args: { p: string }; Returns: string };
       campaign_projection: { Args: { p_agency?: string; p_year?: number }; Returns: Json };
       creator_meeting_checks_clean: { Args: { p: Json }; Returns: Json };

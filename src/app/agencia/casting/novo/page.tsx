@@ -19,7 +19,7 @@ type Props = { searchParams: Promise<{ pais?: string }> };
 
 // 0112: um só "Novo Hero" — a pessoa (ficha do casting) com e-mail e celular obrigatórios (o acesso nasce junto),
 // gestor, segmentos e a página pública opcional já ligada. A agência de exemplo segue com a ficha simples (não convida).
-// 0144: aberto pelo seletor de país do Casting (?pais=us), o Hero já nasce no casting dos EUA (celular americano).
+// 0144: aberto pelo seletor de país da lista de Heros (?pais=us), o Hero já nasce no casting dos EUA (celular americano).
 export default async function NewTalentPage({ searchParams }: Props) {
   const ctx = await requireAgency("manager");
   const country = castingCountryFromParam((await searchParams).pais);

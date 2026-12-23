@@ -261,7 +261,7 @@
   "guide": {
     "title": "Guía de la reunión con el Hero",
     "lead": "Cómo el equipo conduce la reunión, presenta los formatos y registra todo en el acta. Imagen profesional, escucha activa, claridad comercial, registro formal y continuidad de la relación.",
-    "openCasting": "Abrir el casting para empezar un acta",
+    "openCasting": "Abrir Heros para empezar un acta",
     "sampleName": "Nombre",
     "sampleDate": "AAAA-MM-DD",
     "purpose": {
@@ -528,7 +528,7 @@
     },
     "minutes": {
       "title": "12. Acta de la reunión (A a K)",
-      "text": "Toda reunión tiene acta, completada durante la conversación o justo después. Ábrela desde el casting: ficha del Hero, pestaña Reuniones, Nueva acta. Una vez concluida, actualiza la relación del Hero, la respuesta de la acción abierta, los proyectos propios y la agenda, y avisa al responsable de cada próximo paso."
+      "text": "Toda reunión tiene acta, completada durante la conversación o justo después. Ábrela en Heros: ficha del Hero, pestaña Reuniones, Nueva acta. Una vez concluida, actualiza la relación del Hero, la respuesta de la acción abierta, los proyectos propios y la agenda, y avisa al responsable de cada próximo paso."
     },
     "after": {
       "title": "13. Checklist tras la reunión",

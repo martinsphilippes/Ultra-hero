@@ -329,10 +329,10 @@ describe("busca por nome na aba Hero (A7)", () => {
     expect(filterHeroesByName(heroes, "  ")).toHaveLength(3);
   });
 
-  it("a busca segue na categoria e no Ver mais", () => {
-    expect(personalitiesHref("fitness", 2, "ana")).toBe("/personalities?categoria=fitness&q=ana&pagina=2");
-    expect(personalitiesHref(null, 1, " ")).toBe("/personalities");
-    expect(personalitiesHref(null, 1, "joão")).toBe("/personalities?q=jo%C3%A3o");
+  it("a busca segue na categoria e no país", () => {
+    expect(personalitiesHref({ category: "fitness", q: "ana", country: "BR" })).toBe("/personalities?categoria=fitness&q=ana&pais=br");
+    expect(personalitiesHref({ q: " " })).toBe("/personalities");
+    expect(personalitiesHref({ q: "joão" })).toBe("/personalities?q=jo%C3%A3o");
   });
 });
 

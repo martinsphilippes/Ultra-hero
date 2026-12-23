@@ -261,7 +261,7 @@
   "guide": {
     "title": "Hero meeting guide",
     "lead": "How the team runs the meeting, presents the formats and records everything in the minutes. Professional image, active listening, commercial clarity, formal record-keeping and relationship continuity.",
-    "openCasting": "Open the casting to start new minutes",
+    "openCasting": "Open Heroes to start new minutes",
     "sampleName": "Name",
     "sampleDate": "YYYY-MM-DD",
     "purpose": {
@@ -528,7 +528,7 @@
     },
     "minutes": {
       "title": "12. Meeting minutes (A to K)",
-      "text": "Every meeting has minutes, filled in during the conversation or right after. Open them from the casting: Hero profile, Meetings tab, New minutes. Once finished, the minutes update the Hero's relationship, the answer to the open action, original projects and the calendar, and notify the owner of each next step."
+      "text": "Every meeting has minutes, filled in during the conversation or right after. Open them in Heroes: hero record, Meetings tab, New minutes. Once finished, the minutes update the Hero's relationship, the answer to the open action, original projects and the calendar, and notify the owner of each next step."
     },
     "after": {
       "title": "13. Post-meeting checklist",

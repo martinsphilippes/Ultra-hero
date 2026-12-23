@@ -10,6 +10,16 @@ export function isCastingCountry(value: unknown): value is CastingCountry {
   return value === "BR" || value === "US";
 }
 
+/** Bandeira do seletor de país (decorativa: o nome do país vai escrito ao lado). */
+export const COUNTRY_FLAG: Record<CastingCountry, string> = { BR: "🇧🇷", US: "🇺🇸" };
+
+/** Lista pública de Heros (0158): ?pais=br ou ?pais=us; sem o parâmetro, ou com outro valor, são todos. */
+export function heroCountryFromParam(value: unknown): CastingCountry | null {
+  const v = Array.isArray(value) ? value[0] : value;
+  const country = typeof v === "string" ? v.trim().toUpperCase() : null;
+  return isCastingCountry(country) ? country : null;
+}
+
 /** ?pais=… → país do casting (qualquer outro valor, ou nenhum, é o Brasil). */
 export function castingCountryFromParam(value: unknown): CastingCountry {
   const v = Array.isArray(value) ? value[0] : value;

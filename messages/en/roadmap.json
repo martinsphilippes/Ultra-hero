@@ -125,7 +125,7 @@
     "startOnHint": "Empty = today.",
     "cast": "Campaign heroes (optional)",
     "castHint": "Who will work on the campaign. They are added as suggested in the deal's Heroes tab.",
-    "castAdd": "Add a casting hero…",
+    "castAdd": "Add a hero…",
     "castChosen": "{count, plural, one {# campaign hero} other {# campaign heroes}}",
     "castRemove": "Remove {name} from the campaign",
     "castFailed": "Deal created; could not add {names} — add them in the Heroes tab."

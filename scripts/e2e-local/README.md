@@ -63,6 +63,7 @@ PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium E2E_SKIP_BUILD=1 scripts/e2e-
 | Agenda | `rotina` | rotina de segunda a sexta como modelo editável (D10) |
 | Navegação | `navegacao-perfis`, `numeros-conar-entrada` | as três abas, achar Heros pela Social, menu por cargo na Indústria, escolha de portais e aba Portal (também na barra do celular), parceira Belgos, portal alheio pelo endereço |
 | Publicar | `publicar-groscove` | toda a equipe publica na Onda e em nome dos Heros, rascunho, página trocada em outra aba, tirar do ar, chave da Indústria (0156) |
+| Lista de Heros | `heros-todos` | todos os Heros com Todos, Brasil e EUA, busca nos dois países, lista que continua ao rolar, aviso de quem está sem página, Novo Hero com a página já marcada, buscas da equipe (0158) |
 
 Contas criadas nos specs nascem pela API de administração do Auth (como no seed, com as boas-vindas já vistas) ou pelo
 cadastro de verdade (`cadastro-aprovacao`). Este manda um IP próprio por rodada no `x-forwarded-for`, para não esbarrar

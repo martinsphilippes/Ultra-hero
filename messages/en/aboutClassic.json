@@ -31,7 +31,7 @@
       },
       "agency": {
         "title": "Industry",
-        "body": "Runs everything in the middle: casting, deals, deadlines and the central schedule."
+        "body": "Runs everything in the middle: heroes, deals, deadlines and the central schedule."
       },
       "app": {
         "title": "App",
@@ -135,7 +135,7 @@
     "lead": "The whole operation in one place: who's available, what's stuck and what's due today.",
     "items": {
       "casting": {
-        "title": "Casting",
+        "title": "Heroes",
         "body": "Hero profiles with media kit, networks, documents, availability and history."
       },
       "deals": {
@@ -144,7 +144,7 @@
       },
       "castBuilder": {
         "title": "Cast builder",
-        "body": "Build the cast for a proposal from your roster, hero by hero."
+        "body": "Build the cast for a proposal from your heroes, one by one."
       },
       "agenda": {
         "title": "Central schedule and Real-Time Culture",

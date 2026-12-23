@@ -14,6 +14,8 @@ type Props = {
   height?: number;
   sizes?: string;
   priority?: boolean;
+  /** O arquivo já está no tamanho certo: vai como está, sem passar pelo otimizador de imagens. */
+  original?: boolean;
   className?: string;
 };
 
@@ -33,7 +35,7 @@ function optimizable(src: string): boolean {
 // Foto de avatar com troca para as iniciais se não houver foto ou se ela falhar (a foto pode ser
 // removida entre a renderização em cache e o carregamento). Client component por causa do onError.
 // Ilustração antiga e URL de outro host nunca chegam ao navegador (safeAvatarSrc): viram as iniciais.
-export function AvatarImage({ src, alt, fallback, fill, width, height, sizes, priority, className }: Props) {
+export function AvatarImage({ src, alt, fallback, fill, width, height, sizes, priority, original, className }: Props) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const safe = safeAvatarSrc(src, supabaseBaseUrl());
   if (!safe || failedSrc === safe) return <>{fallback}</>;
@@ -47,7 +49,7 @@ export function AvatarImage({ src, alt, fallback, fill, width, height, sizes, pr
       height={fill ? undefined : height}
       sizes={sizes}
       priority={priority}
-      unoptimized={!optimizable(safe)}
+      unoptimized={original || !optimizable(safe)}
       className={className}
       onError={() => setFailedSrc(safe)}
     />

@@ -125,7 +125,7 @@
     "startOnHint": "Vacío = hoy.",
     "cast": "Heros de la campaña (opcional)",
     "castHint": "Quién trabajará en la campaña. Entran como sugeridos en la pestaña Heros del negocio.",
-    "castAdd": "Agregar Hero del casting…",
+    "castAdd": "Agregar Hero…",
     "castChosen": "{count, plural, one {# Hero de la campaña} other {# Heros de la campaña}}",
     "castRemove": "Quitar a {name} de la campaña",
     "castFailed": "Negocio creado; no fue posible agregar {names}: agrégalos en la pestaña Heros."

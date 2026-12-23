@@ -79,7 +79,7 @@
   },
   "compat": {
     "title": "Compatibility",
-    "hint": "Heroes in your roster and brands you serve interested in this event.",
+    "hint": "Your heroes and the brands you serve interested in this event.",
     "hintAdmin": "All heroes and brands interested in this event.",
     "heroes": "Heroes",
     "brands": "Brands",
@@ -150,7 +150,7 @@
       "published": "Published"
     },
     "audienceAdmin": "Goes to every profile with a portal (heroes, brands and industries).",
-    "audienceAgency": "Goes to your network: team, brands you serve and heroes in your roster.",
+    "audienceAgency": "Goes to your network: team, brands you serve and your heroes.",
     "form": {
       "kind": "Type",
       "title": "Title",

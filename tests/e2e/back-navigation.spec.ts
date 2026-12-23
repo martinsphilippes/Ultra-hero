@@ -37,7 +37,7 @@ test.describe("botão de voltar", () => {
     await expect(page).toHaveURL(/\/personalities\/neymar$/);
   });
 
-  test("post aberto direto: o voltar leva ao Explorar", async ({ browser }) => {
+  test("post aberto direto: o voltar leva à Onda (o antigo Explorar)", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto("/personalities");
@@ -51,7 +51,7 @@ test.describe("botão de voltar", () => {
     const direct = await fresh.newPage();
     await direct.goto(firstPost!);
     const back = direct.getByTestId("back-link");
-    await expect(back).toHaveText(/Explorar/);
+    await expect(back).toHaveText(/Onda/);
     await expect(back).not.toHaveAttribute("data-history", /.*/);
     await expect(back).toHaveAttribute("href", /\/explore/);
     await fresh.close();

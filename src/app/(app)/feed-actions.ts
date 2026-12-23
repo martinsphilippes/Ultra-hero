@@ -1,7 +1,7 @@
 "use server";
 
-import type { ReactNode } from "react";
 import { z } from "zod";
+import type { LoadMoreResult } from "@/components/discover/EndlessList";
 import { MAX_OFFSET } from "@/components/discover/explore/tiles";
 import { followingFeedPage, homeFeedPage } from "@/components/discover/home/feed/fetch";
 import { renderFeedPosts } from "@/components/discover/home/feed/renderPosts";
@@ -14,9 +14,7 @@ const schema = z.object({
   feed: z.enum(["seguindo", "todos"]).default("todos"),
 });
 
-export type LoadMoreFeedResult = { ok: true; nodes: ReactNode; count: number; hasMore: boolean; nextOffset: number } | { ok: false; error: string };
-
-export async function loadMoreFeed(input: z.input<typeof schema>): Promise<LoadMoreFeedResult> {
+export async function loadMoreFeed(input: z.input<typeof schema>): Promise<LoadMoreResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   try {

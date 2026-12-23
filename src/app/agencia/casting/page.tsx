@@ -7,13 +7,14 @@ import { PaginationNav } from "@/components/admin-ops/PaginationNav";
 import { CastingCard } from "@/components/agency/CastingCard";
 import { CastingRequestsView } from "@/components/casting-open/CastingRequestsView";
 import { OpenCastingView } from "@/components/casting-open/OpenCastingView";
+import { CountryTabs } from "@/components/heroes/CountryTabs";
 import { Button, EmptyState, EntitySelect, Input, PageHeader, Select } from "@/components/ui";
 import { agencyCan } from "@/lib/agency/roles";
 import { requireAgency } from "@/lib/agency/server";
 import { resolveTalentAccess } from "@/lib/talent/access";
 import { CASTING_COUNTRIES, castingCountryFromParam, castingCountryParam, withCastingCountry } from "@/lib/talent/country";
 import { formatCount } from "@/lib/talent/media-kit";
-import { countTalentsByCountry, listManagers, listSegments, listTalentAccess, listTalents } from "@/lib/talent/queries";
+import { countTalentsByCountry, countWithoutPage, listManagers, listSegments, listTalentAccess, listTalents, type TalentDetail } from "@/lib/talent/queries";
 import { AVAILABILITIES, COMMERCIAL_STATUSES } from "@/lib/talent/vocab";
 import { memberOption } from "@/lib/ui/entity";
 
@@ -24,22 +25,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("casting") };
 }
 
-type Props = { searchParams: Promise<{ aba?: string; territorio?: string; segmento?: string; disponibilidade?: string; situacao?: string; gestor?: string; q?: string; status?: string; page?: string; pais?: string }> };
+type Props = { searchParams: Promise<{ aba?: string; territorio?: string; segmento?: string; disponibilidade?: string; situacao?: string; gestor?: string; q?: string; status?: string; page?: string; pais?: string; pagina?: string }> };
 
-/** 0144: bandeira do seletor de país (decorativa; o nome do país vai escrito ao lado). */
-const COUNTRY_FLAG = { BR: "🇧🇷", US: "🇺🇸" } as const;
-
-/** Velocidade: 24 cartões por página (o casting tem centenas de Heros; antes ia tudo de uma vez, ~1,5 MB). */
+/** Velocidade: 24 cartões por página (são mais de mil Heros; antes ia tudo de uma vez, ~1,5 MB). */
 const PAGE_SIZE = 24;
 
 const pick = (value: string | undefined, allowed: readonly string[]) => (value && allowed.includes(value) ? value : undefined);
 
-// Casting da agência (6.2): talentos com e sem página pública. Filtros por parâmetro com formulário
-// GET e <a> (nunca next/link na mesma página). Gestor+ cadastra; o colaborador consulta.
+// Heros da Indústria (6.2; até 23/12/2026 a tela se chamava "Casting", e o endereço ficou): todos os Heros, com e sem
+// página pública. Filtros por parâmetro com formulário GET e <a> (nunca next/link na mesma página). Gestor+ cadastra; o
+// colaborador consulta.
 export default async function CastingPage({ searchParams }: Props) {
   const ctx = await requireAgency("staff");
   const sp = await searchParams;
-  // 0126: abas Meu casting | Casting aberto (o das outras agências) | Pedidos (Adm: contato pedido e "É você?")
+  // 0126: abas Meus Heros | Outras indústrias (os Heros delas) | Pedidos (Adm: contato pedido e "É você?")
   const isAdmin = agencyCan(ctx.role, "admin", ctx.platformAdmin);
   const tab = sp.aba === "aberto" ? "aberto" : sp.aba === "pedidos" && isAdmin ? "pedidos" : "meu";
   const tc = await getTranslations("castingOpen");
@@ -82,32 +81,37 @@ export default async function CastingPage({ searchParams }: Props) {
     q: sp.q?.slice(0, 60),
     archived,
     country,
+    noPage: !archived && sp.pagina === "sem",
   };
   // a página vem do banco (o casting passou de mil Heros): só os 24 cartões da página e o total
   const requestedPage = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
-  const [t, tm, tp, locale, firstList, segments, managers, access, countryCounts] = await Promise.all([
+  const firstPage = listTalents(ctx.agency.id, filters, { page: requestedPage, pageSize: PAGE_SIZE });
+  // selo do acesso do creator (0087), só dos Heros da página; arquivado não tem acesso a mostrar
+  const accessOf = (items: TalentDetail[]) => (archived ? Promise.resolve(new Map()) : listTalentAccess(ctx.agency.id, items.map((i) => i.id)));
+  const [t, tm, tp, locale, firstList, segments, managers, firstAccess, countryCounts, withoutPage] = await Promise.all([
     getTranslations("agency.casting"),
     getTranslations("creatorMeetings"),
     getTranslations("pickers"),
     getLocale(),
-    listTalents(ctx.agency.id, filters, { page: requestedPage, pageSize: PAGE_SIZE }),
+    firstPage,
     listSegments(ctx.agency.id),
     listManagers(ctx.agency.id),
-    // selo do acesso do creator (0087); arquivado não tem acesso a mostrar
-    archived ? Promise.resolve(new Map()) : listTalentAccess(ctx.agency.id),
+    firstPage.then((first) => accessOf(first.items)),
     countTalentsByCountry(ctx.agency.id, archived),
+    archived ? Promise.resolve(0) : countWithoutPage(ctx.agency.id, country),
   ]);
   const canEdit = agencyCan(ctx.role, "manager", ctx.platformAdmin);
   const segmentName = new Map(segments.map((s) => [s.id, s.name]));
   const managerName = new Map(managers.map((m) => [m.userId, m.name]));
-  const filtered = Boolean(filters.segment || filters.availability || filters.status || filters.manager || filters.q);
+  const filtered = Boolean(filters.segment || filters.availability || filters.status || filters.manager || filters.q || filters.noPage);
   const total = firstList.total;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(lastPage, requestedPage);
   // endereço antigo para uma página que não existe mais: mostra a última
   const list = page === requestedPage ? firstList : await listTalents(ctx.agency.id, filters, { page, pageSize: PAGE_SIZE });
+  const access = page === requestedPage ? firstAccess : await accessOf(list.items);
   const pageItems = list.items;
-  const pageParams = { segmento: sp.segmento, disponibilidade: sp.disponibilidade, situacao: sp.situacao, gestor: sp.gestor, q: sp.q, status: sp.status, pais: castingCountryParam(country) };
+  const pageParams = { segmento: sp.segmento, disponibilidade: sp.disponibilidade, situacao: sp.situacao, gestor: sp.gestor, q: sp.q, status: sp.status, pagina: filters.noPage ? "sem" : undefined, pais: castingCountryParam(country) };
   const moreActive = [filters.segment, filters.availability, filters.status, filters.manager].filter(Boolean).length;
   const listHref = (path: string) => withCastingCountry(path, country);
   const newHeroHref = listHref("/agencia/casting/novo");
@@ -144,29 +148,38 @@ export default async function CastingPage({ searchParams }: Props) {
           </div>
         }
       />
-      {/* 0144: um casting por país — o seletor troca a lista inteira (filtros e páginas valem dentro do país) */}
-      <nav aria-label={t("countryLabel")} className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface-hover p-1" data-testid="casting-country">
-        {CASTING_COUNTRIES.map((c) => (
-          <a
-            key={c}
-            href={withCastingCountry(archived ? "/agencia/casting?status=arquivados" : "/agencia/casting", c)}
-            aria-current={country === c ? "page" : undefined}
-            data-testid={`casting-country-${c.toLowerCase()}`}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold ${country === c ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg"}`}
-          >
-            <span aria-hidden="true">{COUNTRY_FLAG[c]}</span>
-            {t(`countries.${c}`)}
-            <span className="rounded-full bg-surface-hover px-2 py-0.5 text-xs font-medium tabular-nums text-fg-muted">{countryCounts[c]}</span>
-          </a>
-        ))}
-      </nav>
+      {/* 0144: uma lista por país — o seletor troca a lista inteira (filtros e páginas valem dentro do país) */}
+      <CountryTabs
+        label={t("countryLabel")}
+        testId="casting-country"
+        tabs={CASTING_COUNTRIES.map((c) => ({
+          country: c,
+          href: withCastingCountry(archived ? "/agencia/casting?status=arquivados" : "/agencia/casting", c),
+          label: t(`countries.${c}`),
+          count: countryCounts[c].toLocaleString(locale),
+          selected: country === c,
+        }))}
+      />
       <nav aria-label={t("filterLabel")} className="flex flex-wrap gap-2">
         <FilterAnchor href={listHref("/agencia/casting")} active={!archived} label={t("filterActive")} />
         <FilterAnchor href={listHref("/agencia/casting?status=arquivados")} active={archived} label={t("filterArchived")} />
       </nav>
+      {/* a lista de Heros do app mostra quem tem página pública: o aviso só aparece quando falta alguém */}
+      {canEdit && (withoutPage > 0 || filters.noPage) ? (
+        <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-xl border border-border bg-surface-hover px-3 py-1 type-body-sm text-fg" data-testid="casting-no-page">
+          <span className="py-2">{t("noPage.notice", { count: withoutPage })}</span>
+          <a
+            href={listHref(filters.noPage ? "/agencia/casting" : "/agencia/casting?pagina=sem")}
+            className="inline-flex min-h-11 items-center font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            {filters.noPage ? t("noPage.all") : t("noPage.see")}
+          </a>
+        </p>
+      ) : null}
       <form method="get" action="/agencia/casting" className="flex flex-col gap-2" data-testid="casting-filters">
         {archived ? <input type="hidden" name="status" value="arquivados" /> : null}
         {castingCountryParam(country) ? <input type="hidden" name="pais" value={castingCountryParam(country)} /> : null}
+        {filters.noPage ? <input type="hidden" name="pagina" value="sem" /> : null}
         {/* uma linha: busca compacta + filtrar + "Mais filtros" (os demais filtros ficam recolhidos) */}
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-48">

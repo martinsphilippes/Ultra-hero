@@ -112,7 +112,7 @@ test.describe("admin: programa e produtos do Hero (só leitura)", () => {
 
   test("a tela do Hero tem o atalho para os produtos que ele indica", async ({ page }) => {
     await loginAs(page, "admin");
-    await page.goto("/admin/herois");
+    await page.goto("/admin/herois?q=neymar");
     await page.locator('main a[href^="/admin/herois/"]').filter({ hasText: "Neymar" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Neymar" })).toBeVisible();
     const jump = page.getByTestId("hero-products-jump");

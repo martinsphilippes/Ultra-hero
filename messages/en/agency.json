@@ -6,7 +6,7 @@
     "newBrand": "New brand",
     "brand": "Brand",
     "settings": "Industry settings",
-    "casting": "Roster",
+    "casting": "Heroes",
     "newTalent": "New hero",
     "talent": "Hero",
     "talentNetworks": "Hero networks",
@@ -72,7 +72,7 @@
       "brands": "Brands served",
       "invites": "Pending invitations",
       "unread": "Unread notices",
-      "casting": "Roster",
+      "casting": "Heroes",
       "castingActive": "{count} active",
       "deals": "Open deals",
       "dealsHint": "{agency} waiting on the industry · {creator} on heroes",
@@ -95,7 +95,7 @@
     "upcomingHint": "The next modules arrive in stages, without removing anything that exists.",
     "upcoming": {
       "casting": {
-        "title": "Casting and media kit",
+        "title": "Heroes and media kit",
         "body": "Heroes, segments, declared social accounts and a presentation link."
       },
       "pipeline": {
@@ -118,7 +118,7 @@
     "selfTitle": "How the team sees you",
     "selfHint": "Your name and title in the industry lists.",
     "newTalent": "New hero",
-    "seeCasting": "See roster",
+    "seeCasting": "See heroes",
     "seePipeline": "See pipeline",
     "seeTasks": "My tasks",
     "financeTitle": "Finance",
@@ -129,7 +129,7 @@
       "newHero": "New hero",
       "newBrand": "New brand",
       "team": "Team",
-      "casting": "Casting",
+      "casting": "Heroes",
       "brands": "Brands"
     }
   },
@@ -140,7 +140,7 @@
     "levelsTitle": "Access levels",
     "levels": {
       "admin": "Everything, including values, commissions, finance, settings and team.",
-      "manager": "Casting, brands and pipeline; never sees values.",
+      "manager": "Heroes, brands and pipeline; never sees values.",
       "staff": "Tasks, schedule and the deals they own; never sees values."
     },
     "membersTitle": "Members ({count})",
@@ -277,7 +277,7 @@
     "selfSave": "Save",
     "selfSaved": "Your details were saved.",
     "soonTitle": "Coming here soon",
-    "soonBody": "Casting segments, commission rules (Admin only) and commercial dates."
+    "soonBody": "Hero segments, commission rules (Admin only) and commercial dates."
   },
   "errors": {
     "partner_exists": "An organization with this name already exists.",
@@ -310,8 +310,8 @@
     "not_found": "We couldn't find that here.",
     "invalid_input": "Check the fields and try again.",
     "generic": "That didn't work. Try again.",
-    "creator_already_in_casting": "This hero is already on an industry's roster.",
-    "user_has_talent": "This hero's account already has its own casting profile.",
+    "creator_already_in_casting": "This hero is already in an industry.",
+    "user_has_talent": "This hero's account already has its own record in the industry.",
     "talent_has_login": "The hero already has a login: only they can do this.",
     "talent_has_creator": "This hero already has a linked public page: access is through their account.",
     "talent_already_linked": "This hero is already linked to another account.",
@@ -402,7 +402,7 @@
     "roadmap_started": "Steps are already done: the service can no longer be changed.",
     "roadmap_exists": "This deal already has a plan.",
     "client_required": "Choose the brand, the hero or both.",
-    "talent_agency_mismatch": "This hero isn't in this industry's casting.",
+    "talent_agency_mismatch": "This hero isn't in this industry.",
     "payment_terms_required": "Before sending the terms, the Admin must set the payment terms (agreed amount, method and dates).",
     "agreed_below_payouts": "The agreed amount does not cover the heroes' fees. Review the amount or the fees.",
     "plan_locked": "The contract is already confirmed: adjust the installments in Finance › Brand payments.",
@@ -438,17 +438,22 @@
     "compensation_unavailable": "Barter and performance payment types become available as soon as the database is updated. For now, use cash only."
   },
   "casting": {
-    "title": "Roster",
+    "title": "Heroes",
     "description": "Heroes with and without a public page, with declared networks and media kit.",
     "new": "New hero",
-    "filterLabel": "Roster status",
-    "countryLabel": "Casting country",
+    "filterLabel": "Hero status",
+    "countryLabel": "Heroes by country",
     "countries": {
       "BR": "Brazil",
       "US": "USA"
     },
-    "filterActive": "In roster",
+    "filterActive": "On the list",
     "filterArchived": "Archived",
+    "noPage": {
+      "notice": "{count, plural, =0 {Every hero on this list has a public page.} one {# hero has no public page and does not show on the app's hero list.} other {# heroes have no public page and do not show on the app's hero list.}}",
+      "see": "See who is missing",
+      "all": "See all"
+    },
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Hero name",
@@ -463,8 +468,8 @@
       "more": "More filters",
       "moreActive": "More filters · {count}"
     },
-    "unavailable": "Roster being updated",
-    "unavailableHint": "The roster shows up as soon as the database is updated.",
+    "unavailable": "Heroes being updated",
+    "unavailableHint": "The list shows up as soon as the database is updated.",
     "noLocation": "No city",
     "withPage": "with page",
     "withoutPage": "no page",
@@ -473,8 +478,8 @@
     "noMetrics": "No metrics",
     "emptyFiltered": "No heroes match these filters.",
     "emptyArchived": "No archived heroes.",
-    "empty": "The roster is empty.",
-    "emptyUs": "The USA casting is still empty.",
+    "empty": "No heroes on the list yet.",
+    "emptyUs": "No USA heroes on the list yet.",
     "emptyHint": "Add the first hero (with or without a public page).",
     "status": {
       "prospect": "Prospect",
@@ -570,7 +575,7 @@
     },
     "hero": {
       "label": "Link a hero with a public page",
-      "hint": "A hero can be in only one roster.",
+      "hint": "A hero can be in only one industry.",
       "locked": "Not available in the example industry.",
       "choose": "Choose the hero",
       "link": "Link",
@@ -621,7 +626,7 @@
     "noPageHint": "No public page. Create one now (already linked to this record) or link a page that already exists.",
     "newHero": {
       "description": "Register who the industry represents. The hero gets an e-mail invitation to access the account.",
-      "countryUs": "This Hero joins the USA casting.",
+      "countryUs": "This hero joins the USA list.",
       "name": "Name",
       "nameHint": "Stage name, as the industry and brands see it.",
       "email": "Hero e-mail",
@@ -629,8 +634,8 @@
       "manager": "Manager",
       "noManager": "No manager",
       "segments": "Segments (up to 5)",
-      "withPage": "Create public page now",
-      "withPageHint": "The page lives under /personalities and is born linked to this record. You can create it later.",
+      "withPage": "Create public page",
+      "withPageHint": "The page is what makes the hero show on the app's hero list. It is born linked to this record. If you can't publish yet, turn it off: you can create it later.",
       "slug": "Page address",
       "slugHint": "The page lives at /personalities/{slug}. It cannot change later.",
       "pillars": "Pillars",
@@ -643,12 +648,12 @@
       "emailInvalid": "Check the hero e-mail.",
       "phoneInvalid": "Check the mobile: area code + 9 digits, e.g. (11) 91234-5678.",
       "pillarsRequired": "Pick at least one pillar for the page.",
-      "created": "{name} joined the casting.",
-      "createdWithPage": "{name} joined the casting with a public page.",
+      "created": "{name} joined the hero list.",
+      "createdWithPage": "{name} joined the hero list, with a public page.",
       "openTalent": "Open record",
       "createPage": "Create public page",
       "createPageTitle": "Hero public page",
-      "createPageHint": "The page goes live already linked to this record. Change photo and cover later in Heroes.",
+      "createPageHint": "The page goes live already linked to this record. Change photo and cover later in Hero pages.",
       "cancel": "Cancel",
       "pageCreated": "Public page created and linked to the record."
     },
@@ -726,9 +731,9 @@
     "newDescription": "For a briefing received outside the portal. The brand only sees the deal once the industry confirms.",
     "noBrands": "Add a served brand before opening a deal.",
     "noClientsTitle": "Add a client first",
-    "noClientsBody": "A deal is opened for a served brand or for a Hero in your casting. This industry has neither yet.",
+    "noClientsBody": "A deal is opened for a served brand or for one of your heroes. This industry has neither yet.",
     "noClientsBrand": "Add brand",
-    "noClientsHero": "Add Hero to casting",
+    "noClientsHero": "Add hero",
     "internal": "Internal",
     "internalHint": "Hidden from the brand"
   },
@@ -886,7 +891,7 @@
       "consult": "{count, plural, =0 {Consult interest} one {Consult # hero} other {Consult # heroes}}",
       "consultHint": "Tick the suggested heroes to consult.",
       "addTitle": "Suggest heroes",
-      "addHint": "From your roster, the platform, or typed in. The roster comes sorted by the brief's criteria; those who already replied stay.",
+      "addHint": "From your heroes, the platform, or typed in. Your heroes come sorted by the brief's criteria; those who already replied stay.",
       "back": "Back",
       "saveShortlist": "{count, plural, =0 {Save shortlist} one {Save shortlist (#)} other {Save shortlist (#)}}",
       "search": "Search heroes",
@@ -897,23 +902,23 @@
       "noPlatform": "No platform hero for this search.",
       "retry": "Try again",
       "loadMore": "Show more heroes",
-      "castingTitle": "On your roster ({count})",
+      "castingTitle": "Your heroes ({count})",
       "platformTitle": "Platform heroes",
       "scope": {
-        "casting": "On your roster",
-        "outside": "Off your roster",
+        "casting": "On your list",
+        "outside": "Off your list",
         "other_agency": "At another industry",
-        "person_in_casting": "Person already on roster"
+        "person_in_casting": "Person already on your list"
       },
       "scopeHint": {
-        "casting": "Already has a record on your roster.",
-        "outside": "Their record will be created on your roster when you save.",
-        "other_agency": "Unavailable: already on another industry's roster.",
-        "person_in_casting": "Unavailable: this hero's account already has another record on your roster."
+        "casting": "Already has a record on your hero list.",
+        "outside": "The record will be created on your hero list when you save.",
+        "other_agency": "Unavailable: already in another industry.",
+        "person_in_casting": "Unavailable: this hero's account already has another record on your list."
       },
       "noHeroPage": "No platform page",
       "followers": "{count} followers",
-      "newFichaNotice": "{count, plural, one {The record of # hero will be created on your roster when you save. It starts without consent: consulting and the catalog follow the usual rules.} other {The records of # heroes will be created on your roster when you save. They start without consent: consulting and the catalog follow the usual rules.}}",
+      "newFichaNotice": "{count, plural, one {The record of # hero will be created on your list when you save. It starts without consent: consulting and the catalog follow the usual rules.} other {The records of # heroes will be created on your list when you save. They start without consent: consulting and the catalog follow the usual rules.}}",
       "newFichaList": "Records to create",
       "untick": "Remove {name}",
       "limits": {
@@ -925,7 +930,7 @@
       "typed": {
         "title": "Hero who is not on the platform",
         "open": "Type a hero who is not on the platform",
-        "hint": "Creates a record on your roster with just the name. Then invite them to join the platform.",
+        "hint": "Creates a record on your hero list with just the name. Then invite them to join the platform.",
         "name": "Name",
         "profile": "Public profile or network handle",
         "profileHint": "Optional. E.g. @name or the profile link.",
@@ -936,7 +941,7 @@
         "duplicate": "This name is already on the list.",
         "badge": "Not on the platform",
         "nameOnly": "Name only",
-        "willCreate": "Their record will be created on your roster.",
+        "willCreate": "The record will be created on your hero list.",
         "errors": {
           "name": {
             "required": "Type the name.",
@@ -1028,7 +1033,7 @@
       "noEntries": "Entries appear here after the contract.",
       "planRules": "Payment terms are saved: the brand pays the agreed amount and the commission is what is left after payouts. This rate-based estimate is only a reference."
     },
-    "heroesSavedCreated": "{count, plural, one {Shortlist saved. Record created on your roster.} other {Shortlist saved. # records created on your roster.}}",
+    "heroesSavedCreated": "{count, plural, one {Shortlist saved. Record created on your hero list.} other {Shortlist saved. # records created on your hero list.}}",
     "clientHero": "{name} (client)",
     "castCount": "{count, plural, =0 {no heroes cast} one {# hero cast} other {# heroes cast}}",
     "brandVisibility": {
@@ -1239,11 +1244,11 @@
     }
   },
   "heroes": {
-    "title": "Heroes",
+    "title": "Hero pages",
     "description": "The public profiles of the heroes your industry represents. The industry publishes on their behalf and keeps the image contracts, as the Partner Terms require.",
-    "listTitle": "Industry heroes ({count})",
-    "empty": "No heroes yet",
-    "emptyHint": "Create the first profile below. It becomes public on /personalities as soon as it is created.",
+    "listTitle": "Public pages ({count})",
+    "empty": "No pages yet",
+    "emptyHint": "Create the page in New hero or on the record of someone already in Heroes. It goes public as soon as it is created.",
     "manage": "Manage",
     "suspended": "Suspended",
     "demoLocked": "The example industry does not create heroes.",
@@ -1270,9 +1275,11 @@
       "saved": "Profile saved"
     },
     "newHero": "New hero",
-    "castingRecord": "Casting record",
+    "castingRecord": "Hero record",
     "accountTitle": "Hero account",
-    "accountDescription": "The hero access to the Hero Portal. Only the industry sees e-mail and mobile."
+    "accountDescription": "The hero access to the Hero Portal. Only the industry sees e-mail and mobile.",
+    "emptySearch": "No page with that name",
+    "emptySearchHint": "Check the name. Whoever has no page yet shows in Heroes."
   },
   "finance": {
     "title": "Finance",
@@ -1465,9 +1472,9 @@
       "search": "Search",
       "failed": "We couldn’t load the heroes. Refresh the page.",
       "noMatch": "No hero matches “{q}”",
-      "noMatchHint": "Check the name. Only heroes on the roster who already have a page show here.",
+      "noMatchHint": "Check the name. Only your heroes who already have a page show here.",
       "empty": "No hero with a page yet",
-      "emptyHint": "Create the hero page in Roster to publish on their behalf.",
+      "emptyHint": "In Heroes, open the record and create the page to publish on their behalf.",
       "clear": "Clear search",
       "count": "{count, plural, =1 {1 hero} other {# heroes}}",
       "countPartial": "Showing {shown} of {total} heroes. Search by name to find the others.",

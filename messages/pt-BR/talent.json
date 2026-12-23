@@ -1,6 +1,6 @@
 {
   "meta": {
-    "eyebrow": "Casting da indústria",
+    "eyebrow": "Heros da indústria",
     "home": "Início",
     "consent": "Consentimento",
     "kit": "Media kit",
@@ -14,10 +14,10 @@
   },
   "home": {
     "unavailable": "Portal do Hero em atualização",
-    "none": "Você ainda não faz parte de um casting",
-    "noneHint": "Quando uma indústria incluir você no casting dela, as oportunidades, tarefas e ganhos aparecem aqui.",
-    "agency": "Casting de {agency}",
-    "agencyWithManager": "Casting de {agency} · gestão: {manager}",
+    "none": "Você ainda não faz parte de uma indústria",
+    "noneHint": "Quando uma indústria incluir você entre os Heros dela, as oportunidades, tarefas e ganhos aparecem aqui.",
+    "agency": "Hero da indústria {agency}",
+    "agencyWithManager": "Hero da indústria {agency} · gestão: {manager}",
     "availabilityTitle": "Sua disponibilidade",
     "availability": {
       "available": "Disponível",

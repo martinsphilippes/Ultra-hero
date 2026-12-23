@@ -6,6 +6,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { BrandStrip } from "@/components/brands/BrandStrip";
 import { ContentTile } from "@/components/catalog";
 import { HeroCollectibleBanner } from "@/components/collectibles/HeroCollectibleBanner";
+import { HeroCoverImage } from "@/components/creator/HeroCoverImage";
 import { TILE_GRID } from "@/components/discover/grid";
 import { InlineError } from "@/components/discover/InlineError";
 import { HeroBio } from "@/components/discover/personalities/HeroBio";
@@ -15,6 +16,7 @@ import { LibraryHighlights } from "@/components/discover/personalities/LibraryHi
 import { FollowButton } from "@/components/heroes/FollowButton";
 import { AvatarQuickEdit } from "@/components/creator/AvatarQuickEdit";
 import { getAvatarPhotoState } from "@/lib/avatar/availability";
+import { supabaseBaseUrl } from "@/lib/avatar/paths";
 import { getUser } from "@/lib/auth/session";
 import { ReportBlockActions } from "@/components/moderation/ReportBlockActions";
 import { ChefHighlights } from "@/components/recipes/catalog/ChefHighlights";
@@ -25,6 +27,7 @@ import type { Locale } from "@/i18n/config";
 import { formatPlainDate } from "@/i18n/format";
 import { hubHref, loadCreator, loadCreatorHub } from "@/lib/catalog/creator-hub";
 import { effectiveRightsStatus, showsFictionalBadge } from "@/lib/catalog/rights";
+import { safeCoverSrc } from "@/lib/hero-cover/paths";
 import { getFollowContext } from "@/lib/heroes/follow-context";
 import { loadFollowerCount } from "@/lib/heroes/follow-queries";
 import { isHouseSlug } from "@/lib/heroes/house";
@@ -117,6 +120,12 @@ export default async function PersonalityPage({ params, searchParams }: Props) {
         <div className="flex justify-end">
           <OndaToggle creatorId={creator.id} on={ondaOn} />
         </div>
+      ) : null}
+
+      {/* capa (0042), só para quem enviou uma. Ficava no cartão da lista, que agora tem o formato do Portal (0158) */}
+      {safeCoverSrc(creator.cover_url, supabaseBaseUrl()) ? (
+        // no computador a faixa é mais baixa: o nome e os números continuam na primeira tela
+        <HeroCoverImage src={creator.cover_url} ratio="wide" priority sizes="(min-width: 1280px) 1120px, 100vw" className="rounded-2xl lg:aspect-[4/1]" />
       ) : null}
 
       {/* Cabeçalho no formato do Instagram: foto pequena, nome e números lado a lado; o que importa são os posts. */}

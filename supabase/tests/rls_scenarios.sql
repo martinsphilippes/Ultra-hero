@@ -24340,5 +24340,142 @@ select tests.ok('S157 ... e o par desfeito não volta como sugestão', not (publ
 select tests.ok('S157 a pessoa certa entra depois no perfil que ficou livre', public.access_profile_link('c1570000-0000-4000-8000-000000000004', 'c1570000-0000-4000-8000-0000000000c1') @> '{"linked": true, "slug": "s157-anira"}');
 select tests.su();
 
+-- ================================================================ S158 · Todos os Heros na lista pública, com Brasil e EUA (0158)
+-- Pedido de 23/12/2026: a lista pública mostra todos os Heros do casting, dividida em Brasil e EUA. O casting importado sem
+-- página ganha a página pública; a lista passa a vir do banco em blocos. Os dados ficam para o rollback.
+select tests.su();
+select tests.acting(null);
+create temp table t_s158 (k text primary key, v text);
+grant all on t_s158 to anon, authenticated, service_role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('c1580000-0000-4000-8000-000000000001', 'gestor@s158.test', '{"full_name":"Gestor S158"}', '{"provider":"email","providers":["email"]}'),
+  ('c1580000-0000-4000-8000-000000000002', 'dona@s158.test', '{"full_name":"Dona S158"}', '{"provider":"email","providers":["email"]}'),
+  ('c1580000-0000-4000-8000-000000000003', 'fa@s158.test', '{"full_name":"Fa S158"}', '{"provider":"email","providers":["email"]}');
+update public.account_approvals set status = 'approved', decided_at = now(), decision_note = 'Fixture S158' where user_id::text like 'c1580000-%';
+insert into public.agencies (id, slug, name) values ('c1580000-0000-4000-8000-0000000000a2', 's158-outra', 'Outra Industria S158');
+insert into public.agency_members (agency_id, user_id, role, display_name) values
+  (public.groscove_agency_id(), 'c1580000-0000-4000-8000-000000000001', 'manager', 'Gestor S158');
+insert into public.creator_profiles (id, slug, name, status, user_id, sort_order, avatar_url) values
+  ('c1580000-0000-4000-8000-0000000000c1', 's158-antiga', 'Antiga S158', 'active', null, 1000, '/casting/s158-antiga.webp'),        -- já ligada a uma ficha dos EUA
+  ('c1580000-0000-4000-8000-0000000000c2', 's158-dona', 'Dona S158', 'active', 'c1580000-0000-4000-8000-000000000002', 100, null),    -- cadastro próprio, fora do casting
+  ('c1580000-0000-4000-8000-0000000000c3', 's158-xara', 'Xará S158', 'active', null, 1001, '/casting/s158-xara.webp'),             -- mesmo nome de uma ficha
+  ('c1580000-0000-4000-8000-0000000000c4', 's158-espera', 'Espera S158', 'pending', null, 1002, null),
+  ('c1580000-0000-4000-8000-0000000000c5', 's158-fora-do-ar', 'Fora do Ar S158', 'suspended', null, 1003, null);
+insert into public.talent_profiles (id, agency_id, display_name, country, photo_url, category_label, topics, internal_notes, creator_id, archived_at, is_demo) values
+  ('c1580000-0000-4000-8000-000000000011', public.groscove_agency_id(), 'Antiga S158', 'US', '/casting/s158-antiga.webp', null, '{}', '', 'c1580000-0000-4000-8000-0000000000c1', null, false),
+  ('c1580000-0000-4000-8000-000000000012', public.groscove_agency_id(), 'Brisa S158', 'BR', '/casting/s158-brisa.webp', 'Musical artist', '{Pop,"Selo S158",MPB}', 'Importado do Lote S158 (p. 3, Selo S158, Nacional). Sem contato.', null, null, false),
+  ('c1580000-0000-4000-8000-000000000013', public.groscove_agency_id(), 'T-Zed S158', 'US', '/casting/s158-zed.webp', 'Musical artist', '{Rock,"Selo S158"}', 'Importado do Lote S158 (p. 4, Selo S158, Internacional). Sem contato.', null, null, false),
+  ('c1580000-0000-4000-8000-000000000014', public.groscove_agency_id(), 'Z8', 'US', '/casting/z8.webp', 'Musical artist', '{}', '', null, null, false),
+  ('c1580000-0000-4000-8000-000000000015', public.groscove_agency_id(), 'Xara S158', 'US', '/casting/s158-xara-2.webp', 'Musical artist', '{}', '', null, null, false),
+  ('c1580000-0000-4000-8000-000000000016', public.groscove_agency_id(), 'Sem Foto S158', 'US', null, null, '{}', '', null, null, false),
+  ('c1580000-0000-4000-8000-000000000017', public.groscove_agency_id(), 'Arquivada S158', 'US', '/casting/s158-arquivada.webp', null, '{}', '', null, now(), false),
+  ('c1580000-0000-4000-8000-000000000018', 'c1580000-0000-4000-8000-0000000000a2', 'De Outra S158', 'US', '/casting/s158-outra.webp', null, '{}', '', null, null, false);
+insert into public.talent_social_accounts (agency_id, talent_id, network, handle, url, source, as_of, declared_side)
+values (public.groscove_agency_id(), 'c1580000-0000-4000-8000-000000000014', 'instagram', 's158oito', 'https://www.instagram.com/s158oito/', 'declared', current_date, 'agency');
+-- a página antiga nasceu antes do país existir
+update public.creator_profiles set country = 'BR' where id = 'c1580000-0000-4000-8000-0000000000c1';
+\ir ../migrations/0158_todos_os_heros.sql
+\ir ../migrations/0158_todos_os_heros.sql
+select tests.su();
+
+-- 1) quem pode o quê
+select tests.ok('S158 visitante só ganha a lista (sem SECURITY DEFINER: a RLS decide); publicar e o gatilho são internos',
+  has_function_privilege('anon', 'public.heroes_directory(text, text, uuid, integer, integer)', 'execute')
+  and not (select p.prosecdef from pg_proc p where p.oid = 'public.heroes_directory(text, text, uuid, integer, integer)'::regprocedure)
+  and not has_function_privilege('anon', 'public.casting_publish_pages(text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.casting_publish_pages(text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.talent_page_country()', 'execute')
+  and (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')) = 18);
+
+-- 2) páginas do casting
+select tests.ok('S158 a página nasce com foto, país, chamada e gênero, sem a gravadora e com a autorização de imagem pendente',
+  (select c.slug = 's158-brisa' and c.status = 'active' and c.country = 'BR' and c.sort_order = 2000 and c.avatar_url = '/casting/s158-brisa.webp' and c.cover_url is null
+      and c.headline = 'Artista musical' and c.bio = 'Pop · MPB' and c.pillars = '{routine}' and c.rights_status = 'pending' and c.rights_holder is null
+      and c.user_id is null and not c.is_fictional
+   from public.creator_profiles c join public.talent_profiles t on t.creator_id = c.id where t.id = 'c1580000-0000-4000-8000-000000000012')
+  and (select c.country = 'US' and c.sort_order = 3000 and c.bio = 'Rock' from public.creator_profiles c join public.talent_profiles t on t.creator_id = c.id
+       where t.id = 'c1580000-0000-4000-8000-000000000013'));
+select tests.ok('S158 ... nome curto usa o @ no endereço; sem gênero, sem texto',
+  (select c.slug = 's158oito' and c.name = 'Z8' and coalesce(c.bio, '') = '' from public.creator_profiles c join public.talent_profiles t on t.creator_id = c.id
+   where t.id = 'c1580000-0000-4000-8000-000000000014'));
+select tests.ok('S158 ... quem tem o nome de uma página que já existe não ganha outra nem é ligado sozinho: fica na auditoria',
+  (select t.creator_id is null from public.talent_profiles t where t.id = 'c1580000-0000-4000-8000-000000000015')
+  and exists (select 1 from public.admin_audit a, jsonb_array_elements(a.after_data -> 'skipped') x where a.action = 'casting.publish' and x ->> 'name' = 'Xara S158' and x ->> 'reason' = 'same_name_page'));
+select tests.ok('S158 ... sem foto do lote, arquivada e de outra Indústria ficam sem página',
+  (select bool_and(t.creator_id is null) from public.talent_profiles t where t.id in ('c1580000-0000-4000-8000-000000000016', 'c1580000-0000-4000-8000-000000000017', 'c1580000-0000-4000-8000-000000000018')));
+select tests.ok('S158 ... rodar de novo não cria nada', (public.casting_publish_pages('groscove') ->> 'created')::int = 0);
+select tests.ok('S158 ... Indústria que não existe não faz nada', public.casting_publish_pages('nao-existe-s158') ->> 'agency' is null);
+insert into public.talent_profiles (id, agency_id, display_name, country, photo_url) values
+  ('c1580000-0000-4000-8000-000000000021', public.groscove_agency_id(), 'Novo Lote BR S158', 'BR', '/casting/s158-lote-br.webp'),
+  ('c1580000-0000-4000-8000-000000000022', public.groscove_agency_id(), 'Novo Lote US S158', 'US', '/casting/s158-lote-us.webp');
+insert into t_s158 select 'um-pais', public.casting_publish_pages('groscove', 'BR')::text;
+select tests.ok('S158 ... dá para publicar um país por vez', (select v::jsonb @> '{"created": 1, "brasil": 1, "outros_paises": 0}' from t_s158 where k = 'um-pais')
+  and (select t.creator_id is not null from public.talent_profiles t where t.id = 'c1580000-0000-4000-8000-000000000021')
+  and (select t.creator_id is null from public.talent_profiles t where t.id = 'c1580000-0000-4000-8000-000000000022'));
+
+-- 3) o país acompanha a ficha
+select tests.ok('S158 a página que já existia recebe o país da ficha; a de fora do casting fica no Brasil',
+  (select c.country from public.creator_profiles c where c.id = 'c1580000-0000-4000-8000-0000000000c1') = 'US'
+  and (select c.country from public.creator_profiles c where c.id = 'c1580000-0000-4000-8000-0000000000c2') = 'BR');
+select tests.login('c1580000-0000-4000-8000-000000000001', 'gestor@s158.test');
+select public.agency_talent_save('c1580000-0000-4000-8000-000000000013', public.groscove_agency_id(), '{"country": "BR"}');
+select tests.ok('S158 ... o Gestor troca o país na ficha e a página troca junto, sem deixar a chave interna ligada',
+  (select c.country from public.creator_profiles c join public.talent_profiles t on t.creator_id = c.id where t.id = 'c1580000-0000-4000-8000-000000000013') = 'BR'
+  and not public.is_trusted_call());
+select public.agency_talent_save('c1580000-0000-4000-8000-000000000013', public.groscove_agency_id(), '{"country": "US"}');
+select tests.login('c1580000-0000-4000-8000-000000000002', 'dona@s158.test');
+select tests.expect_error('S158 ... quem é dono da página não troca o país direto na página',
+  $q$update public.creator_profiles set country = 'US' where id = 'c1580000-0000-4000-8000-0000000000c2'$q$, 'protected_column');
+select tests.su();
+select tests.expect_error('S158 ... país é sigla de 2 letras', $q$update public.creator_profiles set country = 'usa' where id = 'c1580000-0000-4000-8000-0000000000c2'$q$, '23514');
+-- sai do casting (a página fica no ar) e volta numa ficha nova, criada sem país: vale o da página
+update public.talent_profiles set creator_id = null, archived_at = now() where id = 'c1580000-0000-4000-8000-000000000011';
+insert into public.talent_profiles (id, agency_id, display_name, creator_id)
+values ('c1580000-0000-4000-8000-000000000023', public.groscove_agency_id(), 'Antiga S158', 'c1580000-0000-4000-8000-0000000000c1');
+select tests.ok('S158 ... o Hero que saiu do casting não troca de país, nem quando volta numa ficha criada sem país',
+  (select c.country from public.creator_profiles c where c.id = 'c1580000-0000-4000-8000-0000000000c1') = 'US'
+  and (select t.country from public.talent_profiles t where t.id = 'c1580000-0000-4000-8000-000000000023') = 'US');
+
+-- 4) a lista
+insert into public.creator_category_links (creator_id, category_id, position)
+select t.creator_id, (select h.id from public.hero_categories h where h.is_active order by h.sort_order limit 1), 1 from public.talent_profiles t where t.id = 'c1580000-0000-4000-8000-000000000013';
+insert into t_s158 select 'categoria', h.id::text from public.hero_categories h where h.is_active order by h.sort_order limit 1;
+select tests.anon();
+insert into t_s158 select 'tudo', public.heroes_directory()::text;
+select tests.ok('S158 visitante recebe todos os Heros no ar, sem a página da casa, divididos por país',
+  (select (v::jsonb ->> 'total')::int = (select count(*) from public.creator_profiles c where c.status = 'active' and c.house_agency_id is null)
+      and (v::jsonb #>> '{countries,all}')::int = (v::jsonb ->> 'total')::int
+      and (v::jsonb #>> '{countries,BR}')::int + (v::jsonb #>> '{countries,US}')::int = (v::jsonb ->> 'total')::int
+      and jsonb_array_length(v::jsonb -> 'items') = least(24, (v::jsonb ->> 'total')::int)
+   from t_s158 where k = 'tudo'));
+select tests.ok('S158 ... o seletor de país filtra e as contagens dos países não mudam',
+  (select bool_and(i ->> 'country' = 'US') from jsonb_array_elements(public.heroes_directory(null, 'US', null, 60) -> 'items') i)
+  and public.heroes_directory(null, 'US') -> 'countries' = (select v::jsonb -> 'countries' from t_s158 where k = 'tudo')
+  and (public.heroes_directory(null, 'US') ->> 'total')::int = (select (v::jsonb #>> '{countries,US}')::int from t_s158 where k = 'tudo'));
+select tests.ok('S158 ... busca sem acento, por todas as palavras, nos dois países, e as abas contam o que foi achado',
+  public.heroes_directory('XARA s158') @> '{"total": 1, "countries": {"all": 1, "BR": 1, "US": 0}}'
+  and public.heroes_directory('s158') @> '{"countries": {"BR": 4, "US": 3}}'
+  and (public.heroes_directory('brisa zed') ->> 'total')::int = 0);
+select tests.ok('S158 ... nome com hífen é achado escrito junto, e quem começa com a busca vem antes',
+  public.heroes_directory('tzed') #>> '{items,0,name}' = 'T-Zed S158' and (public.heroes_directory('tzed') ->> 'total')::int = 1
+  and public.heroes_directory('dona') #>> '{items,0,name}' like 'Dona %');
+select tests.ok('S158 ... a categoria filtra, e a contagem dela é da lista inteira',
+  (public.heroes_directory('s158', null, (select v::uuid from t_s158 where k = 'categoria')) ->> 'total')::int = 1
+  and (public.heroes_directory('nada-s158') -> 'categories') = (select v::jsonb -> 'categories' from t_s158 where k = 'tudo'));
+select tests.ok('S158 ... página em análise e fora do ar não aparecem',
+  not exists (select 1 from jsonb_array_elements(public.heroes_directory('s158') -> 'items') i where i ->> 'name' in ('Espera S158', 'Fora do Ar S158')));
+select tests.ok('S158 ... quem tem foto vem antes de quem não tem', public.heroes_directory('s158') #>> '{items,6,name}' = 'Dona S158');
+select tests.ok('S158 ... os blocos não repetem nem pulam ninguém, e o pedido tem teto',
+  (select count(distinct i ->> 'id') = (select (v::jsonb ->> 'total')::int from t_s158 where k = 'tudo')
+   from generate_series(0, (select (v::jsonb ->> 'total')::int from t_s158 where k = 'tudo'), 5) o, lateral jsonb_array_elements(public.heroes_directory(null, null, null, 5, o) -> 'items') i)
+  and jsonb_array_length(public.heroes_directory(null, null, null, 100000) -> 'items') <= 60
+  and jsonb_array_length(public.heroes_directory(null, null, null, 24, 100000) -> 'items') = 0);
+select tests.expect_error('S158 ... visitante não publica o casting', $q$select public.casting_publish_pages('groscove')$q$, 'permission denied');
+select tests.su();
+insert into public.hero_blocks (user_id, creator_id) values ('c1580000-0000-4000-8000-000000000003', 'c1580000-0000-4000-8000-0000000000c3');
+select tests.login('c1580000-0000-4000-8000-000000000003', 'fa@s158.test');
+select tests.ok('S158 quem bloqueou um Hero não o vê na lista nem na contagem', public.heroes_directory('xara s158') @> '{"total": 0, "countries": {"all": 0}}');
+select tests.su();
+
 do $$ begin raise notice 'PASS cenários concluídos — transação será desfeita (rollback)'; end $$;
 rollback;

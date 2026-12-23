@@ -244,12 +244,12 @@
       "body": "{approved, select, true {Você entrou em {agency}. Abra o portal da indústria.} other {Os administradores de {agency} não autorizaram o seu pedido.}}"
     },
     "casting_access_requested": {
-      "title": "Pedido de contato do casting",
+      "title": "Pedido de contato de um Hero",
       "body": "{agency} pede o contato e os valores de {talent}."
     },
     "casting_access_decided": {
       "title": "{approved, select, true {Contato liberado} other {Contato não liberado}}",
-      "body": "{approved, select, true {Você já pode ver o contato e os valores de {talent} no Casting aberto.} other {A indústria não liberou o contato de {talent}.}}"
+      "body": "{approved, select, true {Você já pode ver o contato e os valores de {talent} em Heros, aba Outras indústrias.} other {A indústria não liberou o contato de {talent}.}}"
     },
     "brand_approval_requested": {
       "title": "Marca nova para aprovar",

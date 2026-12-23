@@ -31,7 +31,7 @@
       },
       "agency": {
         "title": "Industria",
-        "body": "Opera en el medio de todo: casting, negocios, plazos y la agenda central."
+        "body": "Opera en el medio de todo: Heros, negocios, plazos y la agenda central."
       },
       "app": {
         "title": "App",
@@ -135,7 +135,7 @@
     "lead": "Toda la operación en un lugar: quién está disponible, qué está detenido y qué vence hoy.",
     "items": {
       "casting": {
-        "title": "Casting",
+        "title": "Heros",
         "body": "Perfiles de los Heros con media kit, redes, documentos, disponibilidad e historial."
       },
       "deals": {
@@ -144,7 +144,7 @@
       },
       "castBuilder": {
         "title": "Armador de elenco",
-        "body": "Arma el elenco de una propuesta a partir del casting, Hero por Hero."
+        "body": "Arma el elenco de una propuesta con tus Heros, uno por uno."
       },
       "agenda": {
         "title": "Agenda central y Real-Time Culture",

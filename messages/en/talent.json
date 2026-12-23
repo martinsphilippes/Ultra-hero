@@ -1,6 +1,6 @@
 {
   "meta": {
-    "eyebrow": "Industry casting",
+    "eyebrow": "Industry heroes",
     "home": "Home",
     "consent": "Consent",
     "kit": "Media kit",
@@ -14,10 +14,10 @@
   },
   "home": {
     "unavailable": "Hero Portal being updated",
-    "none": "You are not part of a roster yet",
-    "noneHint": "When an industry adds you to its casting, opportunities, tasks and earnings show up here.",
-    "agency": "{agency} roster",
-    "agencyWithManager": "{agency} roster · managed by {manager}",
+    "none": "You are not part of an industry yet",
+    "noneHint": "When an industry adds you to its heroes, opportunities, tasks and earnings show up here.",
+    "agency": "Hero at {agency}",
+    "agencyWithManager": "Hero at {agency} · managed by {manager}",
     "availabilityTitle": "Your availability",
     "availability": {
       "available": "Available",

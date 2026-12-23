@@ -34,11 +34,11 @@ describe("hierarquia da agência", () => {
     expect(canSeeValues(null, true)).toBe(true);
   });
 
-  it("menu por nível: Equipe só para o Adm, Configurações e Heros para gestor+", () => {
-    // 0139: Financeiro para todo membro (gestor e equipe só veem a aba Projeção)
-    expect(agencyNavKeys("staff")).toEqual(["dashboard", "pipeline", "tasks", "agenda", "strategies", "casting", "brands", "adRules", "notifications", "finance", "profile"]);
-    expect(agencyNavKeys("manager")).toEqual(["dashboard", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "adRules", "notifications", "settings", "finance", "profile"]);
-    expect(agencyNavKeys("admin")).toEqual(["dashboard", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "adRules", "notifications", "settings", "team", "finance", "history", "profile"]);
+  it("menu por nível: Heros para todos; Páginas dos Heros e Configurações para gestor+; Equipe só para o Adm", () => {
+    // 0139: Financeiro para todo membro (gestor e equipe só veem a aba Projeção). "casting" é o item Heros (antes "Casting")
+    expect(agencyNavKeys("staff")).toEqual(["dashboard", "casting", "pipeline", "tasks", "agenda", "strategies", "brands", "adRules", "notifications", "finance", "profile"]);
+    expect(agencyNavKeys("manager")).toEqual(["dashboard", "casting", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "brands", "adRules", "notifications", "settings", "finance", "profile"]);
+    expect(agencyNavKeys("admin")).toEqual(["dashboard", "casting", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "brands", "adRules", "notifications", "settings", "team", "finance", "history", "profile"]);
     expect(agencyNavKeys(null, true)).toContain("team");
     expect(brandNavKeys()).toEqual(["dashboard", "ondaDigital", "board", "campaigns", "library", "catalog", "agenda", "sponsorships", "payments", "team", "notifications"]);
   });

@@ -6,7 +6,7 @@
     "newBrand": "Nueva marca",
     "brand": "Marca",
     "settings": "Configuración de la industria",
-    "casting": "Casting",
+    "casting": "Heros",
     "newTalent": "Nuevo Hero",
     "talent": "Hero",
     "talentNetworks": "Redes del Hero",
@@ -72,7 +72,7 @@
       "brands": "Marcas atendidas",
       "invites": "Invitaciones pendientes",
       "unread": "Avisos sin leer",
-      "casting": "Casting",
+      "casting": "Heros",
       "castingActive": "{count} activos",
       "deals": "Negocios abiertos",
       "dealsHint": "{agency} con la industria · {creator} con Heros",
@@ -95,7 +95,7 @@
     "upcomingHint": "Los próximos módulos llegan por etapas, sin quitar nada de lo que existe.",
     "upcoming": {
       "casting": {
-        "title": "Casting y media kit",
+        "title": "Heros y media kit",
         "body": "Heros, segmentos, redes declaradas y enlace de presentación."
       },
       "pipeline": {
@@ -118,7 +118,7 @@
     "selfTitle": "Cómo te ve el equipo",
     "selfHint": "Tu nombre y cargo en las listas de la industria.",
     "newTalent": "Nuevo Hero",
-    "seeCasting": "Ver casting",
+    "seeCasting": "Ver Heros",
     "seePipeline": "Ver pipeline",
     "seeTasks": "Mis tareas",
     "financeTitle": "Finanzas",
@@ -129,7 +129,7 @@
       "newHero": "Nuevo Hero",
       "newBrand": "Nueva marca",
       "team": "Equipo",
-      "casting": "Casting",
+      "casting": "Heros",
       "brands": "Marcas"
     }
   },
@@ -140,7 +140,7 @@
     "levelsTitle": "Niveles de acceso",
     "levels": {
       "admin": "Todo, incluso valores, comisiones, finanzas, configuración y equipo.",
-      "manager": "Casting, marcas y pipeline; nunca ve valores.",
+      "manager": "Heros, marcas y pipeline; nunca ve valores.",
       "staff": "Tareas, agenda y los negocios a su cargo; nunca ve valores."
     },
     "membersTitle": "Miembros ({count})",
@@ -277,7 +277,7 @@
     "selfSave": "Guardar",
     "selfSaved": "Tus datos se guardaron.",
     "soonTitle": "Próximamente aquí",
-    "soonBody": "Segmentos del casting, reglas de comisión (solo Adm) y fechas comerciales."
+    "soonBody": "Segmentos de los Heros, reglas de comisión (solo Adm) y fechas comerciales."
   },
   "errors": {
     "partner_exists": "Ya existe una organización con ese nombre.",
@@ -310,8 +310,8 @@
     "not_found": "No encontramos eso aquí.",
     "invalid_input": "Revisa los campos e inténtalo de nuevo.",
     "generic": "No funcionó ahora. Inténtalo de nuevo.",
-    "creator_already_in_casting": "Este Hero ya está en el casting de una industria.",
-    "user_has_talent": "La cuenta de este Hero ya tiene una ficha propia en el casting.",
+    "creator_already_in_casting": "Este Hero ya está en una industria.",
+    "user_has_talent": "La cuenta de este Hero ya tiene una ficha propia en la industria.",
     "talent_has_login": "El Hero ya tiene acceso: solo él puede hacerlo.",
     "talent_has_creator": "Este Hero ya tiene página pública vinculada: el acceso es por su cuenta.",
     "talent_already_linked": "Este Hero ya está vinculado a otra cuenta.",
@@ -402,7 +402,7 @@
     "roadmap_started": "Ya hay etapas concluidas: el servicio ya no puede cambiarse.",
     "roadmap_exists": "Este negocio ya tiene plan.",
     "client_required": "Elige la marca, el Hero o ambos.",
-    "talent_agency_mismatch": "Ese Hero no es del casting de esta industria.",
+    "talent_agency_mismatch": "Ese Hero no es de esta industria.",
     "payment_terms_required": "Antes de enviar los términos, el Adm debe definir las condiciones de pago (valor acordado, forma y fechas).",
     "agreed_below_payouts": "El valor acordado no cubre los cachés de los Heros. Revisa el valor o los cachés.",
     "plan_locked": "La contratación ya fue confirmada: ajusta las cuotas en Finanzas › Pagos de la marca.",
@@ -438,17 +438,22 @@
     "compensation_unavailable": "La forma de pago con canje o performance estará disponible en cuanto se actualice la base de datos. Por ahora, usa solo valor."
   },
   "casting": {
-    "title": "Casting",
+    "title": "Heros",
     "description": "Heros con y sin página pública, con redes declaradas y media kit.",
     "new": "Nuevo Hero",
-    "filterLabel": "Situación del casting",
-    "countryLabel": "País del casting",
+    "filterLabel": "Situación de los Heros",
+    "countryLabel": "Heros por país",
     "countries": {
       "BR": "Brasil",
       "US": "EE. UU."
     },
-    "filterActive": "En el casting",
+    "filterActive": "En la lista",
     "filterArchived": "Archivados",
+    "noPage": {
+      "notice": "{count, plural, =0 {Todos los Heros de esta lista tienen página pública.} one {# Hero no tiene página pública y no aparece en la lista de Heros de la app.} other {# Heros no tienen página pública y no aparecen en la lista de Heros de la app.}}",
+      "see": "Ver quién falta",
+      "all": "Ver todos"
+    },
     "filters": {
       "search": "Buscar",
       "searchPlaceholder": "Nombre del Hero",
@@ -463,8 +468,8 @@
       "more": "Más filtros",
       "moreActive": "Más filtros · {count}"
     },
-    "unavailable": "Casting en actualización",
-    "unavailableHint": "El casting aparecerá cuando se actualice la base de datos.",
+    "unavailable": "Heros en actualización",
+    "unavailableHint": "La lista aparecerá cuando se actualice la base de datos.",
     "noLocation": "Sin ciudad",
     "withPage": "con página",
     "withoutPage": "sin página",
@@ -473,8 +478,8 @@
     "noMetrics": "Sin métricas",
     "emptyFiltered": "Ningún Hero con estos filtros.",
     "emptyArchived": "Ningún Hero archivado.",
-    "empty": "El casting está vacío.",
-    "emptyUs": "El casting de EE. UU. todavía está vacío.",
+    "empty": "Aún no hay Heros en la lista.",
+    "emptyUs": "Aún no hay Heros de EE. UU. en la lista.",
     "emptyHint": "Registra el primer Hero (con o sin página pública).",
     "status": {
       "prospect": "Prospección",
@@ -570,7 +575,7 @@
     },
     "hero": {
       "label": "Vincular Hero con página pública",
-      "hint": "Un Hero solo puede estar en un casting.",
+      "hint": "Un Hero solo puede estar en una industria.",
       "locked": "No disponible en la industria de ejemplo.",
       "choose": "Elige el Hero",
       "link": "Vincular",
@@ -621,7 +626,7 @@
     "noPageHint": "Sin página pública. Créala ahora (ya vinculada a esta ficha) o vincula una página que ya existe.",
     "newHero": {
       "description": "Registra a quien la industria representa. El Hero recibe una invitación por e-mail para acceder a la cuenta.",
-      "countryUs": "Este Hero entra en el casting de EE. UU.",
+      "countryUs": "Este Hero entra en la lista de EE. UU.",
       "name": "Nombre",
       "nameHint": "Nombre artístico, como lo ven la industria y las marcas.",
       "email": "E-mail del Hero",
@@ -629,8 +634,8 @@
       "manager": "Gestor",
       "noManager": "Sin gestor",
       "segments": "Segmentos (hasta 5)",
-      "withPage": "Crear página pública ahora",
-      "withPageHint": "La página queda en /personalities y nace vinculada a esta ficha. Puedes crearla después.",
+      "withPage": "Crear página pública",
+      "withPageHint": "La página es la que hace que el Hero aparezca en la lista de Heros de la app. Nace vinculada a esta ficha. Si todavía no puedes publicar, apágala: puedes crearla después.",
       "slug": "Dirección de la página",
       "slugHint": "La página queda en /personalities/{slug}. No cambia después.",
       "pillars": "Pilares",
@@ -643,12 +648,12 @@
       "emailInvalid": "Revisa el e-mail del Hero.",
       "phoneInvalid": "Revisa el celular: código de área + 9 dígitos, ej.: (11) 91234-5678.",
       "pillarsRequired": "Elige al menos un pilar para la página.",
-      "created": "{name} entró al casting.",
-      "createdWithPage": "{name} entró al casting con página pública.",
+      "created": "{name} entró a la lista de Heros.",
+      "createdWithPage": "{name} entró a la lista de Heros, con página pública.",
       "openTalent": "Abrir la ficha",
       "createPage": "Crear página pública",
       "createPageTitle": "Página pública del Hero",
-      "createPageHint": "La página sale al aire ya vinculada a esta ficha. Cambia foto y portada después en Heros.",
+      "createPageHint": "La página sale al aire ya vinculada a esta ficha. Cambia foto y portada después en Páginas de los Heros.",
       "cancel": "Cancelar",
       "pageCreated": "Página pública creada y vinculada a la ficha."
     },
@@ -726,9 +731,9 @@
     "newDescription": "Para un briefing recibido fuera del portal. La marca solo ve el negocio cuando la industria confirma.",
     "noBrands": "Registra una marca atendida antes de abrir un negocio.",
     "noClientsTitle": "Registra un cliente primero",
-    "noClientsBody": "El negocio se abre para una marca atendida o para un Hero del casting. Esta industria aún no tiene ninguno.",
+    "noClientsBody": "El negocio se abre para una marca atendida o para un Hero de la industria. Esta industria aún no tiene ninguno.",
     "noClientsBrand": "Registrar marca",
-    "noClientsHero": "Agregar Hero al casting",
+    "noClientsHero": "Agregar Hero",
     "internal": "Interno",
     "internalHint": "Oculto para la marca"
   },
@@ -886,7 +891,7 @@
       "consult": "{count, plural, =0 {Consultar interés} one {Consultar # Hero} other {Consultar # Heros}}",
       "consultHint": "Marca los Heros sugeridos para consultar.",
       "addTitle": "Sugerir Heros",
-      "addHint": "De tu casting, de la plataforma o escrito. El casting viene ordenado por los criterios del briefing; quien ya respondió se queda.",
+      "addHint": "De tus Heros, de la plataforma o escrito. Tus Heros vienen ordenados por los criterios del briefing; quien ya respondió se queda.",
       "back": "Volver",
       "saveShortlist": "{count, plural, =0 {Guardar elenco} one {Guardar elenco (#)} other {Guardar elenco (#)}}",
       "search": "Buscar Heros",
@@ -897,23 +902,23 @@
       "noPlatform": "Ningún Hero de la plataforma para esta búsqueda.",
       "retry": "Intentar de nuevo",
       "loadMore": "Ver más Heros",
-      "castingTitle": "En tu casting ({count})",
+      "castingTitle": "Tus Heros ({count})",
       "platformTitle": "Heros de la plataforma",
       "scope": {
-        "casting": "En tu casting",
-        "outside": "Fuera del casting",
+        "casting": "En tu lista",
+        "outside": "Fuera de tu lista",
         "other_agency": "En otra industria",
-        "person_in_casting": "Persona ya en el casting"
+        "person_in_casting": "Persona ya en tu lista"
       },
       "scopeHint": {
-        "casting": "Ya tiene ficha en tu casting.",
-        "outside": "Se creará su ficha en tu casting al guardar.",
-        "other_agency": "No disponible: ya está en el casting de otra industria.",
-        "person_in_casting": "No disponible: la cuenta de este Hero ya tiene otra ficha en tu casting."
+        "casting": "Ya tiene ficha en tu lista de Heros.",
+        "outside": "La ficha se creará en tu lista de Heros al guardar.",
+        "other_agency": "No disponible: ya está en otra industria.",
+        "person_in_casting": "No disponible: la cuenta de este Hero ya tiene otra ficha en tu lista."
       },
       "noHeroPage": "Sin página en la plataforma",
       "followers": "{count} seguidores",
-      "newFichaNotice": "{count, plural, one {Se creará la ficha de # Hero en tu casting al guardar. Nace sin consentimiento: la consulta y el catálogo siguen las reglas de siempre.} other {Se crearán las fichas de # Heros en tu casting al guardar. Nacen sin consentimiento: la consulta y el catálogo siguen las reglas de siempre.}}",
+      "newFichaNotice": "{count, plural, one {Se creará la ficha de # Hero en tu lista al guardar. Nace sin consentimiento: la consulta y el catálogo siguen las reglas de siempre.} other {Se crearán las fichas de # Heros en tu lista al guardar. Nacen sin consentimiento: la consulta y el catálogo siguen las reglas de siempre.}}",
       "newFichaList": "Fichas por crear",
       "untick": "Quitar a {name}",
       "limits": {
@@ -925,7 +930,7 @@
       "typed": {
         "title": "Hero que no está en la plataforma",
         "open": "Escribir un Hero que no está en la plataforma",
-        "hint": "Crea en tu casting una ficha solo con el nombre. Después, invítalo a entrar en la plataforma.",
+        "hint": "Crea en tu lista de Heros una ficha solo con el nombre. Después, envía la invitación a la plataforma.",
         "name": "Nombre",
         "profile": "Perfil público o @ de la red",
         "profileHint": "Opcional. Ej.: @nombre o el enlace del perfil.",
@@ -936,7 +941,7 @@
         "duplicate": "Este nombre ya está en la lista.",
         "badge": "Fuera de la plataforma",
         "nameOnly": "Solo el nombre",
-        "willCreate": "Se creará su ficha en tu casting.",
+        "willCreate": "La ficha se creará en tu lista de Heros.",
         "errors": {
           "name": {
             "required": "Escribe el nombre.",
@@ -1028,7 +1033,7 @@
       "noEntries": "Los asientos aparecen aquí después de la contratación.",
       "planRules": "Las condiciones de pago ya están guardadas: la marca paga el valor acordado y la comisión es lo que queda después de los pagos a los Heros. Este cálculo por tasa es solo una referencia."
     },
-    "heroesSavedCreated": "{count, plural, one {Elenco guardado. Ficha creada en tu casting.} other {Elenco guardado. # fichas creadas en tu casting.}}",
+    "heroesSavedCreated": "{count, plural, one {Elenco guardado. Ficha creada en tu lista de Heros.} other {Elenco guardado. # fichas creadas en tu lista de Heros.}}",
     "clientHero": "{name} (cliente)",
     "castCount": "{count, plural, =0 {sin Heros asignados} one {# Hero asignado} other {# Heros asignados}}",
     "brandVisibility": {
@@ -1239,11 +1244,11 @@
     }
   },
   "heroes": {
-    "title": "Heros",
+    "title": "Páginas de los Heros",
     "description": "Los perfiles públicos de los Heros que la industria representa. La industria publica en su nombre y guarda los contratos de imagen, como indican los Términos del Socio.",
-    "listTitle": "Heros de la industria ({count})",
-    "empty": "Todavía no hay Heros",
-    "emptyHint": "Crea el primer perfil abajo. Queda público en /personalities en cuanto se crea.",
+    "listTitle": "Páginas públicas ({count})",
+    "empty": "Todavía no hay páginas",
+    "emptyHint": "Crea la página en Nuevo Hero o en la ficha de quien ya está en Heros. Queda pública en cuanto se crea.",
     "manage": "Gestionar",
     "suspended": "Suspendido",
     "demoLocked": "La industria de ejemplo no crea Heros.",
@@ -1270,9 +1275,11 @@
       "saved": "Perfil guardado"
     },
     "newHero": "Nuevo Hero",
-    "castingRecord": "Ficha en el casting",
+    "castingRecord": "Ficha del Hero",
     "accountTitle": "Cuenta del Hero",
-    "accountDescription": "Acceso del Hero al Portal del Hero. El e-mail y el celular solo los ve la industria."
+    "accountDescription": "Acceso del Hero al Portal del Hero. El e-mail y el celular solo los ve la industria.",
+    "emptySearch": "Ninguna página con ese nombre",
+    "emptySearchHint": "Revisa el nombre. Quien aún no tiene página aparece en Heros."
   },
   "finance": {
     "title": "Finanzas",
@@ -1465,9 +1472,9 @@
       "search": "Buscar",
       "failed": "No se pudieron cargar los Heros. Actualiza la página.",
       "noMatch": "Ningún Hero con “{q}”",
-      "noMatchHint": "Revisa el nombre. Aquí solo aparecen los Heros del casting que ya tienen página.",
+      "noMatchHint": "Revisa el nombre. Aquí solo aparecen tus Heros que ya tienen página.",
       "empty": "Todavía no hay Heros con página",
-      "emptyHint": "Crea la página del Hero en el Casting para publicar en su nombre.",
+      "emptyHint": "En Heros, abre la ficha y crea la página para publicar en nombre de la persona.",
       "clear": "Borrar búsqueda",
       "count": "{count, plural, =1 {1 Hero} other {# Heros}}",
       "countPartial": "Mostrando {shown} de {total} Heros. Busca por nombre para encontrar a los demás.",
