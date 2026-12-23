@@ -21,7 +21,7 @@ const fail = (error: unknown): { ok: false; error: string } => {
 
 export async function toggleHeroFavorite(input: { creatorId: string; favorite: boolean; path?: string }): Promise<Result<{ favorite: boolean }>> {
   const parsed = z
-    // caminhos onde o botão Seguir aparece (página do Hero, aba Hero, Início e Heros que sigo)
+    // caminhos onde o botão Seguir aparece (página do Hero, lista de Heros, Social e Heros que sigo)
     .object({ creatorId: z.uuid(), favorite: z.boolean(), path: z.string().regex(/^\/(personalities(\/[a-z0-9-]+)?|inicio|profile\/herois)$/).optional() })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid_input" };

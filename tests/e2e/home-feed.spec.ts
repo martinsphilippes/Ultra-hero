@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-// Início como feed do Instagram: posts um abaixo do outro, rolagem infinita, capa grande, Hero no topo.
+// Social (/inicio) como feed do Instagram: posts um abaixo do outro, do mais novo para o mais antigo, rolagem infinita,
+// capa grande, Hero no topo.
 // Roda contra o banco remoto (depois da 0044: 38 posts no ar de 6 Heros).
 
-test.describe("feed do Início", () => {
+test.describe("feed da Social", () => {
   test("mostra posts com Hero no topo e capa 4:5, sem faixa de pilares nem seções", async ({ page }, info) => {
     await page.goto("/inicio");
     const posts = page.getByTestId("feed-post");

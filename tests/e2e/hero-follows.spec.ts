@@ -18,7 +18,7 @@ async function tableExists(table: string): Promise<boolean | null> {
 }
 
 test.describe("seguir Heros (visitante)", () => {
-  test("aba Hero: Seguir leva ao login e volta para a mesma página; sem a tabela, sem botão", async ({ page }) => {
+  test("lista de Heros: Seguir leva ao login e volta para a mesma página; sem a tabela, sem botão", async ({ page }) => {
     const follows = await tableExists("hero_favorites");
     await page.goto("/personalities");
     await expect(page.locator("main h1").first()).toBeVisible();

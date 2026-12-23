@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
   }
   // convites pendentes do e-mail (0077): o Google já provou que a pessoa é dona dele
-  // aceita os convites, mas a entrada é sempre a aba Hero (os portais ficam no menu)
+  // aceita os convites, mas a entrada é sempre a Social (os portais ficam na aba Portal)
   const home = await acceptMyInvitations(supabase);
   const target = home && (next === "/invite" || next.startsWith("/invite?")) ? LOGIN_HOME : next;
   // 0141: passo a passo em aberto (ex.: aberto pela aprovação da Presidência) e nenhum destino pedido → retoma, como no login

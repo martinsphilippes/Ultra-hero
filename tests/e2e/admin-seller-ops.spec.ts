@@ -127,7 +127,7 @@ test.describe("portal do fornecedor desligado", () => {
       await page.goto(route);
       const notice = page.getByTestId("seller-portal-closed");
       await expect(notice.getByRole("heading", { level: 1, name: "Portal do fornecedor desativado" })).toBeVisible();
-      await expect(notice.getByRole("link", { name: "Ir para o app" })).toHaveAttribute("href", "/personalities");
+      await expect(notice.getByRole("link", { name: "Ir para o app" })).toHaveAttribute("href", "/inicio");
       await expect(page.getByRole("navigation", { name: "Portal" })).toHaveCount(0);
     }
     expect(await axeSerious(page)).toEqual([]);

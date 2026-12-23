@@ -189,7 +189,7 @@ async function hasOpenOnboarding(supabase: Awaited<ReturnType<typeof createClien
   }
 }
 
-// Ao entrar, todo mundo passa pela entrada (D7: o Portal de quem tem portal, a aba Hero dos demais), mesmo depois de
+// Ao entrar, todo mundo passa pela entrada (a Social, para todos), mesmo depois de
 // aceitar convite(s). Vindo do link do convite (que diria "já usado"), também vai para a entrada.
 function afterInvites(next: string, home: string | null): string {
   if (!home) return next;

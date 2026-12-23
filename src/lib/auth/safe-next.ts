@@ -7,6 +7,10 @@ export const SOCIAL_TAB = "/inicio";
 /** Todos os Heros (busca e categorias). Deixou de ser aba em 22/12/2026: abre a partir da Social. */
 export const HEROES_PATH = "/personalities";
 
+/** O portal da pessoa: um só, direto nele; mais de um, a escolha; nenhum, a Social (src/app/(app)/portais/page.tsx). É
+ *  para onde volta quem abre o portal de outro perfil (link encaminhado, endereço digitado). */
+export const MY_PORTAL = "/portais";
+
 /** Ponto de entrada depois do login (src/app/entrada/page.tsx decide). Todo login sem destino pedido vai para cá. */
 export const LOGIN_HOME = "/entrada";
 

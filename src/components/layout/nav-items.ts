@@ -1,5 +1,6 @@
 import { Compass, SquarePlay } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
+import { MY_PORTAL } from "@/lib/auth/safe-next";
 
 // Itens da navegação principal do consumidor (módulo puro: testável sem next/navigation).
 export type NavKey = "home" | "explore";
@@ -19,7 +20,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /** Aba Portal: a tela de escolha, para quem tem mais de um portal. */
-export const PORTAL_CHOOSER_PATH = "/portais";
+export const PORTAL_CHOOSER_PATH = MY_PORTAL;
 const PORTAL_PATHS = [PORTAL_CHOOSER_PATH, "/heroi", "/agencia", "/marca", "/admin", "/seller", "/profissional", "/projetos"];
 
 /** Telas que se abrem a partir de uma aba (ou de um item do menu do avatar) e a mantêm marcada. */

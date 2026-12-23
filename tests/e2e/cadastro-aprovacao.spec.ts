@@ -7,7 +7,7 @@ import { loginWithPassword } from "./helpers/login";
 // O caminho inteiro de quem chega pelo site, sem atalho no banco:
 // - Marca: cria a conta em /login?perfil=marca, cai na tela de espera (e só nela: o portal e a Indústria mandam de
 //   volta), a Presidência aprova na fila, a pessoa atualiza a situação, faz o passo a passo da marca e entra no portal.
-//   Saindo e entrando de novo sem destino, cai direto no portal da Marca (D7).
+//   Saindo e entrando de novo sem destino, cai na Social (22/12/2026) e abre o portal da Marca pela aba Portal.
 // - Hero (D1: o site segue aberto para Heros): a Presidência recusa com motivo, a pessoa vê "não foi aprovado", o ADM
 //   da Groscove reconsidera em "Decididos" (as duas decisões ficam registradas, cada uma com quem decidiu) e a pessoa
 //   continua para o próprio passo a passo e para o portal do Hero.
@@ -183,7 +183,8 @@ test("Marca: cadastro, espera, a Presidência aprova, primeiro acesso e o portal
   await page.waitForLoadState("networkidle");
   await context.close();
 
-  // D7: entrando de novo sem destino pedido, a dona da marca cai direto no portal da Marca (sem as boas-vindas)
+  // entrando de novo sem destino pedido, a dona da marca cai na Social; a aba Portal abre o portal da Marca, sem as
+  // boas-vindas de novo
   const again = await browser.newContext({ locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
   const back = await again.newPage();
   await back.goto("/login?mode=password");
@@ -191,7 +192,14 @@ test("Marca: cadastro, espera, a Presidência aprova, primeiro acesso e o portal
   await box.getByLabel("E-mail").fill(BRAND_EMAIL);
   await box.locator('input[name="password"]').fill(PASSWORD);
   await box.getByRole("button", { name: "Entrar com senha" }).click();
-  await expect(back).toHaveURL(/\/marca$/, { timeout: 30_000 });
+  await expect(back).toHaveURL(/\/inicio$/, { timeout: 30_000 });
+  // a primeira vez na Social mostra o que há nas abas
+  const tour = back.getByRole("dialog", { name: "Boas-vindas ao Groscove Ultra" });
+  await expect(tour).toContainText("Social");
+  await tour.getByRole("button", { name: "Pular" }).click();
+  await expect(tour).toBeHidden();
+  await back.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).getByRole("link", { name: "Portal", exact: true }).click();
+  await expect(back).toHaveURL(/\/marca$/);
   await expect(back.getByRole("heading", { level: 1, name: BRAND_NAME })).toBeVisible();
   await expect(back.getByRole("dialog", { name: "Boas-vindas ao Portal da Marca" })).toBeHidden();
   await again.close();

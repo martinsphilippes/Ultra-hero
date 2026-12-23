@@ -18,7 +18,7 @@ export type PendingActionState = { status: "idle" } | { status: "saved" } | { st
 
 /**
  * "Atualizar situação" e "Continuar": consulta o banco; aprovada → renova o token (que ainda diz "pendente"), aceita os
- * convites do e-mail e abre o passo a passo do perfil pedido (ou a aba Hero). Pendente/recusada → só redesenha a tela.
+ * convites do e-mail e abre o passo a passo do perfil pedido (ou a Social). Pendente/recusada → só redesenha a tela.
  */
 export async function refreshAccessAction(): Promise<void> {
   const user = await getUser();

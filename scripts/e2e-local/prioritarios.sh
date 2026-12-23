@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Bateria dos fluxos prioritários (Roadmap Belgos + Groscove v2, item 10 / Fase 8) no Supabase local: cadastro e login,
-# aprovações (de cadastro e prévia), tarefas e anexos do plano, importação, notificações, negociação, agenda,
-# números/CONAR/entrada e navegação por perfil. Ver o mapa em scripts/e2e-local/README.md.
+# Bateria dos fluxos prioritários (Roadmap Belgos + Groscove v2, item 10 / Fase 8, e o pedido de 22/12/2026) no Supabase
+# local: cadastro, login e ligação ao perfil que já existe, aprovações (de cadastro e prévia), publicar pela equipe,
+# tarefas e anexos do plano, importação, notificações, negociação, agenda, números/CONAR/entrada e navegação por perfil.
+# Ver o mapa em scripts/e2e-local/README.md.
 #
 #   scripts/e2e-local/prioritarios.sh                 roda no banco que já está de pé (segunda rodada inclusive)
 #   scripts/e2e-local/prioritarios.sh --banco-novo    recria o banco (up.sh) antes de rodar
@@ -12,7 +13,9 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SPECS=(
   tests/e2e/profile-signup.spec.ts
   tests/e2e/cadastro-aprovacao.spec.ts
+  tests/e2e/cadastro-continua-perfil.spec.ts
   tests/e2e/navegacao-perfis.spec.ts
+  tests/e2e/publicar-groscove.spec.ts
   tests/e2e/acessos.spec.ts
   tests/e2e/aprovacao-previa.spec.ts
   tests/e2e/plano-belgos.spec.ts

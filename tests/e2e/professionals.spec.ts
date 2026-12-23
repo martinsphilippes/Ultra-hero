@@ -97,7 +97,7 @@ test.describe("portal e app das lojas", () => {
     const page = await context.newPage();
     const blocked = await page.request.get("/profissional", { maxRedirects: 0 });
     expect(blocked.status()).toBe(307);
-    expect(blocked.headers().location).toMatch(/\/personalities$/);
+    expect(blocked.headers().location).toMatch(/\/inicio$/);
     await page.goto("/profissionais");
     const cards = page.getByTestId("pro-card");
     if ((await cards.count()) > 0) {

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { loginAs } from "./helpers/login";
 
-// Aba Hero (/personalities): chips de categoria do Hero ("Todos" + as do admin, 0049) e selos de
+// Lista de Heros (/personalities, aberta pela Social): chips de categoria do Hero ("Todos" + as do admin, 0049) e selos de
 // categoria nos cards; telas do admin. Só leitura: nada é gravado. Sem a 0049 no banco a aba mostra
 // só "Todos" e os testes que dependem das categorias se pulam.
 
@@ -14,7 +14,7 @@ async function chipsInfo(page: Page) {
 
 const heroCards = (page: Page) => page.locator('main li a[href^="/personalities/"]');
 
-test.describe("aba Hero: categorias", () => {
+test.describe("lista de Heros: categorias", () => {
   test("'Todos' vem primeiro e marcado; a contagem bate com os cards; sem chips de pilar", async ({ page }) => {
     await page.goto("/personalities");
     await expect(page.getByRole("heading", { level: 1, name: "Heros" })).toBeVisible();
@@ -23,7 +23,7 @@ test.describe("aba Hero: categorias", () => {
     await expect(chips.first()).toHaveText("Todos");
     await expect(chips.first()).toHaveAttribute("aria-current", "true");
     await expect(chips.first()).toHaveAttribute("href", "/personalities");
-    // os pilares saíram da aba Hero
+    // os pilares saíram da lista de Heros
     for (const pillar of ["Rotina", "Treino", "Nutrição"]) await expect(chips.filter({ hasText: pillar })).toHaveCount(0);
     const total = await heroCards(page).count();
     expect(total).toBeGreaterThan(0);

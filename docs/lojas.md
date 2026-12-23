@@ -90,11 +90,11 @@ npx eas-cli build --profile production --platform all     # AAB (Play) + IPA (Ap
 Roteiro mínimo, nas duas plataformas, contra o endereço de produção:
 
 - [ ] Sem sessão, abre a apresentação (`/sobre`) com "Criar conta" e "Entrar", sem "Pular e explorar". Com sessão, abre
-  em `/entrada` (D7, a partir do build da Fase 7): quem tem portal cai nele (ou na escolha de portais), os demais na aba
-  Hero. A barra inferior não tem Comprar; a aba Portal só aparece para quem tem portal.
+  na Social, com ou sem portal (vale também para o build publicado, que abre em `/personalities`). A barra inferior tem
+  Social, Onda e, para quem tem portal, Portal.
 - [ ] Conta nova: o cadastro cai em "aguardando aprovação" (a tela tem "Excluir conta"); aprovada, "Continuar" leva ao
   primeiro acesso. A revisão das lojas usa a conta de revisão pré-aprovada (§8), nunca uma conta criada na hora.
-- [ ] `/shop`, `/cart`, `/profile/plan` digitados num link voltam para a aba Hero.
+- [ ] `/shop`, `/cart`, `/profile/plan` digitados num link voltam para a Social.
 - [ ] Conteúdo bloqueado mostra o aviso **sem** botão de planos.
 - [ ] Entrar com Google abre o navegador do sistema e volta logado; cancelar devolve o botão.
 - [ ] (iOS) Entrar com Apple; (Android) o botão da Apple não aparece.
@@ -170,7 +170,7 @@ pré-aprovada** (a confirmar pela Groscove):
   repositório;
 - perfil de público (sem portal): os portais de Marca, Indústria e Hero mostram negócios reais, e a conta de
   revisão não deve vê-los. Mostrar o Portal do Hero na revisão pediria um Hero de revisão fora do catálogo
-  público; hoje a aba Hero lista todo Hero ativo, então isso exige decisão e ajuste antes;
+  público; hoje a lista de Heros mostra todo Hero ativo, então isso exige decisão e ajuste antes;
 - a mesma conta nas duas lojas (Play: "Acesso ao app"; App Store: "Informações de login").
 
 Nota ao revisor (modelo, em inglês; vale para as duas lojas):
@@ -182,7 +182,7 @@ The app requires an account. New accounts are approved by our team before first 
 
 Review account: <email> / <password>
 
-With this account you can browse the Hero tab (heroes catalog with name search), hero pages, content, programs and recipes (with Cook mode), and Profile. The Brand, Industry and Hero portals hold real business data and are opened only to professional accounts approved by Groscove.
+The app opens on the Social tab: the feed of the heroes' posts, with a name search and the full list of heroes at the top. With this account you can also open hero pages, content, programs and recipes (with Cook mode), and Profile (from the avatar menu). The Brand, Industry and Hero portals hold real business data and are opened only to professional accounts approved by Groscove.
 
 There are no purchases in the app. Ultra records deal amounts for tracking only; it does not charge or move money.
 
@@ -191,10 +191,9 @@ Names and images of the heroes are used under license; the agreements are attach
 Account deletion: Profile › Account & privacy › Delete my account. A new account can also be deleted from the "waiting for approval" screen. Please test deletion with an account you create, so the review account stays available.
 ```
 
-Antes de enviar, decidir o que fazer com as abas **Social** e **Onda**: com a contagem de "Em breve" ativa, elas
-abrem desfocadas, e a Apple costuma recusar abas sem conteúdo (2.1, app completo). Recomendação: esconder as
-duas no app até abrirem ou abrir antes do envio; se ficarem, acrescentar à nota uma frase dizendo a data de
-abertura (a confirmar pela Groscove).
+A **Social** abriu em 22/12/2026. A **Onda** segue com a contagem de "Em breve" até 01/01/2027 e abre desfocada para quem
+não é da equipe; a Apple costuma recusar abas sem conteúdo (2.1, app completo). Recomendação: enviar a versão nova
+depois que a Onda abrir com posts, ou abri-la antes; se não der, acrescentar à nota uma frase com a data de abertura.
 
 ## 9. Atualizações depois da publicação
 
@@ -205,6 +204,9 @@ abertura (a confirmar pela Groscove).
   (`src/lib/native-app/surface.ts`) e o botão novo em `native:hidden`, senão aparecem no app.
 
 ## 10. Ficha das lojas: textos da atualização (roadmap v2, item 11)
+
+> **Em espera (22/12/2026).** O responsável pediu 3 opções de texto para escolher. Não envie os textos abaixo: eles são
+> anteriores às três abas (falam da aba Hero e da entrada no Portal) e serão trocados pela opção escolhida.
 
 O app já está nas duas lojas; esta seção traz o que muda na ficha, igual nas duas (mesmo nome, mesma descrição,
 mesmas novidades; só os campos próprios de cada loja mudam). Tudo aqui é **proposta a confirmar pela Groscove**
