@@ -178,7 +178,8 @@
       "doneTitle": "Hero created",
       "doneText": "Waiting for admin approval. You can already prepare your posts.",
       "go": "Go to the Hero Portal"
-    }
+    },
+    "meanwhile": "See Social in the meantime"
   },
   "team": {
     "title": "Team",

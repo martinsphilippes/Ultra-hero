@@ -150,7 +150,7 @@
     "undoReason": "Por que desfazer?",
     "undoConfirm": "Desfazer a ligação",
     "undoneToast": "A conta não está mais ligada ao perfil {name}.",
-    "claimsTitle": "Pedidos de \"Sou eu\"",
+    "claimsTitle": "Pedidos de “Sou eu”",
     "claimsHint": "A pessoa se cadastrou, encontrou o próprio perfil e pediu o acesso.",
     "claimsEmpty": "Nenhum pedido esperando.",
     "claimLine": "Diz que é {name}.",
@@ -160,7 +160,7 @@
     "ownPage": "Criou a página {name}",
     "noOwnPage": "Ainda sem página",
     "card": {
-      "title": "Pedidos de \"Sou eu\"",
+      "title": "Pedidos de “Sou eu”",
       "count": "{count, plural, one {# pessoa pediu o próprio perfil} other {# pessoas pediram o próprio perfil}}",
       "open": "Conferir"
     },

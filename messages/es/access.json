@@ -150,7 +150,7 @@
     "undoReason": "¿Por qué deshacerlo?",
     "undoConfirm": "Deshacer el vínculo",
     "undoneToast": "La cuenta ya no está vinculada al perfil {name}.",
-    "claimsTitle": "Solicitudes de \"Soy yo\"",
+    "claimsTitle": "Solicitudes de “Soy yo”",
     "claimsHint": "La persona se registró, encontró su propio perfil y pidió el acceso.",
     "claimsEmpty": "Ninguna solicitud en espera.",
     "claimLine": "Dice que es {name}.",
@@ -160,7 +160,7 @@
     "ownPage": "Creó la página {name}",
     "noOwnPage": "Aún sin página",
     "card": {
-      "title": "Solicitudes de \"Soy yo\"",
+      "title": "Solicitudes de “Soy yo”",
       "count": "{count, plural, one {# persona pidió su propio perfil} other {# personas pidieron su propio perfil}}",
       "open": "Revisar"
     },

@@ -12,6 +12,7 @@ export function ClaimCandidates({ items, disabled = false }: { items: ClaimCandi
   const t = useTranslations("heroClaim");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <>
@@ -22,7 +23,7 @@ export function ClaimCandidates({ items, disabled = false }: { items: ClaimCandi
               <Avatar src={c.photo} name={c.name} size="md" alt="" />
               <div className="min-w-0">
                 <p className="truncate font-semibold text-fg">{c.name}</p>
-                <p className="truncate type-caption text-fg-muted">{[c.category, [c.city, c.state].filter(Boolean).join(" · "), c.agency].filter(Boolean).join(" · ")}</p>
+                <p className="line-clamp-2 type-caption text-fg-muted">{[c.category, [c.city, c.state].filter(Boolean).join(" · "), c.agency].filter(Boolean).join(" · ")}</p>
                 {c.email_matches ? (
                   <p className="inline-flex items-center gap-1 type-caption text-success">
                     <BadgeCheck className="size-3.5" aria-hidden="true" />
@@ -36,14 +37,16 @@ export function ClaimCandidates({ items, disabled = false }: { items: ClaimCandi
               size="sm"
               leadingIcon={<UserRoundCheck />}
               disabled={pending || disabled}
-              onClick={() =>
+              loading={pending && chosen === c.id}
+              onClick={() => {
+                setChosen(c.id);
+                setError(null);
                 start(async () => {
-                  setError(null);
                   const r = await claimProfileAction(c.id);
                   if (!r.ok) return setError(r.error);
                   router.refresh();
-                })
-              }
+                });
+              }}
               data-testid="hero-claim-me"
             >
               {t("itsMe")}

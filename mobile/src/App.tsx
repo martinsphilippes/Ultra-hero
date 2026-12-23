@@ -21,7 +21,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const WEB_URL: string = Constants.expoConfig?.extra?.webUrl ?? "https://groscoveultra.com";
 const ORIGIN = new URL(WEB_URL).origin;
-// D7: abre na entrada (Portal de quem tem portal, aba Hero dos demais; sem sessão, a apresentação)
+// abre na entrada: a Social, com ou sem portal (22/12/2026); sem sessão, a apresentação
 const START_URL = `${ORIGIN}/entrada`;
 const AUTH_RETURN = "gchero://auth/callback";
 // Marcador que a web lê (src/lib/native-app/surface.ts) para esconder o que não existe nas lojas.

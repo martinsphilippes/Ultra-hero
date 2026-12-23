@@ -116,7 +116,7 @@ export default async function PendingApprovalPage() {
         </section>
         {!access.profileConfirmed ? <PendingProfileChooser profiles={CHOOSABLE_PROFILES} current={current} /> : null}
         {/* 0157: só Hero; indefinido = banco sem a 0157 */}
-        {access.requestedProfile === "hero" && access.stageName !== undefined ? <StageNameForm key={access.stageName ?? ""} initial={access.stageName ?? ""} /> : null}
+        {access.requestedProfile === "hero" && access.stageName !== undefined ? <StageNameForm initial={access.stageName ?? ""} /> : null}
         <form action={refreshAccessAction}>
           <Button type="submit" className="w-full" data-testid="pending-refresh">
             {t("pending.refresh")}

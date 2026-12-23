@@ -66,7 +66,7 @@ batismo não era achado e criava uma segunda página. Quem aprovava a conta não
    parecido. Também dá para procurar pelo nome.
 3. **"Aprovar e ligar a este perfil"** aprova, liga a conta e encerra o passo a passo. A pessoa entra já no perfil dela.
 4. Se ninguém percebeu na aprovação, a criação do Hero com um nome que já existe pergunta **"É você?"**. O "Sou eu" vira um
-   pedido em **Aprovações › Perfis**, com aviso no sino de quem aprova.
+   pedido em **Aprovações › Perfis**, com aviso no sino de quem aprova. Enquanto espera, a pessoa usa a Social.
 5. A aba **Perfis** lista também as contas já aprovadas que parecem repetidas.
 6. **Desfazer** (em Decididos, com motivo): a conta sai do perfil na hora.
 
@@ -86,15 +86,19 @@ batismo não era achado e criava uma segunda página. Quem aprovava a conta não
 
 - **Nada é ligado sozinho.** Nome igual não prova quem é a pessoa, e o perfil dá acesso a propostas, valores e documentos.
   A tela lembra isso na confirmação e avisa quando o e-mail da conta não foi comprovado.
-- Quem decide é quem já aprova cadastros (Presidência e ADMs). E-mails aparecem mascarados.
+- Quem decide é quem já aprova cadastros (Presidência e ADMs). O e-mail de quem pede aparece inteiro, como já era. O do
+  casting e o da conta que já é dona do perfil aparecem mascarados.
 - A regra de e-mail por perfil (D8) não mudou: Heros, marcas e público entram com qualquer e-mail; a equipe da Groscove e a
   Indústria, com o da Groscove.
 
 ## Ordem em produção
 
-1. Publicar o site. Ele tolera o banco sem as duas migrações, mas publicar em nome de um Hero e ligar contas só
-   funcionam depois delas.
+1. Publicar o site. Ele tolera o banco sem as duas migrações: quem já publica em nome dos Heros (Gestor e Adm) segue
+   publicando, e o que depende delas (a equipe toda, a página da casa na Onda e ligar contas) só aparece depois.
 2. Aplicar logo em seguida a 0156 e depois a 0157.
+
+Conferido em 23/12/2026 com o banco local parado na 0155: 212 telas abertas por perfil no site publicado e no novo. As
+diferenças foram só as pedidas (a entrada na Social e a tela Publicar). Cadastro, aprovação e navegação também passaram.
 
 ## O que depende da Groscove
 

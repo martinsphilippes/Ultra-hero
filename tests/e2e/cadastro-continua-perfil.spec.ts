@@ -189,6 +189,9 @@ test("Sou eu: ao criar o Hero com um nome que já existe, a pessoa pede o própr
   await check(page);
   await exists.getByTestId("hero-claim-me").click();
   await expect(page.getByTestId("hero-claim-pending")).toContainText(RUNNER.name);
+  // enquanto espera, a pessoa segue para o app
+  await page.getByTestId("onboarding-meanwhile").click();
+  await expect(page).toHaveURL(/\/inicio$/);
 
   // o painel avisa, e quem aprova liga na aba Perfis
   await adm.goto("/agencia");
@@ -228,6 +231,7 @@ test("É outra pessoa: aprovar sem ligar pede confirmação, e a página nova ap
   // corrige o nome artístico na tela de espera
   await page.getByTestId("pending-stage-name-input").fill(SINGER.name);
   await page.getByTestId("pending-stage-name-save").click();
+  await expect(page.getByTestId("pending-stage-name-saved")).toBeVisible();
   await expect(page.getByTestId("pending-stage-name-input")).toHaveValue(SINGER.name);
 
   const adm = await as(browser, ADM, "/agencia/aprovacoes");

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** Quando os empurrões acontecem, em ms depois da ação (o segundo cobre resposta que ainda vinha chegando). */
 export const COMMIT_NUDGE_DELAYS_MS = [300, 1500] as const;
 
-/** Navegação por link (barra de progresso no topo): intervalo dos empurrões enquanto a tela nova não chega. */
+/** Enquanto algo carrega (Spinner na tela) ou uma tela nova não chega (barra de progresso no topo): um empurrão a cada tanto. */
 export const NAVIGATION_NUDGE_MS = 700;
 
 /**
@@ -21,8 +21,11 @@ export const NAVIGATION_NUDGE_MS = 700;
  * Depois de cada ação, chame nudge(): duas atualizações vazias de estado (0,3 s e 1,5 s depois) fazem o React tentar
  * de novo a transição suspensa. Se a tela já mudou, só este componente re-renderiza. Navegação por link tem o mesmo
  * defeito (o filtro "Com atraso" do plano ficou parado no E2E): a barra de progresso (NavigationProgress) empurra a
- * cada NAVIGATION_NUDGE_MS enquanto corre. Tirar os dois quando o Next trouxer um React que não perca o aviso
- * (conferir com scripts/e2e-local e o spec do plano).
+ * cada NAVIGATION_NUDGE_MS enquanto corre.
+ *
+ * Desde 23/12/2026 o Spinner traz o próprio empurrão (CommitNudge): botão com `loading` e lista que carrega mais já estão
+ * cobertos, sem ninguém precisar lembrar. Este hook fica para a ação que não mostra o Spinner. Tirar tudo quando o Next
+ * trouxer um React que não perca o aviso (conferir com scripts/e2e-local e o spec do plano).
  */
 export function useCommitNudge(): () => void {
   const [, setTick] = useState(0);
@@ -43,4 +46,14 @@ export function useCommitNudge(): () => void {
       timers.current.add(id);
     }
   }, []);
+}
+
+/** O mesmo empurrão, repetido enquanto estiver na tela. Não desenha nada. */
+export function CommitNudge(): null {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((n) => n + 1), NAVIGATION_NUDGE_MS);
+    return () => window.clearInterval(id);
+  }, []);
+  return null;
 }

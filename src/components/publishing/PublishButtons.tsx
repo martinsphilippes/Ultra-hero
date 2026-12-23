@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { choosePublishPageAction, setTeamPublishingAction } from "@/app/agencia/publicar/actions";
 import { Button, Switch, useToast } from "@/components/ui";
+import { CommitNudge } from "@/components/ui/use-commit-nudge";
 
 /** Escolhe a página (o banco confere e registra) e abre o Novo post dela. */
 export function PublishAsButton({ pageId, label, ariaLabel, primary = false, testId }: { pageId: string; label: string; ariaLabel?: string; primary?: boolean; testId?: string }) {
@@ -65,6 +66,8 @@ export function TeamPublishingSwitch({ initial, label, description, locked }: { 
         }
         data-testid="team-publishing"
       />
+      {/* a chave não mostra o Spinner: sem isto ela podia ficar apagada depois da resposta (ver use-commit-nudge) */}
+      {pending ? <CommitNudge /> : null}
       {error ? (
         <p role="alert" className="type-caption font-medium text-danger">
           {error}

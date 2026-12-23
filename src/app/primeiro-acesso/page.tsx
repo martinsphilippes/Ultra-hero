@@ -12,6 +12,7 @@ import { BrandClaimStep } from "@/components/brand-universe/BrandClaimStep";
 import type { BrandCandidate } from "@/lib/brand-universe/actions";
 import { Clock } from "lucide-react";
 import { Button, EmptyState } from "@/components/ui";
+import { SOCIAL_TAB } from "@/lib/auth/safe-next";
 import { requireUser } from "@/lib/auth/session";
 import { isWizardKind, type WizardKind } from "@/lib/invitations/rules";
 import { createClient } from "@/lib/supabase/server";
@@ -52,8 +53,10 @@ export default async function FirstAccessPage() {
   const brandReq = brandSelf ? ((await supabase.rpc("my_brand_login_request")).data as { status?: string; brand?: string } | null) : null;
   const brandCandidates = brandSelf && brandReq?.status !== "pending" ? (((await supabase.rpc("brand_login_candidates", {})).data as BrandCandidate[] | null) ?? []) : [];
   const tb = brandSelf ? await getTranslations("brandUniverse.claim") : null;
+  // pedido enviado ("Sou eu", "Sou da marca X"): nada a preencher aqui; a pessoa segue para o app enquanto espera
+  const waiting = claim?.status === "pending" || brandReq?.status === "pending";
   return (
-    <AuthCard title={current?.source === "self" ? t("selfTitle") : t("title")} subtitle={current ? (current.kind === "hero" ? t("heroSubtitle") : t("subtitle")) : undefined}>
+    <AuthCard title={current?.source === "self" ? t("selfTitle") : t("title")} subtitle={current && !waiting ? (current.kind === "hero" ? t("heroSubtitle") : t("subtitle")) : undefined}>
       {current ? (
         <div className="flex flex-col gap-4">
           {byRequest ? (
@@ -81,6 +84,13 @@ export default async function FirstAccessPage() {
           ) : (
             <OnboardingWizard key={current.id} kind={current.kind} agencyName={current.agency} selfService={current.source === "self"} />
           )}
+          {waiting ? (
+            <Button asChild variant="secondary" size="lg" block>
+              <Link href={SOCIAL_TAB} data-testid="onboarding-meanwhile">
+                {t("meanwhile")}
+              </Link>
+            </Button>
+          ) : null}
           {items.length > 1 ? <p className="type-caption text-fg-muted">{t("more", { count: items.length - 1 })}</p> : null}
         </div>
       ) : (

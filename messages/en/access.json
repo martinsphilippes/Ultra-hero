@@ -150,7 +150,7 @@
     "undoReason": "Why undo it?",
     "undoConfirm": "Undo the link",
     "undoneToast": "The account is no longer linked to the profile {name}.",
-    "claimsTitle": "\"That's me\" requests",
+    "claimsTitle": "“That's me” requests",
     "claimsHint": "The person signed up, found their own profile and asked for access.",
     "claimsEmpty": "No requests waiting.",
     "claimLine": "Says they are {name}.",
@@ -160,7 +160,7 @@
     "ownPage": "Created the page {name}",
     "noOwnPage": "No page yet",
     "card": {
-      "title": "\"That's me\" requests",
+      "title": "“That's me” requests",
       "count": "{count, plural, one {# person asked for their own profile} other {# people asked for their own profile}}",
       "open": "Review"
     },

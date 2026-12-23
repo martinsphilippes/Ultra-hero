@@ -12,7 +12,7 @@
   "pendingBody": "{agency} recibió tu solicitud del perfil {talent}. En cuanto confirme que eres tú, se libera el acceso y recibes un aviso.",
   "rejected": "La industria no confirmó el perfil {talent}. Si fue un error, habla con ella; o crea tu Hero abajo.",
   "existsTitle": "Ya existe un perfil con ese nombre",
-  "existsBody": "Es posible que Groscove ya haya creado tu perfil. Si uno de estos eres tú, toca \"Soy yo\": el equipo lo verifica y entras en él con todo lo que ya está allí.",
+  "existsBody": "Es posible que Groscove ya haya creado tu perfil. Si uno de estos eres tú, toca “Soy yo”: el equipo lo verifica y entras en él con todo lo que ya está allí.",
   "takenTitle": "Ya existe un Hero llamado {name}",
   "takenBody": "Ya tiene una cuenta. Si eres tú, sal y entra con el correo de esa cuenta, en vez de crear otra página.",
   "createAnyway": "Soy otra persona: crear de todos modos",
