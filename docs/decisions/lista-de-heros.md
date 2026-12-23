@@ -81,6 +81,10 @@ Os textos da tela de edição e da política de privacidade acompanham. Em produ
 
 O responsável decidiu em 23/12/2026 publicar todos, sem esperar as autorizações e sem tirar ninguém do Google.
 
+Sem bloqueio não quer dizer que o Google ache todos. O mapa do site (`src/app/sitemap.ts`) só lista receitas, e com a chave
+`RECIPES_SEO_INDEX` ligada; hoje ele está vazio. A lista entrega 24 Heros por endereço, e o resto chega ao rolar, o que o
+buscador não faz. Listar os Heros no mapa do site é uma decisão à parte.
+
 O risco apresentado antes da decisão continua valendo. São artistas de gravadoras, 755 deles internacionais, sem contato,
 contrato nem autorização de imagem registrados. Uma página pública com foto e "Seguir" pode parecer que a pessoa faz parte
 do app ou é representada pela Groscove. Isso pesa em pedido de retirada de imagem e na revisão da App Store e do Google
@@ -90,11 +94,13 @@ Se alguém pedir para sair, um administrador abre a pessoa em Administração �
 página some da lista e do ar, e o registro fica na auditoria. Para tirar todas de uma vez, a regra está no cabeçalho da
 migração. A ficha no casting não muda.
 
-## Ordem em produção
+## Ordem em produção (feito em 23/12/2026)
 
-1. Publicar o site. Sem a 0158 ele mostra a lista de antes, sem o seletor de país. Conferido no banco local.
-2. Aplicar a 0158 em seguida. Ensaiada numa cópia completa do casting: 835 páginas em menos de um segundo, nenhuma pulada
-   e nenhuma sem foto.
+1. Publicar o site. Sem a 0158 ele mostra a lista de antes, sem o seletor de país. Conferido no banco local e no site.
+2. Aplicar a 0158 em seguida. Ensaiada numa cópia completa do casting e em produção, numa transação desfeita no fim.
+
+Resultado: 835 páginas criadas (80 do Brasil e 755 dos EUA), nenhuma pulada, nenhuma sem foto, nenhum aviso enviado. A lista
+mostra 1.105 Heros, 349 do Brasil e 756 dos EUA.
 
 ## O que depende da Groscove
 
