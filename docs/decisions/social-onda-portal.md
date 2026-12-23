@@ -13,7 +13,7 @@ E2E: `navegacao-perfis`, `numeros-conar-entrada`, `publicar-groscove` e `cadastr
 | 1 | "Tirar a aba hero […] a aba social sirva para tb achar os heroes […] Quando entra vai abrir social" | Só Social, Onda e, para quem tem, Portal. A Social tem a busca de Heros no topo. Todo login abre nela. Substitui a D7. |
 | 2 | "A de Social liberada […] Groscove publica td […] todos os usuários que forem groscove" | A Social sai do "Em breve". Toda a equipe da Groscove publica: na Onda, como Groscove; na Social, em nome dos Heros. |
 | 3 | "cadastrar com seu email proprio […] tem que ser associado ao perfil dele, pra nao [d]uplicar" | O e-mail próprio já era aceito. Quem aprova vê o perfil que já existe e liga a conta a ele. |
-| 4 | "Melhorar os copys de onde baixa o app […] sugira 3 para poder avaliar" | Nada mudou nas lojas. Os textos atuais e as 3 opções foram para o responsável escolher. |
+| 4 | "Melhorar os copys de onde baixa o app […] sugira 3 para poder avaliar" | Das 3 opções, vai a 3, "As três abas" (23/12/2026). Os textos estão em `docs/lojas.md` §10, para enviar a partir de 01/01/2027. |
 
 ## Abas e entrada
 
@@ -91,6 +91,15 @@ batismo não era achado e criava uma segunda página. Quem aprovava a conta não
 - A regra de e-mail por perfil (D8) não mudou: Heros, marcas e público entram com qualquer e-mail; a equipe da Groscove e a
   Indústria, com o da Groscove.
 
+## Decisões de 23/12/2026
+
+O responsável autorizou a publicação e ficou com o recomendado:
+
+- **Textos das lojas:** opção 3, "As três abas". Como o texto cita a Onda, ele só vai às lojas quando ela abrir.
+- **Quem aprova cadastros:** continuam as 10 pessoas de hoje (Presidência e ADMs), entre elas Jon e Will. Só com os dois, a
+  fila pararia quando ambos estivessem fora. Cada decisão guarda quem decidiu.
+- **Onda:** abre ao público em 01/01/2027, com a loja. A equipe já entra antes, para publicar e conferir.
+
 ## Ordem em produção
 
 1. Publicar o site. Ele tolera o banco sem as duas migrações: o admin da plataforma segue publicando em nome dos Heros, e o
@@ -102,8 +111,8 @@ diferenças foram só as pedidas (a entrada na Social e a tela Publicar). Cadast
 
 ## O que depende da Groscove
 
-- Escolher o texto das lojas entre as 3 opções. Os textos do `docs/lojas.md` §10 ficam em espera até lá.
-- Publicar na Onda antes de 01/01/2027, para ela não abrir vazia, e decidir se abre antes.
-- Decidir se a aprovação de cadastros fica com as 10 pessoas de hoje ou só com Jon e Will.
+- Enviar os textos e as capturas novas às lojas a partir de 01/01/2027 (`docs/lojas.md` §10), conferindo antes o inglês e o
+  espanhol.
+- Publicar na Onda antes de 01/01/2027, para ela não abrir vazia, e os primeiros posts reais na Social.
 - Resolver o perfil "Jonathas Groscove", que tem duas páginas no ar.
 - Autorizações de imagem dos Heros em nome de quem a equipe vai publicar.
