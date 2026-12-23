@@ -108,7 +108,8 @@ async function writeAndPublish(page: Page, title: string) {
 
 /** Acha o Hero em "Publicar" (busca por nome) e abre o Novo post dele. */
 async function publishAsHero(page: Page, hero: { name: string; creator: string }, search: string) {
-  await page.goto("/agencia/publicar");
+  // logo depois de "Foto enviada" o Novo post desfaz a guarda do "voltar" (history.back), e isso cancela um goto imediato
+  await expect(() => page.goto("/agencia/publicar")).toPass({ timeout: 15_000 });
   await page.getByLabel("Buscar Hero pelo nome").fill(search);
   await page.getByLabel("Buscar Hero pelo nome").press("Enter");
   await expect(page).toHaveURL(/\/agencia\/publicar\?q=/);
