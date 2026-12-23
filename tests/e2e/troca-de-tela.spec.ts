@@ -44,11 +44,23 @@ test.describe("a Onda fechada não recebe quem saiu de uma tela sem conteúdo", 
 
   test("conta sem nada guardado: as listas vazias levam a uma tela aberta", async ({ page }) => {
     await loginWithPassword(page, OUTSIDER, PASSWORD, "/profile/favorites");
-    await expect(page.getByText("Nenhum favorito ainda", { exact: true })).toBeVisible();
-    await expectExit(page, "Explorar conteúdos", /\/explore$/);
-    await page.goto("/profile/receitas");
-    await expect(page.getByText("Nenhuma receita salva ainda", { exact: true })).toBeVisible();
-    await expectExit(page, "Explorar receitas", /\/explore$/);
+    const empty = [
+      ["/profile/favorites", "Nenhum favorito ainda", "Explorar conteúdos", /\/explore$/],
+      ["/profile/receitas", "Nenhuma receita salva ainda", "Explorar receitas", /\/explore$/],
+      ["/profile/lista-de-compras", "Sua lista de compras está vazia", "Explorar receitas", /\/explore\?tab=receitas$/],
+      ["/profile/evolution", "Sua jornada começa agora", "Explorar conteúdos", /\/explore$/],
+      ["/explore/lists/00000000-0000-4000-8000-000000000000", "Lista não encontrada.", "Voltar às listas", /\/explore\?tab=listas$/],
+    ] as const;
+    for (const [path, title, label, onda] of empty) {
+      await page.goto(path);
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
+      await expectExit(page, label, onda);
+    }
+    // o card Evolução do Hoje, sem nenhum programa em andamento
+    await page.goto("/profile/today?secao=evolucao");
+    const programs = page.getByTestId("continue-programs");
+    await expect(programs.getByText("Nenhum programa em andamento", { exact: true })).toBeVisible();
+    await expect(programs.getByRole("link")).toHaveAttribute("href", (await ondaClosed(page)) ? "/inicio" : "/explore?tab=programas");
   });
 
   test("equipe Groscove, que já entra na Onda: o botão continua levando a ela", async ({ page }) => {
