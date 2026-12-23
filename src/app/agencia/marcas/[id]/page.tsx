@@ -60,7 +60,7 @@ export default async function AgencyBrandPage({ params }: Props) {
   const internal = (internalRow?.data ?? null) as BrandInternal | null;
   const brand = brandRow?.data ?? null;
   // 0112: acesso do contato da marca (situação, nome, e-mail e celular — só gestor+ e admin geral)
-  const access = canEdit && active && !locked ? ((await loadAccessStatus(supabase, ctx.agency.id, "brand")).get(id) ?? null) : null;
+  const access = canEdit && active && !locked ? ((await loadAccessStatus(supabase, ctx.agency.id, "brand", [id])).get(id) ?? null) : null;
 
   return (
     <div className="flex flex-col gap-6">

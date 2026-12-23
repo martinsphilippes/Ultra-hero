@@ -74,7 +74,7 @@
     "notContractAgency": "Interest is not a contract: use it to build proposals the usual way.",
     "counts": "{heroes, plural, =0 {No heroes} one {# hero} other {# heroes}} and {brands, plural, =0 {no brands} one {# brand} other {# brands}} interested.",
     "agencyTitle": "Interested from your industry",
-    "agencyHint": "Heroes in your casting and brands you serve.",
+    "agencyHint": "Your heroes and the brands you serve.",
     "agencyEmpty": "No one from your industry has marked interest yet.",
     "adminTitle": "Interested",
     "adminEmpty": "No one has marked interest yet.",

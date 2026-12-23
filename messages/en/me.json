@@ -106,11 +106,11 @@
       "creator": "Hero Portal",
       "seller": "Seller portal",
       "hints": {
-        "creator": "Posts, content, calendar, finances and the industry casting",
+        "creator": "Posts, content, calendar, finances and your industry",
         "seller": "Products, deliveries and store profile",
         "admin": "Users, content, orders and settings",
         "professional": "Orders, services and public profile",
-        "agency": "Roster, team, brands and notices",
+        "agency": "Heroes, team, brands and notices",
         "brand": "Brand team and industry notices",
         "partner": "The Groscove projects your organization takes part in"
       },
@@ -248,7 +248,7 @@
       "workOn": "Work on this hero",
       "workOnNamed": "Work on the hero {name}",
       "error": "Could not switch heroes. Try again.",
-      "casting": "{agency}'s casting",
+      "casting": "Hero at {agency}",
       "hint": "New post, New content and My content use the hero marked \"In use\"."
     }
   },

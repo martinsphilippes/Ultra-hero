@@ -35,6 +35,7 @@
     "select": "Select",
     "more": "More",
     "goHome": "Go to home",
+    "goSocial": "Go to Social",
     "reload": "Reload"
   },
   "states": {

@@ -32,7 +32,7 @@ export function canSeeValues(role: AgencyRole | null, platformAdmin = false): bo
 }
 
 // ---------------------------------------------------------------- menus por papel (6.2 e 6.3)
-export const AGENCY_NAV = ["dashboard", "publish", "approvals", "access", "heroes", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "casting", "brands", "ondaDigital", "groupProjects", "adRules", "notifications", "settings", "team", "finance", "history", "profile"] as const;
+export const AGENCY_NAV = ["dashboard", "publish", "casting", "heroes", "approvals", "access", "pipeline", "tasks", "agenda", "sponsorships", "strategies", "brands", "ondaDigital", "groupProjects", "adRules", "notifications", "settings", "team", "finance", "history", "profile"] as const;
 export type AgencyNavKey = (typeof AGENCY_NAV)[number];
 
 /** Itens do menu da agência (P1a: + Pipeline para todos, o colaborador vê só os negócios dele;
@@ -40,12 +40,13 @@ export type AgencyNavKey = (typeof AGENCY_NAV)[number];
 export function agencyNavKeys(role: AgencyRole | null, platformAdmin = false, opts: { groscove?: boolean; approver?: boolean; publisher?: boolean } = {}): AgencyNavKey[] {
   // Estratégias para marcas (0111): banco de ideias mensal — todo membro propõe; Estratégia/Adm aprovam
   // Publicidade e CONAR (Fase 7, A16, D11): o resumo do guia do CONAR vale para toda a Indústria e a equipe
-  const keys: AgencyNavKey[] = ["dashboard", "pipeline", "tasks", "agenda", "strategies", "casting", "brands", "adRules", "notifications"];
+  // Heros (23/12/2026, antes "Casting"): a lista de todos os Heros da Indústria, com "Páginas dos Heros" logo abaixo
+  const keys: AgencyNavKey[] = ["dashboard", "casting", "pipeline", "tasks", "agenda", "strategies", "brands", "adRules", "notifications"];
   // Aprovação de cadastros (0141/0146): a Presidência e os ADMs (o banco confere de novo em cada leitura e decisão).
   // Acessos (0153): os mesmos veem a lista dos Heros e a regra de e-mail da Groscove Ultra por perfil
-  if (opts.approver) keys.splice(1, 0, "approvals", "access");
-  // Heros (0070): gestor+ cria os perfis e publica em nome deles
-  if (agencyCan(role, "manager", platformAdmin)) keys.splice(1, 0, "heroes");
+  if (opts.approver) keys.splice(2, 0, "approvals", "access");
+  // Páginas dos Heros (0070): gestor+ cuida dos perfis públicos e publica em nome deles
+  if (agencyCan(role, "manager", platformAdmin)) keys.splice(2, 0, "heroes");
   // Publicar (0156): na Onda como a Indústria e na Social em nome dos Heros; toda a equipe, com a chave ligada
   if (opts.publisher) keys.splice(1, 0, "publish");
   // Patrocínio (0085): gestor+ publica e decide; as respostas das marcas não são do colaborador

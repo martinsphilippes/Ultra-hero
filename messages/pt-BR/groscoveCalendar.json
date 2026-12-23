@@ -74,7 +74,7 @@
     "notContractAgency": "Interesse não é contrato: use isso para montar propostas pelos caminhos de sempre.",
     "counts": "{heroes, plural, =0 {Nenhum Hero} one {# Hero} other {# Heros}} e {brands, plural, =0 {nenhuma marca} one {# marca} other {# marcas}} com interesse.",
     "agencyTitle": "Interessados da sua indústria",
-    "agencyHint": "Heros do seu casting e marcas que vocês atendem.",
+    "agencyHint": "Seus Heros e as marcas que vocês atendem.",
     "agencyEmpty": "Ninguém da sua indústria marcou interesse ainda.",
     "adminTitle": "Interessados",
     "adminEmpty": "Ninguém marcou interesse ainda.",

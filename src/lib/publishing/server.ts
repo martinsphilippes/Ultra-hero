@@ -5,6 +5,7 @@ import { agencyCan, canPublishForAgency } from "@/lib/agency/roles";
 import { requireAgency, type ReadyAgencyContext } from "@/lib/agency/server";
 import { needsImageAuthorization } from "@/lib/catalog/rights";
 import { filterHeroesByName } from "@/lib/heroes/categories";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Publicar pela Indústria (0156): na Onda, com a página da casa; na Social, em nome dos Heros do casting. O banco decide
@@ -52,15 +53,11 @@ const HERO_SELECT =
 /** Heros do casting com página no ar, pelo nome (sem acento e com todas as palavras, como na lista de Heros). */
 export async function searchPublishHeroes(agencyId: string, q: string): Promise<{ heroes: PublishHero[]; total: number; failed: boolean }> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("talent_profiles")
-    .select(HERO_SELECT)
-    .eq("agency_id", agencyId)
-    .is("archived_at", null)
-    .eq("creator.status", "active")
-    .limit(1000);
+  const { data, error } = await allRows((from, to) =>
+    supabase.from("talent_profiles").select(HERO_SELECT).eq("agency_id", agencyId).is("archived_at", null).eq("creator.status", "active").order("id").range(from, to),
+  );
   if (error) return { heroes: [], total: 0, failed: true };
-  const pages = (data ?? []).map(({ creator, ...talent }) => ({
+  const pages = data.map(({ creator, ...talent }) => ({
     id: creator.id,
     slug: creator.slug,
     name: creator.name,

@@ -26,9 +26,9 @@ describe("quem publica pela Indústria", () => {
   });
 
   it("Publicar vem logo depois do Início, e só para quem publica", () => {
-    expect(agencyNavKeys("staff", false, { groscove: true, publisher: true }).slice(0, 3)).toEqual(["dashboard", "publish", "pipeline"]);
-    expect(agencyNavKeys("manager", false, { publisher: true }).slice(0, 3)).toEqual(["dashboard", "publish", "heroes"]);
-    expect(agencyNavKeys("admin", false, { publisher: true, approver: true }).slice(0, 5)).toEqual(["dashboard", "publish", "heroes", "approvals", "access"]);
+    expect(agencyNavKeys("staff", false, { groscove: true, publisher: true }).slice(0, 3)).toEqual(["dashboard", "publish", "casting"]);
+    expect(agencyNavKeys("manager", false, { publisher: true }).slice(0, 4)).toEqual(["dashboard", "publish", "casting", "heroes"]);
+    expect(agencyNavKeys("admin", false, { publisher: true, approver: true }).slice(0, 6)).toEqual(["dashboard", "publish", "casting", "heroes", "approvals", "access"]);
     expect(agencyNavKeys("staff", false, { groscove: true })).not.toContain("publish");
   });
 });

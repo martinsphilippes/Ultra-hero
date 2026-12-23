@@ -134,12 +134,16 @@ async function expectTabs(page: Page, portal: boolean) {
 }
 
 const APPROVER_ONLY = ["Aprovações", "Acessos"];
-const MANAGER_UP = ["Heros", "Patrocínios", "Configurações"];
+const MANAGER_UP = ["Páginas dos Heros", "Patrocínios", "Configurações"];
 const ADMIN_ONLY = ["Funcionários", "Histórico"];
 
 test("Indústria: ADM e Presidência veem Aprovações e Acessos; a equipe não, e o endereço a devolve ao início", async ({ browser }) => {
   const adm = await as(browser, ADM, "/agencia");
-  await expectMenu(adm, ["Início", ...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY, "Plano de projetos", "Publicidade (CONAR)"], []);
+  // "Heros" (antes "Casting") é a lista de todos os Heros; os perfis públicos ficam em "Páginas dos Heros"
+  await expectMenu(adm, ["Início", "Heros", ...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY, "Plano de projetos", "Publicidade (CONAR)"], ["Casting"]);
+  await portalMenu(adm).getByRole("link", { name: "Heros", exact: true }).click();
+  await expect(adm).toHaveURL(/\/agencia\/casting$/);
+  await expect(adm.getByRole("heading", { level: 1, name: "Heros" })).toBeVisible();
   await adm.context().close();
 
   const jon = await as(browser, PRESIDENCY, "/agencia");
@@ -147,7 +151,7 @@ test("Indústria: ADM e Presidência veem Aprovações e Acessos; a equipe não,
   await jon.context().close();
 
   const staff = await as(browser, STAFF, "/agencia");
-  await expectMenu(staff, ["Início", "Publicar", "Pipeline", "Tarefas", "Agenda", "Plano de projetos", "Publicidade (CONAR)", "Meu cadastro"], [...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY]);
+  await expectMenu(staff, ["Início", "Publicar", "Heros", "Pipeline", "Tarefas", "Agenda", "Plano de projetos", "Publicidade (CONAR)", "Meu cadastro"], [...APPROVER_ONLY, ...MANAGER_UP, ...ADMIN_ONLY]);
   await axe(staff);
   for (const path of ["/agencia/aprovacoes", "/agencia/acessos", "/agencia/equipe", "/agencia/casting/novo"]) {
     await go(staff, path);
@@ -197,7 +201,7 @@ test("organização parceira: a aba Portal abre o Plano de projetos, e ela só v
   await expect(page).toHaveURL(/\/inicio$/);
   await page.getByRole("navigation", { name: "Navegação principal" }).filter({ visible: true }).getByRole("link", { name: "Portal", exact: true }).click();
   await expect(page).toHaveURL(/\/projetos\/plano$/);
-  await expectMenu(page, ["Plano de projetos", "Meus projetos", "Avisos e mensagens"], ["Início", "Pipeline", "Casting"]);
+  await expectMenu(page, ["Plano de projetos", "Meus projetos", "Avisos e mensagens"], ["Início", "Pipeline", "Heros"]);
   for (const path of ["/agencia", "/agencia/plano-de-projetos", "/marca"]) {
     await go(page, path);
     await expect(page, path).toHaveURL(/\/projetos\/plano$/);

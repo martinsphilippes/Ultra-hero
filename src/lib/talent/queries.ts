@@ -1,5 +1,7 @@
 import "server-only";
+import { namePatterns } from "@/lib/heroes/categories";
 import { HOUSE_SLUG } from "@/lib/heroes/house";
+import { allRows } from "@/lib/supabase/all-rows";
 import { isMissingSchema } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 import { toTalentAccess, type TalentAccessInfo } from "./access";
@@ -68,7 +70,8 @@ export type MediaKitRow = {
   lastViewedAt: string | null;
   updatedAt: string | null;
 };
-export type TalentFilters = { segment?: string; availability?: string; status?: string; manager?: string; q?: string; archived?: boolean; country?: CastingCountry };
+/** noPage: só quem está sem página pública (não aparece na lista de Heros do app). */
+export type TalentFilters = { segment?: string; availability?: string; status?: string; manager?: string; q?: string; archived?: boolean; country?: CastingCountry; noPage?: boolean };
 
 const LIST_SELECT =
   "id, display_name, city, state, country, commercial_status, availability, consent_at, consent_revoked_at, catalog_visible, creator_id, user_id, manager_id, archived_at, availability_note, contact_email, contact_phone, internal_notes, last_contact_at, consent_version, created_at, updated_at, photo_url, category_label, topics, segments, level, creator:creator_profiles(name, slug, avatar_url), talent_segment_links(segment_id), talent_social_accounts(network, handle, url, followers)";
@@ -158,11 +161,8 @@ export async function listSegments(agencyId: string, activeOnly = true): Promise
   return (data ?? []).map((s) => ({ id: s.id, slug: s.slug, name: s.name, sortOrder: s.sort_order, active: s.active }));
 }
 
-/** O banco devolve no máximo 1000 linhas por consulta: listas maiores vêm em blocos. */
-const CHUNK = 1000;
-
 /**
- * Casting da agência. Com `paging`, só a página pedida e o total (a tela Casting: o casting passou de mil Heros com o
+ * Casting da agência. Com `paging`, só a página pedida e o total (a tela Heros do Portal: o casting passou de mil Heros com o
  * Fonográfico 2027). Sem `paging`, todos (em blocos de mil) — quem usa a ficha completa de cada um.
  * Filtro por segmento pelo vínculo (junção no banco): a lista de ids não cabia mais no endereço.
  */
@@ -173,7 +173,7 @@ export async function listTalents(
 ): Promise<ListResult<TalentDetail> & { total: number }> {
   const supabase = await createClient();
   const segment = filters.segment && /^[0-9a-f-]{36}$/i.test(filters.segment) ? filters.segment : null;
-  const q = filters.q?.trim().replace(/[%_,()]/g, " ").slice(0, 60);
+  const words = namePatterns(filters.q ?? "");
   const build = (withCount: boolean) => {
     let query = supabase
       .from("talent_profiles")
@@ -188,7 +188,8 @@ export async function listTalents(
     if (filters.status) query = query.eq("commercial_status", filters.status);
     if (filters.manager === "none") query = query.is("manager_id", null);
     else if (filters.manager && /^[0-9a-f-]{36}$/i.test(filters.manager)) query = query.eq("manager_id", filters.manager);
-    if (q) query = query.ilike("display_name", `%${q}%`);
+    if (filters.noPage) query = query.is("creator_id", null);
+    for (const word of words) query = query.regexIMatch("display_name", word);
     return query;
   };
   if (paging) {
@@ -198,14 +199,9 @@ export async function listTalents(
     const items = ((data ?? []) as unknown as TalentRow[]).map(toDetail);
     return { available: true, items, total: count ?? items.length };
   }
-  const items: TalentDetail[] = [];
-  for (let from = 0; ; from += CHUNK) {
-    const { data, error } = await build(false).range(from, from + CHUNK - 1);
-    if (error) return { available: !isMissingSchema(error), items: [], total: 0 };
-    const rows = (data ?? []) as unknown as TalentRow[];
-    items.push(...rows.map(toDetail));
-    if (rows.length < CHUNK || from >= 20 * CHUNK) break;
-  }
+  const { data, error } = await allRows((from, to) => build(false).range(from, to));
+  if (error) return { available: !isMissingSchema(error), items: [], total: 0 };
+  const items = (data as unknown as TalentRow[]).map(toDetail);
   return { available: true, items, total: items.length };
 }
 
@@ -234,36 +230,33 @@ type TalentOptionRow = {
 /** Heros ativos para os seletores (tarefas, agenda, novo negócio, roteiro): só o básico, todos (em blocos de mil). */
 export async function listTalentOptions(agencyId: string): Promise<ListResult<TalentOption>> {
   const supabase = await createClient();
-  const items: TalentOption[] = [];
-  for (let from = 0; ; from += CHUNK) {
-    const { data, error } = await supabase
+  const { data, error } = await allRows((from, to) =>
+    supabase
       .from("talent_profiles")
       .select("id, display_name, city, state, country, manager_id, user_id, creator_id, creator:creator_profiles(avatar_url)")
       .eq("agency_id", agencyId)
       .is("archived_at", null)
       .order("display_name")
       .order("id")
-      .range(from, from + CHUNK - 1);
-    if (error) return { available: !isMissingSchema(error), items: [] };
-    const rows = (data ?? []) as unknown as TalentOptionRow[];
-    for (const r of rows) {
-      items.push({
-        id: r.id,
-        name: r.display_name,
-        city: r.city,
-        state: r.state,
-        country: r.country ?? "BR",
-        hasLogin: Boolean(r.user_id) || Boolean(r.creator_id),
-        managerId: r.manager_id,
-        hero: r.creator ? { avatarUrl: r.creator.avatar_url } : null,
-      });
-    }
-    if (rows.length < CHUNK || from >= 20 * CHUNK) break;
-  }
-  return { available: true, items };
+      .range(from, to),
+  );
+  if (error) return { available: !isMissingSchema(error), items: [] };
+  return {
+    available: true,
+    items: (data as unknown as TalentOptionRow[]).map((r) => ({
+      id: r.id,
+      name: r.display_name,
+      city: r.city,
+      state: r.state,
+      country: r.country ?? "BR",
+      hasLogin: Boolean(r.user_id) || Boolean(r.creator_id),
+      managerId: r.manager_id,
+      hero: r.creator ? { avatarUrl: r.creator.avatar_url } : null,
+    })),
+  };
 }
 
-/** 0144: quantos Heros em cada país (seletor Brasil | EUA da tela Casting), na mesma visão (no casting ou arquivados). */
+/** 0144: quantos Heros em cada país (seletor Brasil | EUA da tela Heros do Portal), na mesma visão (no casting ou arquivados). */
 export async function countTalentsByCountry(agencyId: string, archived: boolean): Promise<Record<CastingCountry, number>> {
   const supabase = await createClient();
   const count = async (country: CastingCountry) => {
@@ -414,11 +407,22 @@ export async function listManagers(agencyId: string): Promise<ManagerOption[]> {
   return (data ?? []).map((m) => ({ userId: m.user_id, name: m.display_name, role: m.role, jobTitle: m.job_title }));
 }
 
-/** Heros ativos para ligar a um talento (o banco recusa quem já está em outro casting). */
+/** Páginas no ar que ainda não têm ficha, para ligar a um Hero (uma página só pode estar numa ficha; a de outra Indústria
+ *  a RLS não mostra como ocupada, e aí o banco recusa). Quase todas têm: antes a lista vinha com todas e parava em 500. */
 export async function listHeroOptions(): Promise<{ id: string; name: string; slug: string; avatarUrl: string | null }[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("creator_profiles").select("id, name, slug, avatar_url").eq("status", "active").neq("slug", HOUSE_SLUG).order("name").limit(500);
-  return (data ?? []).map((c) => ({ id: c.id, name: c.name, slug: c.slug, avatarUrl: c.avatar_url }));
+  const { data } = await allRows((from, to) =>
+    supabase
+      .from("creator_profiles")
+      .select("id, name, slug, avatar_url, ficha:talent_profiles()")
+      .eq("status", "active")
+      .neq("slug", HOUSE_SLUG)
+      .is("ficha", null)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
+  return (data as unknown as { id: string; name: string; slug: string; avatar_url: string | null }[]).map((c) => ({ id: c.id, name: c.name, slug: c.slug, avatarUrl: c.avatar_url }));
 }
 
 export type TalentDocument = { id: string; title: string; kind: string; mimeType: string; sizeBytes: number; status: string; shareTalent: boolean; restricted: boolean; uploaderSide: string; createdAt: string };
@@ -457,13 +461,52 @@ export async function listTalentInvites(talentId: string): Promise<TalentInvite[
 
 /**
  * Selo do acesso do creator (0087): login (próprio ou do Hero, e-mail mascarado), convite pendente ou sem
- * login. Sem a migração no remoto: mapa vazio (a tela cai no que a linha do talento diz).
+ * login. Só dos Heros pedidos (os da página ou o da ficha): a Indústria inteira passa das mil linhas por consulta.
+ * Sem a migração no remoto: mapa vazio (a tela cai no que a linha do talento diz).
  */
-export async function listTalentAccess(agencyId: string): Promise<Map<string, TalentAccessInfo>> {
+export async function listTalentAccess(agencyId: string, talentIds: string[]): Promise<Map<string, TalentAccessInfo>> {
+  if (talentIds.length === 0) return new Map();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("agency_talent_access", { p_agency: agencyId });
+  const { data, error } = await supabase.rpc("agency_talent_access", { p_agency: agencyId }).in("talent_id", talentIds);
   if (error || !Array.isArray(data)) return new Map();
   return new Map(data.map((r) => [r.talent_id, { access: toTalentAccess(r.access), loginEmail: r.login_email ?? null, inviteExpiresAt: r.invite_expires_at ?? null }]));
+}
+
+export type InviteTalent = { id: string; name: string; hasHero: boolean; heroName: string | null };
+
+/** 0091: Heros da lista que ainda não têm login (quem pode receber o convite), todos, em blocos. */
+export async function listInviteTalents(agencyId: string): Promise<InviteTalent[]> {
+  const supabase = await createClient();
+  const [talents, access] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from("talent_profiles")
+        .select("id, display_name, creator_id, creator:creator_profiles(name)")
+        .eq("agency_id", agencyId)
+        .is("archived_at", null)
+        .order("display_name")
+        .order("id")
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.rpc("agency_talent_access", { p_agency: agencyId }).eq("access", "login").order("talent_id").range(from, to)),
+  ]);
+  const withLogin = new Set(access.data.map((a) => a.talent_id));
+  return talents.data
+    .filter((x) => !withLogin.has(x.id))
+    .map((x) => ({ id: x.id, name: x.display_name, hasHero: x.creator_id !== null, heroName: (x.creator as { name: string } | null)?.name ?? null }));
+}
+
+/** Quantos Heros da lista estão sem página pública (não aparecem na lista de Heros do app). */
+export async function countWithoutPage(agencyId: string, country: CastingCountry): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("talent_profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("agency_id", agencyId)
+    .eq("country", country)
+    .is("archived_at", null)
+    .is("creator_id", null);
+  return error ? 0 : (count ?? 0);
 }
 
 /** Casting ativo da agência (Início): total e quantos estão em situação "ativo". */

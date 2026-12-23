@@ -129,7 +129,7 @@
       "heroLocked": "Ya hay respuestas: el Hero no cambia.",
       "heroRequired": "Elige el Hero.",
       "consentNotice": "Para publicar a las marcas, el Hero debe haber dado su consentimiento (sube el término firmado en Documentos o invítalo a aceptar en su Portal del Hero). Puedes guardarla como borrador.",
-      "consentNoticeNew": "Su ficha en el casting se crea al guardar; el atajo a la ficha y a Documentos aparece en la oportunidad.",
+      "consentNoticeNew": "Su ficha se crea al guardar; el atajo a la ficha y a Documentos aparece en la oportunidad.",
       "openFicha": "Abrir la ficha del Hero",
       "openDocuments": "Subir el término en Documentos",
       "saveDraft": "Guardar borrador",
@@ -148,17 +148,17 @@
         "noPage": "Sin página en la plataforma",
         "seePage": "Ver página del Hero",
         "scope": {
-          "casting": "En tu casting",
-          "outside": "Fuera del casting",
+          "casting": "En tu lista",
+          "outside": "Fuera de tu lista",
           "other_agency": "En otra industria",
-          "person_in_casting": "Persona ya en el casting",
+          "person_in_casting": "Persona ya en tu lista",
           "typed": "Fuera de la plataforma"
         },
         "scopeHint": {
-          "casting": "Ya tiene ficha en tu casting.",
-          "outside": "Su ficha en tu casting se crea al guardar.",
-          "other_agency": "No disponible: ya está en el casting de otra industria.",
-          "person_in_casting": "No disponible: la cuenta de este Hero ya tiene otra ficha en tu casting.",
+          "casting": "Ya tiene ficha en tu lista de Heros.",
+          "outside": "La ficha se crea en tu lista de Heros al guardar.",
+          "other_agency": "No disponible: ya está en otra industria.",
+          "person_in_casting": "No disponible: la cuenta de este Hero ya tiene otra ficha en tu lista.",
           "typed": "Su ficha, solo con el nombre, se crea al guardar."
         },
         "consent": {
@@ -169,7 +169,7 @@
         "typed": {
           "title": "Hero que no está en la plataforma",
           "open": "Escribir un Hero que no está en la plataforma",
-          "hint": "Crea en tu casting una ficha solo con el nombre. Después, invítalo a entrar en la plataforma.",
+          "hint": "Crea en tu lista de Heros una ficha solo con el nombre. Después, envía la invitación a la plataforma.",
           "name": "Nombre",
           "profile": "Perfil público o @ de la red",
           "profileHint": "Opcional. Ej.: @nombre o el enlace del perfil.",

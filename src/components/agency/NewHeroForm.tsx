@@ -15,10 +15,13 @@ import { memberOption } from "@/lib/ui/entity";
 
 type Manager = { userId: string; name: string; role?: string | null; jobTitle?: string | null };
 type PageValues = { slug: string; pillars: Pillar[]; headline: string; bio: string };
+/** O pilar já marcado na página nova: o mesmo das páginas criadas para quem já estava na lista (casting_pillars, 0123). */
+const DEFAULT_PILLARS: Pillar[] = ["routine"];
 
-// Um só "Novo Hero" (0112): a pessoa (ficha do casting) com e-mail e celular obrigatórios — o acesso nasce junto
-// (conta existente ligada na hora ou convite no e-mail) — gestor, segmentos e, se quiser, a página pública já ligada.
-// 0144: o país vem do seletor do Casting; Hero dos EUA usa celular americano.
+// Um só "Novo Hero" (0112): a pessoa (a ficha) com e-mail e celular obrigatórios — o acesso nasce junto (conta existente
+// ligada na hora ou convite no e-mail) — gestor, segmentos e a página pública já ligada. 23/12/2026: a página vem marcada,
+// porque a lista de Heros do app tem que mostrar todos; quem ainda não pode ser publicado, a equipe desmarca.
+// 0144: o país vem do seletor da lista; Hero dos EUA usa celular americano.
 export function NewHeroForm({ managers, segments, country = "BR" }: { managers: Manager[]; segments: { id: string; name: string }[]; country?: CastingCountry }) {
   const t = useTranslations("agency.casting.newHero");
   const tp = useTranslations("pickers");
@@ -28,8 +31,8 @@ export function NewHeroForm({ managers, segments, country = "BR" }: { managers: 
   const [phone, setPhone] = useState("");
   const [managerId, setManagerId] = useState("");
   const [segmentIds, setSegmentIds] = useState<string[]>([]);
-  const [withPage, setWithPage] = useState(false);
-  const [page, setPage] = useState<PageValues>({ slug: "", pillars: [], headline: "", bio: "" });
+  const [withPage, setWithPage] = useState(true);
+  const [page, setPage] = useState<PageValues>({ slug: "", pillars: DEFAULT_PILLARS, headline: "", bio: "" });
   const [slugTouched, setSlugTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Extract<NewHeroResult, { ok: true }> | null>(null);
@@ -190,7 +193,7 @@ export function CreateTalentPageButton({ talentId, talentName }: { talentId: str
   const router = useRouter();
   const formId = useId();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState<PageValues>({ slug: slugifyHeroName(talentName), pillars: [], headline: "", bio: "" });
+  const [page, setPage] = useState<PageValues>({ slug: slugifyHeroName(talentName), pillars: DEFAULT_PILLARS, headline: "", bio: "" });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 

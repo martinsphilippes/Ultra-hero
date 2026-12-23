@@ -17,7 +17,7 @@
       "admin": "Controle total do Ultra. Vale no máximo 48 horas.",
       "agency": "A pessoa cria a indústria no primeiro acesso e vira Adm.",
       "brand": "A pessoa cria a marca no primeiro acesso e vira Dono. Não precisa de indústria.",
-      "hero": "Hero novo (pendente de aprovação), entrar na equipe de um Hero ou Hero que já está no casting de uma indústria.",
+      "hero": "Hero novo (pendente de aprovação), entrar na equipe de um Hero ou Hero que já está em uma indústria.",
       "seller": "A pessoa cria a operação no primeiro acesso (ou entra numa já cadastrada).",
       "professional": "A pessoa cria o perfil profissional no primeiro acesso."
     },
@@ -59,23 +59,23 @@
       "teamEmail": "Informe um e-mail válido e diferente do titular.",
       "days": "Validade fora do limite (Admin: até 48 horas).",
       "adminConfirm": "Marque a confirmação para convidar um Admin.",
-      "talent": "Escolha o Hero do casting."
+      "talent": "Escolha o Hero da indústria."
     },
     "heroMode": {
       "title": "Tipo de convite",
       "new": "Hero novo",
       "team": "Entrar na equipe de um Hero",
-      "casting": "Hero que já está no casting de uma indústria",
+      "casting": "Hero que já está em uma indústria",
       "hints": {
         "new": "A página pública nasce pendente de aprovação e quem aceita vira titular.",
         "team": "Hero sem titular: a pessoa vira titular. Com titular: entra como membro da equipe.",
-        "casting": "Dá acesso à ficha do Hero no casting da indústria (oportunidades, agenda, ganhos)."
+        "casting": "Dá acesso à ficha do Hero na indústria (oportunidades, agenda, ganhos)."
       }
     },
     "heroTalent": {
-      "pick": "Hero no casting",
-      "hint": "A lista mostra os Heros do casting das indústrias que ainda não têm login.",
-      "none": "Nenhum Hero do casting sem login agora.",
+      "pick": "Hero da indústria",
+      "hint": "A lista mostra os Heros das indústrias que ainda não têm login.",
+      "none": "Nenhum Hero de indústria sem login agora.",
       "withPage": "Com página pública",
       "withoutPage": "Ainda sem página pública"
     }
@@ -126,7 +126,7 @@
       "roleNote": "Você será Adm da indústria.",
       "create": "Criar indústria",
       "doneTitle": "Indústria criada",
-      "doneText": "Monte seu casting e atenda marcas pelo portal.",
+      "doneText": "Cadastre os seus Heros e atenda marcas pelo portal.",
       "go": "Ir para a indústria"
     },
     "brand": {
@@ -274,8 +274,8 @@
     "link": "Link do convite",
     "brandHint": "Marca nova: a pessoa cria a marca e já fica com a indústria. Dono de marca no Ultra: recebe um pedido de vínculo para aceitar.",
     "heroHint": "Hero sem página pública: a página nasce pendente e a pessoa vira titular. Página sem titular: a pessoa assume.",
-    "noTalents": "Todos os Heros do casting já têm login.",
-    "talent": "Hero do casting",
+    "noTalents": "Todos os seus Heros já têm login.",
+    "talent": "Hero",
     "pick": "Escolha…",
     "hasHero": "Hero: {hero}",
     "noHero": "Sem Hero",
@@ -331,7 +331,7 @@
       "text": "Represente Heros e gerencie negócios.",
       "step1": "Informe o nome da indústria.",
       "step2": "Você vira Adm da indústria.",
-      "step3": "Monte seu casting e atenda marcas.",
+      "step3": "Cadastre os seus Heros e atenda marcas.",
       "go": "Ir para a indústria"
     }
   },

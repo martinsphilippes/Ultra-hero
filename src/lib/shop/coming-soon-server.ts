@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getRoles, getUser, hasRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { isShopComingSoon, resolveShopOpensAt, shopLockedFor } from "./coming-soon";
+import { isShopComingSoon, ondaExit, resolveShopOpensAt, shopLockedFor, type OndaExit } from "./coming-soon";
 
 // Estado do "Coming soon" para quem faz o request (memoizado por request). Admin = papel "admin"
 // em role_assignments (o mesmo gate do portal /admin): ele vê e usa a loja normal.
@@ -44,6 +44,11 @@ export const getOndaComingSoonState = cache(async (): Promise<ShopComingSoonStat
   const state = await getShopComingSoonState();
   return state.locked ? { ...state, locked: !(await isGroscoveMember()) } : state;
 });
+
+/** Saída de uma tela solta para quem faz o request (ver ondaExit). */
+export async function getOndaExit(ondaHref?: string): Promise<OndaExit> {
+  return ondaExit((await getOndaComingSoonState()).locked, ondaHref);
+}
 
 /** É da equipe Groscove (qualquer cargo ativo) ou admin da plataforma? is_groscove_member(), da 0129. Sem papel de
  *  indústria ou de admin a resposta é não, sem ir ao banco (as cascas perguntam isso em toda tela). */

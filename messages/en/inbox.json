@@ -244,12 +244,12 @@
       "body": "{approved, select, true {You joined {agency}. Open the industry portal.} other {The administrators of {agency} did not approve your request.}}"
     },
     "casting_access_requested": {
-      "title": "Casting contact request",
+      "title": "Hero contact request",
       "body": "{agency} asks for {talent}'s contact and fees."
     },
     "casting_access_decided": {
       "title": "{approved, select, true {Contact granted} other {Contact not granted}}",
-      "body": "{approved, select, true {You can now see {talent}'s contact and fees in Open casting.} other {The industry did not grant {talent}'s contact.}}"
+      "body": "{approved, select, true {You can now see {talent}'s contact and fees in Heroes, Other industries tab.} other {The industry did not grant {talent}'s contact.}}"
     },
     "brand_approval_requested": {
       "title": "New brand to approve",

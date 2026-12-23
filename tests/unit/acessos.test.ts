@@ -461,7 +461,7 @@ describe("mensagens de erro dos cadastros e convites", () => {
 
 describe("menu da Indústria", () => {
   it("Acessos aparece logo depois de Aprovações, só para quem aprova cadastros", () => {
-    expect(agencyNavKeys(null, true, { approver: true }).slice(0, 4)).toEqual(["dashboard", "heroes", "approvals", "access"]);
+    expect(agencyNavKeys(null, true, { approver: true }).slice(0, 5)).toEqual(["dashboard", "casting", "heroes", "approvals", "access"]);
     expect(agencyNavKeys("admin", false, { approver: false })).not.toContain("access");
     expect(agencyNavKeys("staff")).not.toContain("access");
     expect(PORTAL_LINKS.agency.find((l) => l.key === "access")?.href).toBe("/agencia/acessos");

@@ -148,7 +148,8 @@ for (const kind of ["premium", "free"] as const) {
       const programs = panel(page).getByTestId("continue-programs");
       const list = programs.getByTestId("continue-programs-list");
       if ((await list.count()) === 0) {
-        await expect(programs.getByRole("link", { name: "Ver programas" })).toHaveAttribute("href", /programas/);
+        // enquanto a Onda está fechada ao público, o botão leva à Social (troca-de-tela.spec.ts)
+        await expect(programs.getByRole("link", { name: /^(Ver programas|Ir para a Social)$/ })).toHaveAttribute("href", /programas|\/inicio$/);
       } else {
         const first = list.locator("li").first();
         const done = first.getByRole("button", { name: "Marcar como feito" });

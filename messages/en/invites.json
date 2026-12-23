@@ -17,7 +17,7 @@
       "admin": "Full control of Ultra. Valid for 48 hours at most.",
       "agency": "The person creates the industry on first access and becomes Admin.",
       "brand": "The person creates the brand on first access and becomes Owner. No industry needed.",
-      "hero": "New hero (pending approval), joining a hero's team, or a hero already in an industry's casting.",
+      "hero": "New hero (pending approval), joining a hero's team, or a hero already in an industry.",
       "seller": "The person creates the operation on first access (or joins an existing one).",
       "professional": "The person creates the professional profile on first access."
     },
@@ -59,23 +59,23 @@
       "teamEmail": "Enter a valid email different from the lead's.",
       "days": "Validity out of range (Admin: up to 48 hours).",
       "adminConfirm": "Tick the confirmation to invite an Admin.",
-      "talent": "Choose the casting hero."
+      "talent": "Choose the industry's hero."
     },
     "heroMode": {
       "title": "Invitation type",
       "new": "New hero",
       "team": "Join a hero team",
-      "casting": "Hero already in an industry casting",
+      "casting": "Hero already in an industry",
       "hints": {
         "new": "The public page starts pending approval and whoever accepts becomes the lead.",
         "team": "Hero without a lead: the person becomes the lead. With a lead: joins as a team member.",
-        "casting": "Gives access to the hero profile in the industry casting (opportunities, calendar, earnings)."
+        "casting": "Gives access to the hero record in the industry (opportunities, calendar, earnings)."
       }
     },
     "heroTalent": {
-      "pick": "Hero in the casting",
-      "hint": "The list shows heroes in industry castings who have no login yet.",
-      "none": "No casting hero without a login right now.",
+      "pick": "Industry hero",
+      "hint": "The list shows heroes from the industries who have no login yet.",
+      "none": "No industry hero without a login right now.",
       "withPage": "With a public page",
       "withoutPage": "No public page yet"
     }
@@ -126,7 +126,7 @@
       "roleNote": "You will be the industry Admin.",
       "create": "Create industry",
       "doneTitle": "Industry created",
-      "doneText": "Build your roster and serve brands from the portal.",
+      "doneText": "Add your heroes and serve brands from the portal.",
       "go": "Go to the industry"
     },
     "brand": {
@@ -274,8 +274,8 @@
     "link": "Invite link",
     "brandHint": "New brand: the person creates the brand and it starts with this industry. Brand owner on Ultra: gets a link request to accept.",
     "heroHint": "Hero without a public page: the page starts pending and the person becomes the lead. Page without a lead: the person takes over.",
-    "noTalents": "Every hero in the casting already has a login.",
-    "talent": "Casting hero",
+    "noTalents": "All your heroes already have a login.",
+    "talent": "Hero",
     "pick": "Choose…",
     "hasHero": "Hero: {hero}",
     "noHero": "No hero",
@@ -331,7 +331,7 @@
       "text": "Represent heroes and manage deals.",
       "step1": "Enter the industry name.",
       "step2": "You become the industry Admin.",
-      "step3": "Build your roster and serve brands.",
+      "step3": "Add your heroes and serve brands.",
       "go": "Go to the industry"
     }
   },

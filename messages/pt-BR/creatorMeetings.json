@@ -261,7 +261,7 @@
   "guide": {
     "title": "Guia da reunião com o Hero",
     "lead": "Como a equipe conduz a reunião, apresenta os formatos e registra tudo na ata. Imagem profissional, escuta ativa, clareza comercial, registro formal e continuidade de relacionamento.",
-    "openCasting": "Abrir o casting para começar uma ata",
+    "openCasting": "Abrir Heros para começar uma ata",
     "sampleName": "Nome",
     "sampleDate": "AAAA-MM-DD",
     "purpose": {
@@ -528,7 +528,7 @@
     },
     "minutes": {
       "title": "12. Ata da reunião (A a K)",
-      "text": "Toda reunião tem ata, preenchida durante a conversa ou logo depois. Abra pelo casting: ficha do Hero, aba Reuniões, Nova ata. Concluída, ela atualiza o relacionamento do Hero, a resposta da ação aberta, os projetos autorais, a agenda e os avisos de quem ficou com cada encaminhamento."
+      "text": "Toda reunião tem ata, preenchida durante a conversa ou logo depois. Abra em Heros: ficha do Hero, aba Reuniões, Nova ata. Concluída, ela atualiza o relacionamento do Hero, a resposta da ação aberta, os projetos autorais, a agenda e os avisos de quem ficou com cada encaminhamento."
     },
     "after": {
       "title": "13. Checklist pós-reunião",

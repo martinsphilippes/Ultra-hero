@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { PaginationNav } from "@/components/admin-ops/PaginationNav";
 import { AccessPanel } from "@/components/agency/AccessPanel";
 import { ManageHeroButton } from "@/components/agency/HeroForms";
-import { AgencyInviteDialog, type HeroInviteTalent } from "@/components/invites/AgencyInviteDialog";
+import { AgencyInviteDialog } from "@/components/invites/AgencyInviteDialog";
 import { ImageAuthorizationNotice } from "@/components/catalog/ImageAuthorizationNotice";
-import { Avatar, Button, EmptyState, PageHeader, Section } from "@/components/ui";
+import { Avatar, Button, EmptyState, Input, PageHeader, Section } from "@/components/ui";
 import { loadAccessStatus } from "@/lib/agency/access-status";
 import { needsImageAuthorization } from "@/lib/catalog/rights";
 import { requireAgency } from "@/lib/agency/server";
+import { HERO_SEARCH_MAX, namePatterns, parseSearchParam } from "@/lib/heroes/categories";
+import { getInvitesEnabled } from "@/lib/invitations/flag";
 import { createClient } from "@/lib/supabase/server";
+import { listInviteTalents } from "@/lib/talent/queries";
 import { InvitesGate } from "@/components/invites/InvitesGate";
 
 export const dynamic = "force-dynamic";
@@ -20,36 +24,63 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-// Heros da agência (0070): os perfis públicos que ela gerencia e publica. Gestor+ abre cada um; os contratos de
-// imagem ficam com a agência (Termos do Parceiro). 0112: o Hero nasce só pelo Casting ("Novo Hero": a pessoa, o
-// acesso e a página opcional); aqui fica a lista, a situação do acesso, a edição da página e o publicar em nome dele.
-export default async function AgencyHeroesPage() {
+type Props = { searchParams: Promise<{ q?: string | string[]; page?: string }> };
+
+/** 24 por vez, com busca pelo nome: são mais de mil páginas (a lista inteira era cortada em 1.000 pelo banco). */
+const PAGE_SIZE = 24;
+const LIST_PATH = "/agencia/herois";
+
+// Páginas dos Heros (0070; até 23/12/2026 o item do menu se chamava "Heros", nome que passou para a lista de todos): os
+// perfis públicos que a Indústria gerencia e publica. Gestor+ abre cada um; os contratos de imagem ficam com a Indústria
+// (Termos do Parceiro). 0112: o Hero nasce só pela lista de Heros ("Novo Hero": a pessoa, o acesso e a página); aqui fica
+// a situação do acesso, a edição da página e o publicar em nome dele.
+export default async function AgencyHeroesPage({ searchParams }: Props) {
   const ctx = await requireAgency("manager");
-  const [t, supabase] = await Promise.all([getTranslations("agency.heroes"), createClient()]);
-  const { data } = await supabase
-    .from("talent_profiles")
-    .select("id, consent_at, consent_revoked_at, creator:creator_profiles(id, slug, name, headline, avatar_url, status, is_fictional, rights_status, rights_valid_until)")
-    .eq("agency_id", ctx.agency.id)
-    .not("creator_id", "is", null)
-    .is("archived_at", null)
-    .order("display_name");
-  // pessoa real sem autorização de imagem válida: aviso interno com o atalho para o consentimento na ficha
-  const heroes = (data ?? []).flatMap((row) =>
-    row.creator ? [{ ...row.creator, talentId: row.id, needsRights: needsImageAuthorization(row.creator), consentOk: Boolean(row.consent_at && !row.consent_revoked_at) }] : [],
-  );
-  // 0091: convite de Hero — creators do casting sem login (o selo do acesso diz quem já tem conta)
-  const [{ data: casting }, { data: access }, ti, accounts] = await Promise.all([
-    supabase.from("talent_profiles").select("id, display_name, creator_id, creator:creator_profiles(name)").eq("agency_id", ctx.agency.id).is("archived_at", null).order("display_name"),
-    supabase.rpc("agency_talent_access", { p_agency: ctx.agency.id }),
-    getTranslations("invites.agency"),
-    // 0112: situação do acesso de cada Hero (e-mail e celular só para gestor+)
-    loadAccessStatus(supabase, ctx.agency.id, "talent"),
-  ]);
-  const withLogin = new Set((access ?? []).filter((a) => a.access === "login").map((a) => a.talent_id));
-  const inviteTalents: HeroInviteTalent[] = (casting ?? [])
-    .filter((x) => !withLogin.has(x.id))
-    .map((x) => ({ id: x.id, name: x.display_name, hasHero: x.creator_id !== null, heroName: (x.creator as { name: string } | null)?.name ?? null }));
+  const sp = await searchParams;
+  const [t, tf, ti, supabase] = await Promise.all([getTranslations("agency.heroes"), getTranslations("agency.casting.filters"), getTranslations("invites.agency"), createClient()]);
   const locked = ctx.agency.isDemo;
+  const q = parseSearchParam(sp.q);
+  const load = (page: number) => {
+    let query = supabase
+      .from("talent_profiles")
+      .select(
+        "id, consent_at, consent_revoked_at, creator:creator_profiles!inner(id, slug, name, headline, avatar_url, status, is_fictional, rights_status, rights_valid_until)",
+        { count: "exact" },
+      )
+      .eq("agency_id", ctx.agency.id)
+      .is("archived_at", null)
+      .order("display_name")
+      .order("id");
+    for (const word of namePatterns(q)) query = query.regexIMatch("display_name", word);
+    return query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  };
+  const requested = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  let page = requested;
+  let result = await load(page);
+  // endereço antigo para uma página que não existe mais: a API responde com erro de intervalo; volta à primeira
+  if (result.error && requested > 1) {
+    page = 1;
+    result = await load(page);
+  }
+  // pessoa real sem autorização de imagem válida: aviso interno com o atalho para o consentimento na ficha
+  const heroes = (result.data ?? []).map((row) => ({
+    ...row.creator,
+    talentId: row.id,
+    needsRights: needsImageAuthorization(row.creator),
+    consentOk: Boolean(row.consent_at && !row.consent_revoked_at),
+  }));
+  const total = result.count ?? heroes.length;
+  const [inviteTalents, accounts] = await Promise.all([
+    // 0091: convite de Hero (quem está na lista sem login), só quando os convites estão ligados
+    !locked && (await getInvitesEnabled()) ? listInviteTalents(ctx.agency.id) : Promise.resolve([]),
+    // 0112: situação do acesso de cada Hero (e-mail e celular só para gestor+)
+    loadAccessStatus(
+      supabase,
+      ctx.agency.id,
+      "talent",
+      heroes.map((h) => h.talentId),
+    ),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,7 +90,7 @@ export default async function AgencyHeroesPage() {
         actions={
           locked ? null : (
             <div className="flex flex-wrap gap-2">
-              {/* 0112: um só "Novo Hero", pelo Casting (a pessoa + acesso + página opcional) */}
+              {/* 0112: um só "Novo Hero", pela lista de Heros (a pessoa + acesso + página) */}
               <Button asChild size="sm" leadingIcon={<Plus />}>
                 <Link href="/agencia/casting/novo" data-testid="heroes-new">
                   {t("newHero")}
@@ -72,10 +103,25 @@ export default async function AgencyHeroesPage() {
           )
         }
       />
-      <Section title={t("listTitle", { count: heroes.length })}>
+      <form method="get" action={LIST_PATH} role="search" className="flex flex-wrap items-center gap-2" data-testid="agency-heroes-search">
+        <label className="relative min-w-0 flex-1 basis-48">
+          <span className="sr-only">{tf("search")}</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
+          <Input key={q} name="q" type="search" defaultValue={q} maxLength={HERO_SEARCH_MAX} placeholder={tf("searchPlaceholder")} className="h-11 pl-9 text-sm" />
+        </label>
+        <Button type="submit" variant="secondary">
+          {tf("search")}
+        </Button>
+        {q ? (
+          <a href={LIST_PATH} className="inline-flex min-h-11 items-center px-1 text-sm text-fg-muted underline-offset-2 hover:underline">
+            {tf("clear")}
+          </a>
+        ) : null}
+      </form>
+      <Section title={t("listTitle", { count: total })}>
         {heroes.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface">
-            <EmptyState title={t("empty")} description={t("emptyHint")} />
+            <EmptyState title={q ? t("emptySearch") : t("empty")} description={q ? t("emptySearchHint") : t("emptyHint")} />
           </div>
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface" data-testid="agency-heroes">
@@ -110,6 +156,7 @@ export default async function AgencyHeroesPage() {
           </ul>
         )}
       </Section>
+      {total > PAGE_SIZE ? <PaginationNav basePath={LIST_PATH} params={{ q: q || undefined }} page={page} hasNext={page * PAGE_SIZE < total} total={total} /> : null}
       {locked ? <p className="rounded-xl border border-dashed border-border-strong p-3 type-body-sm text-fg-muted">{t("demoLocked")}</p> : null}
     </div>
   );

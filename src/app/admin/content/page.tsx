@@ -11,6 +11,7 @@ import { Badge, Button, PageHeader, PillarBadge } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatDateTime } from "@/i18n/format";
 import { CONTENT_TYPES, PILLARS, type Enums } from "@/lib/supabase/helpers";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Lista administrativa de conteúdos: contagens por estado de revisão + filtros + busca por título.
@@ -70,12 +71,12 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
 
   const [listRes, creatorsRes, ...countRes] = await Promise.all([
     query,
-    supabase.from("creator_profiles").select("id, name").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name").order("name").order("id").range(from, to)),
     ...REVIEW_STATES.map((state) => supabase.from("content").select("id", { count: "exact", head: true }).eq("review_status", state)),
   ]);
   if (listRes.error) throw new Error(listRes.error.message);
   const rows = (listRes.data ?? []) as unknown as Row[];
-  const creators = creatorsRes.data ?? [];
+  const creators = creatorsRes.data;
   const counts = Object.fromEntries(REVIEW_STATES.map((state, i) => [state, countRes[i]?.count ?? 0])) as Record<(typeof REVIEW_STATES)[number], number>;
 
   const fields: FilterField[] = [

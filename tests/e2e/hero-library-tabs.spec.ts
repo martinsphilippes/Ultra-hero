@@ -90,7 +90,7 @@ test.describe("admin: atalhos (só leitura)", () => {
 
   test("a tela do Hero mostra 'Atalhos deste Hero' com a categoria de origem (com a 0050)", async ({ page }) => {
     await loginAs(page, "admin");
-    await page.goto("/admin/herois");
+    await page.goto("/admin/herois?q=anitta");
     await page.locator('main a[href^="/admin/herois/"]').filter({ hasText: "Anitta" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Anitta" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Atalhos deste Hero" })).toBeVisible();

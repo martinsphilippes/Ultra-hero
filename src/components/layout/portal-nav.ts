@@ -115,12 +115,14 @@ export const PORTAL_LINKS: Record<Portal, readonly PortalLink[]> = {
     { key: "dashboard", href: "/agencia" },
     // Publicar (0156): na Onda como a Indústria e na Social em nome dos Heros; toda a equipe, com a chave ligada
     { key: "publish", href: "/agencia/publicar" },
+    // Heros (antes "Casting"): todos os Heros da Indústria, por país, com a ficha de cada um
+    { key: "casting", href: "/agencia/casting" },
+    // Páginas dos Heros (0070): perfis públicos que a Indústria gerencia e publica em nome deles
+    { key: "heroes", href: "/agencia/herois" },
     // Aprovação de cadastros (0141/0146): a fila só aparece para a Presidência e os ADMs
     { key: "approvals", href: "/agencia/aprovacoes" },
     // Acessos (0153): lista dos Heros (quem entrou, último acesso, app) e a regra de e-mail por perfil; os mesmos que aprovam
     { key: "access", href: "/agencia/acessos" },
-    // Heros (0070): perfis públicos que a agência gerencia e publica em nome deles
-    { key: "heroes", href: "/agencia/herois" },
     // Pipeline comercial (0066): briefing → consulta → confirmação; a ficha do negócio mora em /agencia/negocios
     { key: "pipeline", href: "/agencia/pipeline" },
     // Tarefas (0068): modelo de 12 passos por campanha + avulsas; minhas, da equipe e atrasadas
@@ -131,7 +133,6 @@ export const PORTAL_LINKS: Record<Portal, readonly PortalLink[]> = {
     { key: "sponsorships", href: "/agencia/oportunidades" },
     // Estratégias para marcas (0111): banco de ideias do mês, relatório do casting e envio à marca
     { key: "strategies", href: "/agencia/estrategias" },
-    { key: "casting", href: "/agencia/casting" },
     { key: "brands", href: "/agencia/marcas" },
     // Onda Digital (0132): pedidos das marcas, só para a Groscove
     { key: "ondaDigital", href: "/agencia/onda-digital" },

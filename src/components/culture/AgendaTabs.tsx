@@ -23,6 +23,7 @@ export function AgendaTabs({ base, active, routine = false }: Props) {
     <Link
       href={href}
       scroll={false}
+      data-keep-scroll=""
       aria-current={active === key ? "page" : undefined}
       data-testid={`agenda-tab-${key}`}
       className={cn(

@@ -121,8 +121,9 @@ describe("quem vê a fila (canApproveAccess)", () => {
 
 describe("menu da indústria", () => {
   it("\"Aprovação de cadastros\" no topo do menu para quem aprova; para os demais, não aparece", () => {
-    // gestor+ (o admin da plataforma passa como Adm) também tem Heros no topo: Início, Heros, Aprovação de cadastros
-    expect(agencyNavKeys(null, true, { approver: true }).slice(0, 3)).toEqual(["dashboard", "heroes", "approvals"]);
+    // logo depois dos Heros; gestor+ (o admin da plataforma passa como Adm) também tem Páginas dos Heros
+    expect(agencyNavKeys(null, true, { approver: true }).slice(0, 4)).toEqual(["dashboard", "casting", "heroes", "approvals"]);
+    expect(agencyNavKeys("staff", false, { approver: true }).slice(0, 3)).toEqual(["dashboard", "casting", "approvals"]);
     expect(agencyNavKeys("admin", false, { approver: true })).toContain("approvals");
     expect(agencyNavKeys("admin", false)).not.toContain("approvals");
     expect(agencyNavKeys(null, true)).not.toContain("approvals");

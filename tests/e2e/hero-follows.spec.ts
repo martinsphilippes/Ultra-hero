@@ -31,14 +31,17 @@ test.describe("seguir Heros (visitante)", () => {
     await expect(buttons.first()).toBeVisible();
     await expect(buttons.first()).toHaveAttribute("href", `/login?next=${encodeURIComponent("/personalities")}`);
     await expect(buttons.first()).toContainText("Seguir");
-    // alvo de toque de 44px; a pílula visível é pequena (28px) e fica no canto superior direito da capa
+    // alvo de toque de 44px; a pílula visível é pequena (28px) e fica dentro do cartão, por cima do link que o cobre
     const box = (await buttons.first().boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(43.5);
     const pill = (await buttons.first().locator("> span").boundingBox())!;
     expect(pill.height).toBeLessThanOrEqual(32);
     const card = (await buttons.first().locator("xpath=ancestor::li[1]").boundingBox())!;
-    expect(pill.x + pill.width).toBeGreaterThan(card.x + card.width - 24);
-    expect(pill.y).toBeLessThan(card.y + 24);
+    expect(pill.x).toBeGreaterThan(card.x);
+    expect(pill.x + pill.width).toBeLessThanOrEqual(card.x + card.width);
+    expect(pill.y + pill.height).toBeLessThanOrEqual(card.y + card.height);
+    await buttons.first().click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fpersonalities$/);
   });
 
   test("página do Hero: Seguir no cabeçalho com a contagem de seguidores (0056)", async ({ page }) => {

@@ -5,6 +5,7 @@ import { pickUuid, type SearchParams } from "@/components/admin-content/lib/sear
 import { ActingHeroForCreator } from "@/components/admin-ops/ActingHeroForCreator";
 import { PageHeader } from "@/components/ui";
 import { getPostPhotoState } from "@/lib/post-photo/availability";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Criação de conteúdo pelo admin escolhendo o Hero responsável.
@@ -21,7 +22,7 @@ export default async function AdminContentNewPage({ searchParams }: { searchPara
   const [t, tc, creatorsRes, coverState] = await Promise.all([
     getTranslations("adminContent.content.form"),
     getTranslations("adminContent.common"),
-    supabase.from("creator_profiles").select("id, name, is_fictional, slug, avatar_url").eq("status", "active").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name, is_fictional, slug, avatar_url").eq("status", "active").order("name").order("id").range(from, to)),
     getPostPhotoState(),
   ]);
 
@@ -29,7 +30,7 @@ export default async function AdminContentNewPage({ searchParams }: { searchPara
     <div className="flex flex-col gap-6">
       <ActingHeroForCreator creatorId={preselected} />
       <PageHeader title={t("createTitle")} description={t("createDescription")} backHref="/admin/content" backLabel={tc("backToList")} />
-      <AdminContentEditor mode="create" creators={creatorsRes.data ?? []} initialCreatorId={preselected && (creatorsRes.data ?? []).some((c) => c.id === preselected) ? preselected : null} coverState={coverState} />
+      <AdminContentEditor mode="create" creators={creatorsRes.data} initialCreatorId={preselected && creatorsRes.data.some((c) => c.id === preselected) ? preselected : null} coverState={coverState} />
     </div>
   );
 }

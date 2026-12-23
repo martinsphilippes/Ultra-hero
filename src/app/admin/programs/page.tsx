@@ -7,6 +7,7 @@ import { FilterBar, type FilterField } from "@/components/admin-content";
 import { hasAnyFilter, pickEnum, pickUuid, type SearchParams } from "@/components/admin-content/lib/search-params";
 import { Badge, Button, PageHeader, PillarBadge } from "@/components/ui";
 import { PILLARS, type Enums } from "@/lib/supabase/helpers";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Lista de programas: título da versão atual, pilar, personalidade, status, nº de versões e inscrições.
@@ -54,14 +55,14 @@ export default async function AdminProgramsPage({ searchParams }: { searchParams
   if (pillar) query = query.eq("pillar", pillar);
   if (creator) query = query.eq("creator_id", creator);
 
-  const [listRes, creatorsRes] = await Promise.all([query, supabase.from("creator_profiles").select("id, name").order("name")]);
+  const [listRes, creatorsRes] = await Promise.all([query, allRows((from, to) => supabase.from("creator_profiles").select("id, name").order("name").order("id").range(from, to))]);
   if (listRes.error) throw new Error(listRes.error.message);
   const rows = (listRes.data ?? []) as unknown as Row[];
 
   const fields: FilterField[] = [
     { name: "status", label: tc("status"), type: "select", value: status ?? "", options: STATES.map((s) => ({ value: s, label: ts(`status.${s}`) })) },
     { name: "pillar", label: tc("pillar"), type: "select", value: pillar ?? "", options: PILLARS.map((p) => ({ value: p, label: tp(p) })) },
-    { name: "creator", label: tc("creator"), type: "select", value: creator ?? "", options: (creatorsRes.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
+    { name: "creator", label: tc("creator"), type: "select", value: creator ?? "", options: creatorsRes.data.map((c) => ({ value: c.id, label: c.name })) },
   ];
 
   const columns: Column<Row>[] = [

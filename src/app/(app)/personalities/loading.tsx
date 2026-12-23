@@ -1,8 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Skeleton, VisuallyHidden } from "@/components/ui";
-import { CardsSkeleton } from "@/components/discover/SectionSkeleton";
 
-// Esqueleto da grade de personalidades.
+// Esqueleto da lista de Heros: cabeçalho, busca, seletor de país e os cartões com a foto à esquerda.
 export default function Loading() {
   const t = useTranslations("common.states");
   return (
@@ -12,14 +11,14 @@ export default function Loading() {
         <Skeleton variant="text" className="h-3 w-24" />
         <Skeleton className="h-9 w-64 max-w-full" />
         <Skeleton variant="text" className="w-2/3 max-w-md" />
-        <div className="flex gap-2 pt-2">
-          <Skeleton className="h-11 w-20 rounded-full" />
-          <Skeleton className="h-11 w-24 rounded-full" />
-          <Skeleton className="h-11 w-24 rounded-full" />
-          <Skeleton className="h-11 w-28 rounded-full" />
-        </div>
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-14 w-full rounded-2xl" />
       </div>
-      <CardsSkeleton />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-52 w-full rounded-2xl" />
+        ))}
+      </div>
     </div>
   );
 }

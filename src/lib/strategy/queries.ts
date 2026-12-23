@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows } from "@/lib/supabase/all-rows";
 import { isMissingSchema } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 import { isStrategyStatus, type StrategyFlags, type StrategyStatus } from "./vocab";
@@ -168,13 +169,16 @@ export async function strategyFormOptions(agencyId: string, today: string): Prom
   const [b, sg, t, e] = await Promise.all([
     supabase.from("agency_brands").select("brand:brands(id, name, logo_url)").eq("agency_id", agencyId),
     supabase.from("talent_segments").select("id, name").eq("agency_id", agencyId).eq("active", true).order("sort_order").order("name"),
-    supabase
-      .from("talent_profiles")
-      .select("id, display_name, photo_url, city, state, talent_segment_links(segment_id)")
-      .eq("agency_id", agencyId)
-      .is("archived_at", null)
-      .order("display_name")
-      .limit(500),
+    allRows((from, to) =>
+      supabase
+        .from("talent_profiles")
+        .select("id, display_name, photo_url, city, state, talent_segment_links(segment_id)")
+        .eq("agency_id", agencyId)
+        .is("archived_at", null)
+        .order("display_name")
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("calendar_events").select("id, title, starts_at, timezone").eq("scope", "platform").in("status", ["published", "scheduled"]).gte("starts_at", from).lt("starts_at", to).order("starts_at").limit(400),
   ]);
   const brands = ((b.data ?? []) as unknown as { brand: { id: string; name: string; logo_url: string | null } | null }[])
@@ -191,7 +195,7 @@ export async function strategyFormOptions(agencyId: string, today: string): Prom
     brands,
     segments: ((sg.data ?? []) as { id: string; name: string }[]).map((x) => ({ id: x.id, name: x.name })),
     talents: (
-      (t.data ?? []) as unknown as {
+      t.data as unknown as {
         id: string;
         display_name: string;
         photo_url: string | null;

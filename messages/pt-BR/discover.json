@@ -138,11 +138,18 @@
     "description": "Atletas, artistas e chefs que você acompanha.",
     "filterLabel": "Filtrar por categoria",
     "all": "Todos",
+    "allCategories": "Todas",
+    "countryLabel": "Heros por país",
     "count": "{count, plural, =1 {1 Hero} other {# Heros}}",
-    "showing": "Mostrando {shown} de {total}",
     "loadMore": "Ver mais Heros",
-    "emptyTitle": "Nenhum Hero nesta categoria",
-    "emptyDescription": "Experimente outra categoria ou veja todos.",
+    "loading": "Carregando mais Heros…",
+    "loadError": "Não foi possível carregar mais Heros.",
+    "retry": "Tentar de novo",
+    "loadedMore": "{count, plural, =1 {1 Hero a mais carregado} other {# Heros a mais carregados}}",
+    "end": "{count, plural, =1 {Você viu 1 Hero} other {Você viu os # Heros}}",
+    "emptyTitle": "Nenhum Hero aqui ainda",
+    "emptyDescription": "Tente outro filtro ou veja todos os Heros.",
+    "seeAll": "Ver todos os Heros",
     "searchLabel": "Buscar Hero pelo nome",
     "searchPlaceholder": "Buscar pelo nome",
     "searchSubmit": "Buscar",
@@ -201,8 +208,7 @@
         "sourceApi": "API oficial",
         "sourceTeam": "informado pela equipe",
         "itemLabel": "{network} de {handle}: {numbers}. Dados de {date}, {source}."
-      },
-      "backOnda": "Onda"
+      }
     },
     "libraries": {
       "title": "Bibliotecas de {name}",

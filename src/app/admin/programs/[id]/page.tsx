@@ -13,6 +13,7 @@ import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import type { Enums } from "@/lib/supabase/helpers";
 import { loadProgramSupportAdmin } from "@/lib/programs/support-admin";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Detalhe do programa: dados básicos, lista de versões (status, nº, publicação, inscrições), ações e
@@ -75,7 +76,7 @@ export default async function AdminProgramDetailPage({ params }: Params) {
       .select("id, version_no, title, status, published_at, created_at, enrollments(count), items:program_items(count)")
       .eq("program_id", id)
       .order("version_no", { ascending: false }),
-    supabase.from("creator_profiles").select("id, name, slug, avatar_url").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name, slug, avatar_url").order("name").order("id").range(from, to)),
     loadProgramSupportAdmin(id),
   ]);
   const versions = (versionsRes.data ?? []) as unknown as Version[];

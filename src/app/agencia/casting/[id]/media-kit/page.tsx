@@ -39,7 +39,7 @@ export default async function TalentKitPage({ params }: Props) {
   );
   const canEdit = agencyCan(ctx.role, "manager", ctx.platformAdmin) && !talent.archived;
   // com login real, só o creator dá o consentimento; sem login, a agência registra com o termo assinado
-  const access = talent.consent === "active" || talent.archived ? null : resolveTalentAccess((await listTalentAccess(ctx.agency.id)).get(talent.id), talent);
+  const access = talent.consent === "active" || talent.archived ? null : resolveTalentAccess((await listTalentAccess(ctx.agency.id, [talent.id])).get(talent.id), talent);
   const hasLogin = access ? access === "login" : talent.hasLogin;
 
   return (

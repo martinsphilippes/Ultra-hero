@@ -305,7 +305,7 @@ test.describe("lista de compras (conta premium)", () => {
         }
       }
       await clearListIfAny(page);
-      await expect(page.getByTestId("shopping-empty").getByRole("link", { name: "Explorar receitas" })).toHaveAttribute("href", "/explore?tab=receitas");
+      await expect(page.getByTestId("shopping-empty").getByRole("link", { name: /^(Explorar receitas|Ir para a Social)$/ })).toHaveAttribute("href", /^\/(explore\?tab=receitas|inicio)$/);
     }
   });
 });

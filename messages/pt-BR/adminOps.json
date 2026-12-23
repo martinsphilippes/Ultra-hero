@@ -69,7 +69,7 @@
     "agency_member_elsewhere": "Esta pessoa já faz parte de outra indústria.",
     "brand_not_linked": "A marca não está mais com esta indústria.",
     "partner_suspended": "Este acesso está suspenso no momento.",
-    "user_has_talent": "Esta conta já está num casting.",
+    "user_has_talent": "Esta conta já tem ficha de Hero em uma indústria.",
     "talent_already_linked": "Este convite já foi usado por outra conta.",
     "admin_invite_max_48h": "Convite de Admin vale no máximo 48 horas.",
     "admin_confirm_required": "Confirme que a pessoa terá controle total do Ultra.",
@@ -157,7 +157,10 @@
       "listLabel": "Heros ativos",
       "empty": "Nenhum hero ativo no momento.",
       "current": "Atual",
-      "choosing": "Abrindo…"
+      "choosing": "Abrindo…",
+      "search": "Buscar pelo nome",
+      "showing": "Mostrando {shown, number} de {total, number}. Busque pelo nome para achar os outros.",
+      "found": "{count, plural, =0 {Nenhum Hero com esse nome.} one {# Hero} other {# Heros}}"
     },
     "errors": {
       "generic": "Não foi possível escolher este hero. Tente de novo.",
@@ -296,7 +299,7 @@
     "expiredNote": "expirado",
     "roleAgency": "Indústria",
     "roleBrand": "Marca",
-    "talentTarget": "Ficha no casting"
+    "talentTarget": "Ficha do Hero"
   },
   "invite": {
     "title": "Convite",
@@ -391,7 +394,7 @@
       "photoRemoved": "Foto removida",
       "coverRemove": "Remover capa enviada",
       "coverRemoveTitle": "Remover a capa enviada pelo Hero?",
-      "coverRemoveDescription": "A capa sai do card do Hero e é apagada do Storage. O card fica com o fundo liso. A ação fica na auditoria.",
+      "coverRemoveDescription": "A capa sai do topo da página do Hero e é apagada do Storage. A página fica sem capa. A ação fica na auditoria.",
       "coverRemoved": "Capa removida"
     },
     "status": {
@@ -455,7 +458,9 @@
       "emptyDescription": "Publique um produto na loja para alocá-lo a este Hero.",
       "count": "{n, plural, =1 {# produto validado} other {# produtos validados}}",
       "jump": "Produtos vinculados ({n})"
-    }
+    },
+    "searchPlaceholder": "Nome do Hero",
+    "emptySearch": "Ninguém com estes filtros."
   },
   "sellers": {
     "title": "Fornecedores",

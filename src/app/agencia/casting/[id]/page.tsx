@@ -40,7 +40,7 @@ export default async function TalentSummaryPage({ params }: Props) {
   const canEdit = isManager && !talent.archived;
   const locked = ctx.agency.isDemo;
   // acesso real do creator (0087): login próprio ou do Hero ligado; Hero sem conta NÃO é login
-  const accessMap = talent.archived ? new Map() : await listTalentAccess(ctx.agency.id);
+  const accessMap = talent.archived ? new Map() : await listTalentAccess(ctx.agency.id, [talent.id]);
   const accessInfo = accessMap.get(talent.id);
   const access = resolveTalentAccess(accessInfo, talent);
   const hasLogin = access ? access === "login" : talent.hasLogin;
@@ -58,7 +58,7 @@ export default async function TalentSummaryPage({ params }: Props) {
     isManager && !hasLogin ? listTalentInvites(talent.id) : Promise.resolve([]),
   ]);
   // 0112: acesso do Hero (situação, e-mail e celular — só gestor+ e admin geral)
-  const accessStatus = isManager && !talent.archived ? ((await loadAccessStatus(await createClient(), ctx.agency.id, "talent")).get(talent.id) ?? null) : null;
+  const accessStatus = isManager && !talent.archived ? ((await loadAccessStatus(await createClient(), ctx.agency.id, "talent", [talent.id])).get(talent.id) ?? null) : null;
   const consentOk = talent.consent === "active";
   // Hero ligado de pessoa real sem autorização de imagem válida: aviso interno (o público não vê selo nenhum)
   const { data: heroRights } = talent.creatorId

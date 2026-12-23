@@ -106,11 +106,11 @@
       "creator": "Portal del Hero",
       "seller": "Portal del proveedor",
       "hints": {
-        "creator": "Posts, contenidos, agenda, finanzas y el casting de la industria",
+        "creator": "Posts, contenidos, agenda, finanzas y tu industria",
         "seller": "Productos, entregas y perfil de la operación",
         "admin": "Usuarios, contenidos, pedidos y configuración",
         "professional": "Pedidos, servicios y perfil público",
-        "agency": "Casting, equipo, marcas atendidas y avisos",
+        "agency": "Heros, equipo, marcas atendidas y avisos",
         "brand": "Equipo de la marca y avisos de la industria",
         "partner": "Los proyectos de Groscove en los que participa tu organización"
       },
@@ -248,7 +248,7 @@
       "workOn": "Trabajar en este Hero",
       "workOnNamed": "Trabajar en el Hero {name}",
       "error": "No se pudo cambiar de Hero. Inténtalo de nuevo.",
-      "casting": "Casting de la industria {agency}",
+      "casting": "Hero de la industria {agency}",
       "hint": "Nuevo post, Nuevo contenido y Mis contenidos usan el Hero marcado como \"En uso\"."
     }
   },

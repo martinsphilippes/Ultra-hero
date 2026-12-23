@@ -11,6 +11,7 @@ import { Badge, PageHeader } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import type { Enums } from "@/lib/supabase/helpers";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Vínculos conteúdo–produto: lista, motivo de suspensão, versão validada vs. atual e ações.
@@ -86,7 +87,7 @@ export default async function AdminLinksPage({ searchParams }: { searchParams: P
   if (productQ) query = query.ilike("product.title", `%${escapeLike(productQ)}%`);
   if (creator) query = query.eq("suggested_by_creator", creator);
 
-  const [listRes, creatorsRes] = await Promise.all([query, supabase.from("creator_profiles").select("id, name").order("name")]);
+  const [listRes, creatorsRes] = await Promise.all([query, allRows((from, to) => supabase.from("creator_profiles").select("id, name").order("name").order("id").range(from, to))]);
   if (listRes.error) throw new Error(listRes.error.message);
   const rows = (listRes.data ?? []) as unknown as Row[];
 
@@ -94,7 +95,7 @@ export default async function AdminLinksPage({ searchParams }: { searchParams: P
     { name: "status", label: tc("status"), type: "select", value: status ?? "", options: STATES.map((s) => ({ value: s, label: ts(`status.${s}`) })) },
     { name: "content", label: t("filters.contentTitle"), type: "text", value: contentQ },
     { name: "product", label: t("filters.productTitle"), type: "text", value: productQ },
-    { name: "creator", label: t("filters.creator"), type: "select", value: creator ?? "", options: (creatorsRes.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
+    { name: "creator", label: t("filters.creator"), type: "select", value: creator ?? "", options: creatorsRes.data.map((c) => ({ value: c.id, label: c.name })) },
   ];
 
   const columns: Column<Row>[] = [

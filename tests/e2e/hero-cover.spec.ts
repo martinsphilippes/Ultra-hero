@@ -8,8 +8,8 @@ import { readOwnCover, restoreOwnCover, type OwnCover } from "./helpers/supabase
 // Sem flag: SÓ LEITURA (o banco dos E2E é o remoto): a grade de capas desenhadas sumiu, o envio de
 // foto (câmera traseira e galeria) aparece com alvos grandes, a prévia 16:9 é gerada no aparelho e,
 // sem a 0042 no banco ou sem service role, o envio aparece "indisponível neste ambiente" sem erro.
-// Com E2E_COVER_REAL=1 (ambiente com a 0042 e o service role): envia a capa de verdade, confere o
-// card na lista de Heros e remove; o fim do teste devolve a capa que a conta tinha.
+// Com E2E_COVER_REAL=1 (ambiente com a 0042 e o service role): envia a capa de verdade, confere o topo
+// da página do Hero e remove; o fim do teste devolve a capa que a conta tinha.
 
 const FIXTURE = path.join(__dirname, "..", "fixtures", "avatar-640x480.jpg");
 const BUCKET = "/storage/v1/object/public/hero-covers/";
@@ -33,7 +33,7 @@ test.describe("capa do Hero: telas", () => {
     await loginAs(page, "creator");
     const cover = await openCover(page);
     await expect(cover.getByRole("heading", { level: 3, name: "Capa" })).toBeVisible();
-    await expect(cover).toContainText("lista de Heros");
+    await expect(cover).toContainText("topo da sua página");
 
     // nada das capas desenhadas nem da escolha por opções
     const editor = page.locator("#editar-perfil");
@@ -95,19 +95,24 @@ test.describe("capa do Hero: telas", () => {
     await expect(page.getByTestId("hero-cover").getByRole("alert")).toHaveText("Esse arquivo não é uma imagem. Escolha uma foto JPG, PNG ou WebP.");
   });
 
-  test("lista de Heros: capa só com foto real ou superfície lisa; avatar com foto real ou iniciais; nada desenhado", async ({ page }) => {
+  test("lista de Heros: foto real ou iniciais, nada desenhado; a capa fica no topo da página do Hero", async ({ page }) => {
     await page.goto("/personalities");
-    const cards = page.locator('main a[href^="/personalities/"]').filter({ has: page.locator('[data-testid="hero-cover-image"], [data-testid="hero-cover-empty"]') });
+    const cards = page.getByTestId("hero-card");
     await expect(cards.first()).toBeVisible();
     const total = await cards.count();
-    expect(total).toBeGreaterThan(0);
     for (let i = 0; i < total; i++) {
       const card = cards.nth(i);
-      await expect(card.locator('[data-testid="hero-cover-image"], [data-testid="hero-cover-empty"]')).toHaveCount(1);
-      // avatar: uma foto ou as iniciais
       expect((await card.locator("img").count()) + (await card.locator("[data-avatar-initials]").count())).toBeGreaterThan(0);
     }
-    expect((await imageSources(page, "main img")).filter((src) => src.includes("/placeholders/avatar-") || src.includes("/placeholders/cover-"))).toEqual([]);
+    const drawn = (src: string) => src.includes("/placeholders/avatar-") || src.includes("/placeholders/cover-");
+    expect((await imageSources(page, "main img")).filter(drawn)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+    // quem tem capa (o seed tem a de Neymar): no máximo uma, no topo da página, e nunca desenhada
+    await page.goto("/personalities/neymar");
+    await expect(page.getByRole("heading", { level: 1, name: "Neymar" })).toBeVisible();
+    expect(await page.locator('main [data-testid="hero-cover-image"], main [data-testid="hero-cover-empty"]').count()).toBeLessThanOrEqual(1);
+    expect((await imageSources(page, '[data-testid="hero-cover-image"] img')).filter(drawn)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 });
@@ -132,7 +137,7 @@ test.describe("capa do Hero: envio real (E2E_COVER_REAL=1)", () => {
     original = null;
   });
 
-  test("Hero: envia a capa pela galeria, ela aparece no card da lista e remove (card com superfície lisa)", async ({ page }, testInfo) => {
+  test("Hero: envia a capa pela galeria, ela aparece no topo da página dele e remove (a página fica sem capa)", async ({ page }, testInfo) => {
     // um projeto basta: cada execução consome envios da cota diária da conta demo
     test.skip(testInfo.project.name !== "mobile", "envio real roda só no projeto mobile");
     test.setTimeout(180_000);
@@ -155,10 +160,8 @@ test.describe("capa do Hero: envio real (E2E_COVER_REAL=1)", () => {
     expect(uploaded.cover).toContain(BUCKET);
     // cache curto na origem: a capa removida não fica servida por meses
     expect((await page.request.get(uploaded.cover!)).headers()["cache-control"]).toContain("max-age=3600");
-    const slug = publicHref!.split("/").pop();
-    await page.goto("/personalities");
-    const card = page.locator(`main a[href="/personalities/${slug}"]`);
-    expect(decodeURIComponent((await card.locator('[data-testid="hero-cover-image"] img').getAttribute("src")) ?? "")).toContain(BUCKET);
+    await page.goto(publicHref!);
+    expect(decodeURIComponent((await page.locator('main [data-testid="hero-cover-image"] img').getAttribute("src")) ?? "")).toContain(BUCKET);
 
     cover = await openCover(page);
     await cover.getByRole("button", { name: "Remover capa" }).click();
@@ -166,7 +169,8 @@ test.describe("capa do Hero: envio real (E2E_COVER_REAL=1)", () => {
     await expect(page.getByText("Capa removida.").first()).toBeVisible({ timeout: 20_000 });
     expect((await readOwnCover(page)).cover).toBeNull();
     await expect(cover.getByTestId("hero-cover-none")).toHaveText("Sem capa");
-    await page.goto("/personalities");
-    await expect(page.locator(`main a[href="/personalities/${slug}"]`).getByTestId("hero-cover-empty")).toBeVisible();
+    await page.goto(publicHref!);
+    await expect(page.getByTestId("hero-stats")).toBeVisible();
+    await expect(page.locator('main [data-testid="hero-cover-image"], main [data-testid="hero-cover-empty"]')).toHaveCount(0);
   });
 });

@@ -38,7 +38,7 @@ export default async function AgencyHeroPage({ params }: { params: Promise<{ id:
   // 0112: acesso do Hero (pela ficha do casting ligada; só gestor+ e admin geral)
   const own = await createClient();
   const { data: talentRow } = await own.from("talent_profiles").select("id, consent_at, consent_revoked_at").eq("creator_id", id).eq("agency_id", ctx.agency.id).is("archived_at", null).maybeSingle();
-  const account = talentRow ? ((await loadAccessStatus(own, ctx.agency.id, "talent")).get(talentRow.id) ?? null) : null;
+  const account = talentRow ? ((await loadAccessStatus(own, ctx.agency.id, "talent", [talentRow.id])).get(talentRow.id) ?? null) : null;
 
   return (
     <div className="flex flex-col gap-6">

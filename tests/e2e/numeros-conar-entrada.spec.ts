@@ -196,7 +196,7 @@ test("dono da página: sem Seguir, só a contagem, na página e na lista de Hero
   await expect(page.getByTestId("follow-button")).toHaveCount(0);
   await expect(page.getByTestId("hero-followers")).toBeVisible();
   await page.goto(`/personalities?q=${encodeURIComponent(RUN)}`);
-  const card = page.locator("li").filter({ hasText: HERO_NAME });
+  const card = page.getByTestId("hero-card").filter({ hasText: HERO_NAME });
   await expect(card).toHaveCount(1);
   await expect(card.getByTestId("follow-button")).toHaveCount(0);
   await page.context().close();

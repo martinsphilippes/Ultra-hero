@@ -4,10 +4,13 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { DataTable, StatusBadge, type Column } from "@/components/admin";
 import { CredentialsQueue } from "@/components/admin-ops/CredentialsQueue";
+import { PaginationNav } from "@/components/admin-ops/PaginationNav";
 import { CreatorStatusButton } from "@/components/admin-ops/StatusActions";
+import { FilterBar, type FilterField } from "@/components/admin-content/FilterBar";
 import { ImageAuthorizationNotice } from "@/components/catalog/ImageAuthorizationNotice";
 import { Avatar, Badge, Button, PageHeader, PillarBadge } from "@/components/ui";
 import { needsImageAuthorization } from "@/lib/catalog/rights";
+import { namePatterns, parseSearchParam } from "@/lib/heroes/categories";
 import type { Tables } from "@/lib/supabase/helpers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,8 +23,15 @@ type CreatorRow = Pick<Tables<"creator_profiles">, "id" | "slug" | "name" | "pil
 type RightsStatus = "fictional" | "pending" | "authorized";
 const RIGHTS_VARIANT: Record<RightsStatus, "neutral" | "info" | "success"> = { fictional: "neutral", pending: "info", authorized: "success" };
 
-// Personalidades: lista com status, pilares, vínculo e ações auditadas.
-export default async function AdminCreatorsPage() {
+const STATES = ["pending", "active", "suspended"] as const;
+/** 50 por vez, com busca pelo nome: são mais de mil páginas (a lista inteira era cortada em 1.000 pelo banco). */
+const PAGE_SIZE = 50;
+
+type Props = { searchParams: Promise<{ q?: string | string[]; status?: string; page?: string }> };
+
+// Heros: lista com status, pilares, vínculo e ações auditadas.
+export default async function AdminCreatorsPage({ searchParams }: Props) {
+  const sp = await searchParams;
   const [t, tc, ts, tn] = await Promise.all([
     getTranslations("adminOps.creators"),
     getTranslations("adminOps.common"),
@@ -29,12 +39,39 @@ export default async function AdminCreatorsPage() {
     getTranslations("nav"),
   ]);
   const supabase = await createClient();
-  const { data, error } = await supabase.from("creator_profiles").select("id, slug, name, pillars, status, user_id, is_fictional, avatar_url, sort_order, rights_status, rights_valid_until").order("sort_order").order("name");
-  if (error) throw new Error(error.message);
-  // 0092: Heros aguardando aprovação primeiro, com o aviso e o botão Aprovar em cada linha
-  const rows = ((data ?? []) as CreatorRow[]).slice().sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
-  const pendingCount = rows.filter((r) => r.status === "pending").length;
+  const q = parseSearchParam(sp.q);
+  const status = STATES.find((s) => s === sp.status);
+  // 0092: Heros aguardando aprovação primeiro (pending é o primeiro valor do tipo no banco), com o aviso e o Aprovar na linha
+  const load = (page: number) => {
+    let query = supabase
+      .from("creator_profiles")
+      .select("id, slug, name, pillars, status, user_id, is_fictional, avatar_url, sort_order, rights_status, rights_valid_until", { count: "exact" })
+      .order("status")
+      .order("sort_order")
+      .order("name")
+      .order("id");
+    for (const word of namePatterns(q)) query = query.regexIMatch("name", word);
+    if (status) query = query.eq("status", status);
+    return query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  };
+  const requested = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  let page = requested;
+  const [first, pending] = await Promise.all([load(page), supabase.from("creator_profiles").select("id", { count: "exact", head: true }).eq("status", "pending")]);
+  let result = first;
+  // página que não existe mais: a API responde com erro de intervalo; volta à primeira
+  if (result.error && requested > 1) {
+    page = 1;
+    result = await load(page);
+  }
+  if (result.error) throw new Error(result.error.message);
+  const rows = (result.data ?? []) as CreatorRow[];
+  const total = result.count ?? rows.length;
+  const pendingCount = pending.count ?? 0;
   const tst = await getTranslations("adminOps.creators.status");
+  const fields: FilterField[] = [
+    { name: "q", label: t("columns.name"), type: "text", value: q, placeholder: t("searchPlaceholder") },
+    { name: "status", label: t("columns.status"), type: "select", value: status ?? "", options: STATES.map((s) => ({ value: s, label: ts(s) })) },
+  ];
 
   const columns: Column<CreatorRow>[] = [
     {
@@ -125,7 +162,9 @@ export default async function AdminCreatorsPage() {
           {tst("pendingBanner", { count: pendingCount })}
         </p>
       ) : null}
-      <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} caption={t("tableCaption")} emptyTitle={t("empty")} emptyDescription={t("emptyDescription")} />
+      <FilterBar action="/admin/herois" fields={fields} active={Boolean(q || status)} />
+      <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} caption={t("tableCaption")} emptyTitle={t("empty")} emptyDescription={q || status ? t("emptySearch") : t("emptyDescription")} />
+      {total > PAGE_SIZE ? <PaginationNav basePath="/admin/herois" params={{ q: q || undefined, status }} page={page} hasNext={page * PAGE_SIZE < total} total={total} /> : null}
       {/* fila de credenciais do chef (P7): aprovação antes de o texto ir ao perfil público */}
       <CredentialsQueue />
     </div>

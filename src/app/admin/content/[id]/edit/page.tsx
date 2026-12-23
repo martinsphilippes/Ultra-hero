@@ -9,6 +9,7 @@ import { loadPostBlocks } from "@/lib/post-blocks/queries";
 import { draftsFromBlocks } from "@/lib/post-blocks/schema";
 import { getPostPhotoState } from "@/lib/post-photo/availability";
 import type { Enums } from "@/lib/supabase/helpers";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Edição completa pelo admin (ContentForm com canEditAccess + escolha da personalidade).
@@ -32,7 +33,7 @@ export default async function AdminContentEditPage({ params }: Params) {
       .eq("id", id)
       .maybeSingle(),
     supabase.from("content_bodies").select("body, media_provider, media_ref, captions_url").eq("content_id", id).maybeSingle(),
-    supabase.from("creator_profiles").select("id, name, is_fictional, slug, avatar_url").order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name, is_fictional, slug, avatar_url").order("name").order("id").range(from, to)),
     getPostPhotoState(),
     // blocos (0075/0076) e produtos vinculados validados, para o formulário editar
     loadPostBlocks(supabase, id),

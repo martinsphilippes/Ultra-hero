@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { Heart } from "lucide-react";
 import { EntryCard } from "@/components/catalog";
+import { OndaExitButton } from "@/components/discover/OndaExit";
 import { FavoriteItem } from "@/components/me/FavoriteItem";
-import { Button, EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { FAVORITE_SELECT, FAVORITE_SELECT_LEGACY, isMissingMixedFavoritesError, toFavoriteEntries, type FavoriteRow } from "@/lib/library/favorites";
 import { createClient } from "@/lib/supabase/server";
@@ -39,11 +39,7 @@ export default async function FavoritesPage() {
             icon={<Heart />}
             title={t("empty.title")}
             description={t("empty.description")}
-            action={
-              <Button asChild variant="primary">
-                <Link href="/explore">{t("empty.cta")}</Link>
-              </Button>
-            }
+            action={<OndaExitButton>{t("empty.cta")}</OndaExitButton>}
           />
         </div>
       ) : (

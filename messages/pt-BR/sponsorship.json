@@ -148,17 +148,17 @@
         "noPage": "Sem página na plataforma",
         "seePage": "Ver página do Hero",
         "scope": {
-          "casting": "No seu casting",
-          "outside": "Fora do casting",
+          "casting": "Na sua lista",
+          "outside": "Fora da sua lista",
           "other_agency": "Em outra indústria",
-          "person_in_casting": "Pessoa já no casting",
+          "person_in_casting": "Pessoa já na sua lista",
           "typed": "Fora da plataforma"
         },
         "scopeHint": {
-          "casting": "Já tem ficha no seu casting.",
-          "outside": "A ficha dele no seu casting nasce ao salvar.",
-          "other_agency": "Indisponível: já está no casting de outra indústria.",
-          "person_in_casting": "Indisponível: a conta deste Hero já tem outra ficha no seu casting.",
+          "casting": "Já tem ficha na sua lista de Heros.",
+          "outside": "A ficha nasce na sua lista de Heros ao salvar.",
+          "other_agency": "Indisponível: já está em outra indústria.",
+          "person_in_casting": "Indisponível: a conta deste Hero já tem outra ficha na sua lista.",
           "typed": "A ficha dele, só com o nome, nasce ao salvar."
         },
         "consent": {
@@ -169,7 +169,7 @@
         "typed": {
           "title": "Hero que não está na plataforma",
           "open": "Digitar um Hero que não está na plataforma",
-          "hint": "Cria no seu casting uma ficha só com o nome. Depois, convide-o para entrar na plataforma.",
+          "hint": "Cria na sua lista de Heros uma ficha só com o nome. Depois, envie o convite para a plataforma.",
           "name": "Nome",
           "profile": "Perfil público ou @ da rede",
           "profileHint": "Opcional. Ex.: @nome ou o link do perfil.",

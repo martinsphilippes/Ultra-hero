@@ -1,7 +1,7 @@
 import { Compass } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
-import { Button, EmptyState } from "@/components/ui";
+import { OndaExitButton } from "@/components/discover/OndaExit";
+import { EmptyState } from "@/components/ui";
 
 // Conteúdo inexistente, arquivado ou invisível para este usuário (RLS).
 export default async function ContentNotFound() {
@@ -12,11 +12,7 @@ export default async function ContentNotFound() {
         icon={<Compass />}
         title={t("notFoundTitle")}
         description={t("notFoundDescription")}
-        action={
-          <Button asChild variant="primary">
-            <Link href="/explore">{t("backToExplore")}</Link>
-          </Button>
-        }
+        action={<OndaExitButton>{t("backToExplore")}</OndaExitButton>}
       />
     </div>
   );

@@ -129,7 +129,7 @@
       "heroLocked": "There are replies already: the hero can’t change.",
       "heroRequired": "Pick the hero.",
       "consentNotice": "To publish to brands, the hero must have given consent (upload the signed form in Documents or invite them to accept in their Hero Portal). You can save it as a draft.",
-      "consentNoticeNew": "Their roster profile is created on save; the shortcut to the profile and Documents shows on the opportunity.",
+      "consentNoticeNew": "Their record is created on save; the shortcut to the record and Documents shows on the opportunity.",
       "openFicha": "Open the hero’s profile",
       "openDocuments": "Upload the form in Documents",
       "saveDraft": "Save draft",
@@ -148,17 +148,17 @@
         "noPage": "No page on the platform",
         "seePage": "See hero page",
         "scope": {
-          "casting": "On your roster",
-          "outside": "Off your roster",
+          "casting": "On your list",
+          "outside": "Off your list",
           "other_agency": "At another industry",
-          "person_in_casting": "Person already on the roster",
+          "person_in_casting": "Person already on your list",
           "typed": "Off the platform"
         },
         "scopeHint": {
-          "casting": "Already has a profile on your roster.",
-          "outside": "Their profile on your roster is created on save.",
-          "other_agency": "Unavailable: already on another industry’s roster.",
-          "person_in_casting": "Unavailable: this hero’s account already has another profile on your roster.",
+          "casting": "Already has a record on your hero list.",
+          "outside": "The record is created on your hero list on save.",
+          "other_agency": "Unavailable: already in another industry.",
+          "person_in_casting": "Unavailable: this hero’s account already has another record on your list.",
           "typed": "Their profile, with just the name, is created on save."
         },
         "consent": {
@@ -169,7 +169,7 @@
         "typed": {
           "title": "Hero who isn’t on the platform",
           "open": "Type a hero who isn’t on the platform",
-          "hint": "Creates a roster profile with just the name. Then invite them to join the platform.",
+          "hint": "Creates a record on your hero list with just the name. Then invite them to join the platform.",
           "name": "Name",
           "profile": "Public profile or network @",
           "profileHint": "Optional. E.g. @name or the profile link.",

@@ -1,6 +1,8 @@
 // Lista de Heros (/personalities) e categorias (0049): regras puras, sem servidor nem banco, testadas em unidade.
-// A lista abre pela Social (deixou de ser aba em 22/12/2026) e mostra "Todos" + as categorias ativas com ao menos um Hero
-// visível, na ordem do admin.
+// A lista abre pela Social (deixou de ser aba em 22/12/2026) e se divide por país (Todos | Brasil | EUA, 0158); quando há
+// categorias com Heros, elas aparecem como chips, na ordem do admin.
+
+import type { CastingCountry } from "@/lib/talent/country";
 
 /** Parâmetro da URL com a categoria escolhida (/personalities?categoria=esporte). Sem ele: "Todos". */
 export const HERO_CATEGORY_PARAM = "categoria";
@@ -79,19 +81,24 @@ export function categoriesByCreator<C extends { id: string }>(links: readonly He
   return out;
 }
 
-/** Link do chip: "Todos" é a lista sem parâmetro. A busca por nome (?q=, A7) vai junto quando houver. */
-export function personalitiesHref(slug: string | null, page = 1, q = ""): string {
+/** Parâmetro da URL com o país (/personalities?pais=br ou ?pais=us). Sem ele: todos. */
+export const HERO_COUNTRY_PARAM = "pais";
+
+export type HeroListFilters = { category?: string | null; q?: string; country?: CastingCountry | null };
+
+/** Endereço da lista com os filtros; sem nenhum, a lista inteira. */
+export function personalitiesHref({ category, q = "", country }: HeroListFilters = {}): string {
   const params = new URLSearchParams();
-  if (slug) params.set(HERO_CATEGORY_PARAM, slug);
+  if (category) params.set(HERO_CATEGORY_PARAM, category);
   const search = parseSearchParam(q);
   if (search) params.set(HERO_SEARCH_PARAM, search);
-  if (Number.isInteger(page) && page > 1) params.set(HERO_PAGE_PARAM, String(Math.min(page, HERO_PAGE_MAX)));
+  if (country) params.set(HERO_COUNTRY_PARAM, country.toLowerCase());
   const query = params.toString();
   return query ? `/personalities?${query}` : "/personalities";
 }
 
 // Busca por nome (A7, item 7 do roadmap; também no topo da Social): sem acento e sem diferença de maiúsculas, cada palavra digitada
-// precisa estar no nome (ou no endereço da página); combina com a categoria e com o "Ver mais".
+// precisa estar no nome (ou no endereço da página); combina com a categoria e com o país.
 
 /** Parâmetro da URL com o nome buscado (/personalities?q=ana). */
 export const HERO_SEARCH_PARAM = "q";
@@ -131,30 +138,17 @@ export function filterHeroesByName<T extends { name: string; slug?: string | nul
   });
 }
 
-// "Ver mais" da lista de Heros (0123: o Casting Groscove publica ~260 Heros): a lista cresce de HERO_PAGE_SIZE em
-// HERO_PAGE_SIZE pela URL (?pagina=2 mostra os 2 primeiros blocos), sem JavaScript e sem perder a categoria.
+const ACCENTED: Record<string, string> = { a: "áàâãäå", c: "ç", e: "éèêë", i: "íìîï", n: "ñ", o: "óòôõöø", u: "úùûü", y: "ýÿ" };
 
-/** Parâmetro da URL com quantos blocos de Heros mostrar (/personalities?pagina=2). Sem ele: o 1º bloco. */
-export const HERO_PAGE_PARAM = "pagina";
-
-/** Heros por bloco (múltiplo de 1, 2 e 3 colunas da grade). */
-export const HERO_PAGE_SIZE = 48;
-
-/** Teto de blocos (48 × 50 = 2.400 Heros): URL forjada não faz o servidor montar uma lista sem fim. */
-export const HERO_PAGE_MAX = 50;
-
-/** Lê ?pagina= da URL: inteiro de 1 a HERO_PAGE_MAX; lixo vira 1. */
-export function parsePageParam(raw: string | string[] | null | undefined): number {
-  const value = ((Array.isArray(raw) ? raw[0] : raw) ?? "").trim();
-  if (!/^\d{1,4}$/.test(value)) return 1;
-  const n = Number(value);
-  return n < 1 ? 1 : Math.min(n, HERO_PAGE_MAX);
-}
-
-/** Recorte mostrado: os primeiros page × HERO_PAGE_SIZE e a próxima página (null quando já mostra todos). */
-export function heroPageSlice<T>(items: readonly T[], page: number, size = HERO_PAGE_SIZE): { shown: T[]; nextPage: number | null } {
-  const shown = items.slice(0, Math.max(1, page) * size);
-  return { shown, nextPage: shown.length < items.length && page < HERO_PAGE_MAX ? Math.max(1, page) + 1 : null };
+/**
+ * A mesma busca feita pelo banco, nas listas da equipe que vêm em páginas: um padrão por palavra (operador imatch), que acha o
+ * nome com ou sem acento. Só letras e dígitos chegam aqui, então nada do que se digita vira sinal de expressão regular.
+ */
+export function namePatterns(q: string): string[] {
+  return searchKey(parseSearchParam(q))
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => [...word].map((letter) => (ACCENTED[letter] ? `[${letter}${ACCENTED[letter]}]` : letter)).join(""));
 }
 
 /** Quantos Heros a fileira do topo da Social mostra (o resto está em "Ver todos"). */

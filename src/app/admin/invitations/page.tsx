@@ -13,6 +13,7 @@ import { getLocale } from "@/i18n/server";
 import { HOUSE_SLUG } from "@/lib/heroes/house";
 import { getInvitesEnabled } from "@/lib/invitations/flag";
 import { isAdminInviteRole, type AdminInviteRole } from "@/lib/invitations/rules";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -82,15 +83,15 @@ export default async function AdminInvitationsPage({ searchParams }: { searchPar
   const withPro = withAgency.error ? await listQuery(`${base}, professional_id`) : withAgency;
   const [{ data, error, count }, creatorsRes, sellersRes, creatorRolesRes, tr] = await Promise.all([
     withPro.error ? listQuery(base) : Promise.resolve(withPro),
-    supabase.from("creator_profiles").select("id, name, user_id, slug, avatar_url").neq("slug", HOUSE_SLUG).order("name"),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name, user_id, slug, avatar_url").neq("slug", HOUSE_SLUG).order("name").order("id").range(from, to)),
     supabase.from("seller_organizations").select("id, name").order("name"),
     // pessoas com papel creator (para a equipe do Hero); o admin lê todos os papéis
     supabase.from("role_assignments").select("user_id").eq("role", "creator").is("revoked_at", null).limit(500),
     getTranslations("invites.roles"),
   ]);
   // 0097: fichas do casting que podem receber o convite de acesso (Hero → já no casting); sem a migração, lista vazia
-  const talentsRes = await supabase.rpc("admin_invite_talent_options");
-  const talents = (talentsRes.error ? [] : (talentsRes.data ?? [])).map((r) => ({ id: r.talent_id, name: r.display_name, agency: r.agency_name, hasHero: r.has_hero }));
+  const talentsRes = await allRows((from, to) => supabase.rpc("admin_invite_talent_options").order("agency_name").order("display_name").order("talent_id").range(from, to));
+  const talents = talentsRes.data.map((r) => ({ id: r.talent_id, name: r.display_name, agency: r.agency_name, hasHero: r.has_hero }));
   const creatorUserIds = Array.from(new Set((creatorRolesRes.data ?? []).map((r) => r.user_id)));
   const { data: creatorProfiles } = creatorUserIds.length
     ? await supabase.from("profiles").select("id, display_name").in("id", creatorUserIds)

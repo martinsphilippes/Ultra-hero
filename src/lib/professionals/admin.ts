@@ -1,5 +1,6 @@
 import "server-only";
 import { HOUSE_SLUG } from "@/lib/heroes/house";
+import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_SELECT, PRO_SELECT, toOrder, toProfessional, type ProfessionalCardView, type ServiceOrderView } from "./queries";
 import { responseStats } from "./rules";
@@ -84,12 +85,12 @@ export type SuggestionOptions = Record<SuggestionTarget, { id: string; label: st
 export async function suggestionOptions(): Promise<SuggestionOptions> {
   const supabase = await createClient();
   const [heroes, recipes, programs] = await Promise.all([
-    supabase.from("creator_profiles").select("id, name").eq("status", "active").neq("slug", HOUSE_SLUG).order("sort_order").limit(1000),
+    allRows((from, to) => supabase.from("creator_profiles").select("id, name").eq("status", "active").neq("slug", HOUSE_SLUG).order("sort_order").order("name").order("id").range(from, to)),
     supabase.from("content").select("id, title").eq("type", "recipe").eq("status", "published").order("title").limit(500),
     supabase.from("programs").select("id, slug").eq("status", "published").order("slug").limit(200),
   ]);
   return {
-    creator: (heroes.data ?? []).map((h) => ({ id: h.id, label: h.name })),
+    creator: heroes.data.map((h) => ({ id: h.id, label: h.name })),
     content: (recipes.data ?? []).map((r) => ({ id: r.id, label: r.title })),
     program: (programs.data ?? []).map((p) => ({ id: p.id, label: p.slug })),
   };

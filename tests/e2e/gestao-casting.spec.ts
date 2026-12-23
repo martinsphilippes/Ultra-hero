@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { loginAs } from "./helpers/login";
 
-// Gestão, Etapa B (0065): casting da agência, ficha com "dados de … · declarado por …", colaborador sem
+// Gestão, Etapa B (0065): Heros da Indústria (a tela se chamava "Casting" até 23/12/2026), ficha com "dados de … · declarado por …", colaborador sem
 // edição, /kit inválido com 404 e noindex, escritório do talento (sem "Gerar link" na agência demo).
 // Só leitura: nada é enviado, gerado ou salvo (as escritas são cobertas pela suíte RLS, S75). Sem a
 // 0065 no banco, as telas mostram "em atualização" e os testes se pulam.
@@ -59,7 +59,7 @@ test.describe("casting e media kit", () => {
     test.skip((await page.getByTestId("module-unavailable").count()) > 0, "0065 ainda não aplicada");
     const list = page.getByTestId("casting-list");
     test.skip((await list.count()) === 0, "casting de demonstração ainda não semeado");
-    await expect(page.getByRole("link", { name: /Novo talento/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Novo Hero" })).toHaveCount(0);
     await list.getByRole("link").first().click();
     await expect(page.getByTestId("talent-form")).toBeVisible();
     await expect(page.getByTestId("talent-save")).toHaveCount(0);

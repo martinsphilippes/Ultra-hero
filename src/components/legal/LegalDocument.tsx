@@ -13,7 +13,7 @@ export type LegalDoc = "terms" | "privacy" | "partner";
 const DOC_HREF: Record<LegalDoc, string> = { terms: "/legal/terms", privacy: "/legal/privacy", partner: "/legal/partner-terms" };
 
 // Versão vigente dos textos. Ao alterar o conteúdo de messages/<locale>/legal.json, atualize a data.
-const LAST_UPDATED = "2026-10-31";
+const LAST_UPDATED = "2026-12-23";
 
 // Estrutura de messages/<locale>/legal.json → <doc>.sections.<id>.blocks.<id>:
 // string = parágrafo; { caption, headers, rows } = tabela; demais objetos = lista de itens.

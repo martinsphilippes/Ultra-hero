@@ -166,7 +166,7 @@ describe("Avatar: só foto real; sem foto, as iniciais", () => {
     for (const file of [
       "src/components/creator/HeroProfileTop.tsx",
       "src/app/(app)/personalities/[slug]/page.tsx",
-      "src/components/catalog/CreatorCard.tsx",
+      "src/components/agency/CastingCard.tsx",
       "src/lib/auth/session.ts",
       "src/components/ui/avatar.tsx",
       "src/components/ui/avatar-image.tsx",
@@ -177,7 +177,7 @@ describe("Avatar: só foto real; sem foto, as iniciais", () => {
       expect(source, file).not.toMatch(/HERO_DEFAULT_AVATAR|heroAvatarSrc|ILLUSTRATIONS|placeholders\/avatar|placeholders\/cover|fallbackSrc/);
     }
     expect(read("src/components/creator/HeroProfileTop.tsx")).toContain("<Avatar src={profile.avatar_url}");
-    expect(read("src/components/catalog/CreatorCard.tsx")).toContain("<HeroCoverImage src={creator.cover_url}");
+    expect(read("src/components/agency/CastingCard.tsx")).toContain("<AvatarInitials name={name} />");
     expect(read("src/app/(app)/profile/page.tsx")).not.toContain("{/* Visão geral */}");
   });
 });
